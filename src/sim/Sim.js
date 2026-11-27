@@ -27,6 +27,7 @@ import { BossFight, validateFight } from './boss.js';
 import { bondDef, bondBonus, keepsakeDef } from '../meta/bond.js';
 import { validateSites, Sites, siteSeed } from './sites.js';
 import { startRise, updateRise } from './rise.js'; // DM7 Lucinda's Ophimber's Rise (ability)
+import { companionOn, createCompanion, updateCompanion } from './companion.js'; // Companions v2 C2 (flag off by default)
 
 const FIGHT_OK = new WeakSet(); // boss fight blocks already validated (shipped data: validated once per object, not per run)
 
@@ -64,7 +65,7 @@ export function endlessDef(b) {
 }
 
 export class Sim {
-  constructor({ data, characterId = 'wren', chapterId = 'cursed_forest', seed = 1, meta = {}, tree = null, startTime = 0, godMode = false, tier = 'normal', autoRule = null, startWeapon = null, bond = 0, keepsakes = null, assist = false, sites = false }) {
+  constructor({ data, characterId = 'wren', chapterId = 'cursed_forest', seed = 1, meta = {}, tree = null, startTime = 0, godMode = false, tier = 'normal', autoRule = null, startWeapon = null, bond = 0, keepsakes = null, assist = false, sites = false, companion = undefined }) {
     this.data = data;
     this.balance = data.balance;
     this.chapterId = chapterId;
@@ -290,6 +291,8 @@ export class Sim {
     this.sites = null;
     if (sites === true && this.chapter.sites) { const sd = validateSites(this.chapter.sites, data.enemies); if (sd) this.sites = new Sites(this, sd); }
 
+    // Companions v2 (C2): null unless the data flag or the debug option is on; it uses no RNG, so creating it never shifts any stream.
+    this.companion = companionOn(this, companion) ? createCompanion(this) : null;
     this.addWeapon(this.startWeapon);
     // KINDLING START (tree, LOCKED 2026-11-12): the STARTER weapon's clock runs pct% faster at the start, fading linearly to nothing over secs.
     // Pure and deterministic (no RNG); null when the node for this starter is not owned, so a run without it is byte-identical.
@@ -1364,6 +1367,7 @@ export class Sim {
     if (input.ability) this.useAbility();
     else if (this.autoRule !== null) { if (this.autoFires()) this.useAbility(); }
     else if (this.tfx.autoHp > 0 && this.player.hp < this.player.maxHp * this.tfx.autoHp) this.useAbility();
+    if (this.companion) updateCompanion(this, dt); // fixed order (S7 d): after the weapons and this frame's ability, before cleanup and pickups
     this.cleanupDead();
     this.updateGems(dt);
     this.updatePickups(dt);

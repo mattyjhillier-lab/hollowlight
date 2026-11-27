@@ -33,6 +33,18 @@
       "wise": "Street Smarts",
       "warm": "Scarf Warmth",
       "bright": "Lucky Find"
+    },
+    "companion": {
+      "_note": "Companions v2 C2 (docs/design/companions-v2.md 2): Howie, The Tracker. Bond 0: bites the most wounded foe in reach every [every] s (re-picked every [scan] s, ties by id, no RNG); bite = [bite] x (1 + [perLevel] x (level - 1)); on Pelt Dash bites each foe Wren passed (cap [dashBites]). Only when balance.companions is on (or ?companion=1).",
+      "id": "howie",
+      "job": "tracker",
+      "every": 1.4,
+      "scan": 0.25,
+      "reach": 90,
+      "bite": 3,
+      "perLevel": 0.1,
+      "dashBites": 6,
+      "dashReach": 60
     }
   },
   "elias": {

@@ -57,6 +57,7 @@ export const ASSIST = process.env.ASSIST === '1'; // EXTRAS v1 Gentle Light (Twi
 export const SITES = process.env.SITES === '1';
 const SB_GEMDAMP = Number.isFinite(Number(process.env.SB_GEMDAMP)) && process.env.SB_GEMDAMP ? Number(process.env.SB_GEMDAMP) : 1; // probe knob: site pull while a gem is in reach
 export { SITES_BOT };
+export const COMPANION = process.env.COMPANION === '1' ? true : process.env.COMPANION === '0' ? false : undefined; // Companions v2 C2: COMPANION=1 on, 0 off, unset = the data flag
 export const BOND = Math.max(0, Math.min(25, Math.floor(Number(process.env.BOND) || 0)));
 export const startOf = (charId) => WEAPON || data.characters[charId].kindred;
 const treeDef = compileTree(data.tree, data);
@@ -273,7 +274,7 @@ function pick(sim, rng) {
 
 export function playRun(charId, seed, opts = {}) {
   const sw = opts.weapon || startOf(charId);
-  const sim = new Sim({ data, characterId: charId, seed, meta: opts.meta || {}, tree: withGates(opts.tree !== undefined ? opts.tree : metaTree(undefined, sw)), tier: TIER, startWeapon: sw, bond: opts.bond ?? BOND, assist: opts.assist ?? ASSIST, sites: opts.sites ?? SITES });
+  const sim = new Sim({ data, characterId: charId, seed, meta: opts.meta || {}, tree: withGates(opts.tree !== undefined ? opts.tree : metaTree(undefined, sw)), tier: TIER, startWeapon: sw, bond: opts.bond ?? BOND, assist: opts.assist ?? ASSIST, sites: opts.sites ?? SITES, companion: opts.companion ?? COMPANION });
   let s = seed * 9301 + 49297;
   const rng = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
   const DT = 1 / 60;
