@@ -1382,6 +1382,7 @@ export class RunScene extends Phaser.Scene {
     const fx = this.fxG;
     g.clear();
     fx.clear();
+    if (sim.companion) { const C = sim.companion; fx.fillStyle(0xbfe6ff, 0.85); fx.fillCircle(C.x, C.y - 4, 4); } // Companions C2: debug placeholder only (?companion=1); real Howie art is C5
     if (sim.kindle) this.kindleCue.draw(fx, sim, rig ? this.rig : null, this.reducedMotion(), Math.min(this.game.loop.delta, 100) / 1000, this.kindleTintOf(sim), ROLE.lantern);
     this.teleG.clear();
     const nl = this.nl;
