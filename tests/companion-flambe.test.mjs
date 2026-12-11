@@ -21,12 +21,15 @@ const tick = (sim, secs) => { for (let i = 0; i < Math.round(secs / DT); i++) up
 test('C3 data: Flambe data is valid and bounded; zero damage (no damage fields)', () => {
   const D = companionDef(data.characters.elias.companion);
   assert.ok(D && D.id === 'flambe' && D.job === 'wick');
-  assert.equal(D.charges, 1); assert.equal(D.relight, 20); assert.equal(D.feed, 1);
+  assert.equal(D.charges, 1); assert.equal(D.feed, 1);
+  assert.ok(D.soak > 0 && D.soak < 1, 'softens a hit, never a whole block (LOCKED FLAMBE BOND 0: SOFTENS HITS)');
+  assert.ok(D.relight >= 10 && D.relight <= 60);
   assert.equal('bite' in D, false);
-  const b = companionDef({ id: 'f', job: 'wick', charges: 99, relight: -1, feed: 1e9 });
-  assert.equal(b.charges, 2); assert.equal(b.relight, 2); assert.equal(b.feed, 5);
-  const n = companionDef({ id: 'f', job: 'wick', charges: 'x', relight: NaN, feed: Infinity });
-  assert.equal(n.charges, 1); assert.equal(n.relight, 20); assert.equal(n.feed, 1);
+  const b = companionDef({ id: 'f', job: 'wick', charges: 99, relight: -1, feed: 1e9, soak: 7 });
+  assert.equal(b.charges, 2); assert.equal(b.relight, 2); assert.equal(b.feed, 5); assert.equal(b.soak, 1);
+  const n = companionDef({ id: 'f', job: 'wick', charges: 'x', relight: NaN, feed: Infinity, soak: -1 });
+  assert.equal(n.charges, 1); assert.equal(n.relight, 20); assert.equal(n.feed, 1); assert.equal(n.soak, 0);
+  assert.equal(companionDef({ id: 'f', job: 'wick' }).soak, 0.25, 'default share');
   assert.equal(new Sim({ data, characterId: 'elias', seed: 1 }).companion, null, 'flag off: no Flambe');
   assert.equal(new Sim({ data, characterId: 'elias', seed: 1, companion: true }).companion.id, 'flambe');
 });
@@ -54,7 +57,7 @@ test('C3 S7(c): same seed + same Bond = identical replay with Flambe on; it abso
     const a = traceRun(data, 'elias', 'holy_orbit', s, { companion: true, bond: b, secs: 240 });
     const c = traceRun(data, 'elias', 'holy_orbit', s, { companion: true, bond: b, secs: 240 });
     assert.equal(a.hash, c.hash);
-    assert.ok(a.sim.companion.absorbed > 0, 'Flambe absorbed hits');
+    assert.ok(a.sim.companion.absorbed > 0, 'Flambe softened hits');
     assert.equal(a.sim.dmgBy.flambe, undefined, 'zero damage');
     assert.notEqual(a.hash, traceRun(data, 'elias', 'holy_orbit', s, { companion: false, bond: b, secs: 240 }).hash);
   }
@@ -72,37 +75,38 @@ test('C3 S7(d): Flambe steps in the companion slot: after weapons, before pickup
   assert.deepEqual(order, ['w', 'c', 'p']);
 });
 
-test('Flambe ward: a lit charge eats one whole hit (ward flash, grace, no hurt counters); the next hit lands', () => {
-  const sim = elias(), p = sim.player, hp0 = p.hp;
+test('Flambe ward: a lit charge takes its share of ONE hit (ward flash), the rest lands as a normal hit; the next hit lands whole', () => {
+  const sim = elias(), p = sim.player, hp0 = p.hp, k = sim.companion.def.soak;
   sim.events.length = 0;
   sim.damagePlayer(12, 'wolf', { kind: 'contact', id: 1, x: p.x + 5, y: p.y });
-  assert.equal(p.hp, hp0);
+  assert.ok(Math.abs(p.hp - (hp0 - 12 * (1 - k))) < 1e-9);
   assert.equal(sim.companion.charges, 0);
-  assert.equal(sim.companion.absorbed, 1); assert.equal(sim.companion.saved, 12);
-  assert.equal(p.iframes, data.balance.playerIframes, 'the usual short grace: one charge = one hit');
-  assert.deepEqual(sim.events.map((e) => e.type), ['wardFlash']);
-  assert.equal(sim.hurtBy.wolf, undefined); assert.equal(sim.lastHit, null);
-  sim.damagePlayer(12, 'wolf');
-  assert.equal(p.hp, hp0, 'inside the grace nothing lands');
+  assert.equal(sim.companion.absorbed, 1); assert.ok(Math.abs(sim.companion.saved - 12 * k) < 1e-9);
+  assert.equal(p.iframes, data.balance.playerIframes, 'the landed part gives the usual grace');
+  assert.deepEqual(sim.events.map((e) => e.type), ['wardFlash', 'hurt']);
+  assert.ok(Math.abs(sim.hurtBy.wolf - 12 * (1 - k)) < 1e-9, 'hurt counters see only what landed');
+  const hp1 = p.hp;
   p.iframes = 0;
   sim.damagePlayer(12, 'wolf');
-  assert.equal(p.hp, hp0 - 12, 'spent: the next hit lands');
+  assert.ok(Math.abs(hp1 - p.hp - 12) < 1e-9, 'spent: the next hit lands whole');
   assert.equal(sim.companion.absorbed, 1);
 });
 
-test('Flambe ward: a lethal hit is absorbed without spending a revive', () => {
+test('Flambe ward: a share never saves a lethal hit outright; the revive still works as before', () => {
   const sim = elias(), p = sim.player;
   p.hp = 3; sim.reviveLeft = 1;
   sim.damagePlayer(500, 'boss');
-  assert.equal(p.hp, 3); assert.equal(sim.reviveLeft, 1); assert.equal(sim.state, 'running');
+  assert.equal(sim.reviveLeft, 0); assert.equal(sim.state, 'running');
+  assert.equal(sim.companion.absorbed, 1);
 });
 
-test('Flambe relight: 20 s after the charge is spent (not before), one event; no clock while lit', () => {
+test('Flambe relight: [relight] s after the charge is spent (not before), one event; no clock while lit', () => {
   const sim = elias(), C = sim.companion;
   tick(sim, 30);
   assert.equal(C.relights, 0); assert.equal(C.charges, 1);
   sim.damagePlayer(5, 'wolf');
-  tick(sim, 19.9);
+  const R = C.def.relight;
+  tick(sim, R - 0.1);
   assert.equal(C.charges, 0);
   sim.events.length = 0;
   tick(sim, 0.2);
@@ -139,16 +143,17 @@ test('Sanctuary Ring: +1 s when planted with Flambe lit (charge kept); base leng
   assert.equal(ring(sim).ttl, base);
 });
 
-test('Flambe + Bond ward + Gentle Light: the charge sees the already-reduced hit; HP saved counted once', () => {
+test('Flambe + Bond ward + Gentle Light: the charge takes its share of the already-reduced hit; HP saved counted once', () => {
   const sim = elias({ assist: true });
   sim.bondFx = { ...sim.bondFx, ward: 0.1 };
-  const p = sim.player, hp0 = p.hp, want = 20 * sim.assist.enemyDmg * 0.9;
+  const p = sim.player, hp0 = p.hp, want = 20 * sim.assist.enemyDmg * 0.9, k = sim.companion.def.soak;
   sim.damagePlayer(20, 'wolf');
-  assert.equal(p.hp, hp0);
-  assert.ok(Math.abs(sim.companion.saved - want) < 1e-9, `saved ${sim.companion.saved} vs ${want}`);
+  assert.ok(Math.abs(hp0 - p.hp - want * (1 - k)) < 1e-9);
+  assert.ok(Math.abs(sim.companion.saved - want * k) < 1e-9, `saved ${sim.companion.saved} vs ${want * k}`);
+  const hp1 = p.hp;
   p.iframes = 0;
   sim.damagePlayer(20, 'wolf');
-  assert.ok(Math.abs(hp0 - p.hp - want) < 1e-9, 'the Bond ward still applies to the next (landed) hit');
-  assert.equal(companionAbsorb(sim, 5), false, 'no charge, no absorb');
+  assert.ok(Math.abs(hp1 - p.hp - want) < 1e-9, 'the Bond ward still applies to the next (landed) hit');
+  assert.equal(companionAbsorb(sim, 5), 5, 'no charge, nothing taken');
   assert.equal(sim.companion.absorbed, 1);
 });

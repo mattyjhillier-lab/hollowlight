@@ -506,7 +506,7 @@ export class Sim {
     if (p.iframes > 0 || this.state !== 'running') return;
     if (this.assist) amount *= this.assist.enemyDmg; // Gentle Light: every foe hit (contact, shots, bursts, embers, the boss) lands softer
     if (this.bondFx.ward > 0) amount *= 1 - this.bondFx.ward; // Bond ward (banked between runs; 0 at Bond 0, so untouched runs are byte-identical)
-    if (this.companion && companionAbsorb(this, amount)) return; // Flambe's ward charge eats the (already reduced) hit whole; null when companions are off
+    if (this.companion) amount = companionAbsorb(this, amount); // Flambe's lit charge takes a share of this (already reduced) hit; null when companions are off
     this.hurtBy[src] = (this.hurtBy[src] || 0) + amount;
     this.hitsBy[src] = (this.hitsBy[src] || 0) + 1;
     const kind = meta && meta.kind ? meta.kind : 'contact';

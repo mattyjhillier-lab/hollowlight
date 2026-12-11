@@ -83,10 +83,11 @@
       "bright": "Tithe Light"
     },
     "companion": {
-      "_note": "Companions v2 C3 (docs/design/companions-v2.md 2): Flambe, The Wick, zero damage. Bond 0: holds [charges] ward charge that absorbs one whole hit (ward flash), relights [relight] s after it is spent; if lit when Sanctuary Ring is planted, the ring lasts +[feed] s (charge kept). No RNG. Only when balance.companions is on (or ?companion=1).",
+      "_note": "Companions v2 C3 (docs/design/companions-v2.md 2): Flambe, The Wick, zero damage. Bond 0: holds [charges] ward charge that takes [soak] of one hit (ward flash; the rest lands), relights [relight] s after it is spent; if lit when Sanctuary Ring is planted, the ring lasts +[feed] s (charge kept). No RNG. Only when balance.companions is on (or ?companion=1).",
       "id": "flambe",
       "job": "wick",
       "charges": 1,
+      "soak": 0.25,
       "relight": 20,
       "feed": 1
     }

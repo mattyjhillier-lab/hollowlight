@@ -27,6 +27,7 @@ export function companionDef(c) {
       id: c.id, job: 'wick',
       charges: Math.floor(num(c.charges, 1, 2, 1)), // ward charges held (Bond 0 = 1; Bond 25 = 2 is C6)
       relight: num(c.relight, 2, 120, 20), // seconds to relight one spent charge (one at a time)
+      soak: num(c.soak, 0, 1, 0.25), // share of the one hit a lit charge takes (Bond 0 softens, never a whole block)
       feed: num(c.feed, 0, 5, 1), // Sanctuary Ring lasts this many s longer when planted with a charge lit (the charge is not spent)
     });
   }
@@ -85,21 +86,21 @@ function bite(sim, C, e, amt) {
   C.biteAt = sim.time; C.bx = e.x; C.by = e.y;
 }
 
-// Flambe (The Wick, zero damage): a lit charge eats one hit whole (called from Sim.damagePlayer after Gentle Light and the Bond ward have
-// shrunk it, so `saved` counts only HP that would really have been lost; the Bond ward and the charge never both count the same HP). The hit
-// still gives the usual short grace (playerIframes) so one charge = one hit, not one frame. Returns true when the hit was absorbed.
+// Flambe (The Wick, zero damage; LOCKED 'FLAMBE BOND 0: SOFTENS HITS'): a lit charge takes `soak` (a share) of ONE hit and is spent; the rest
+// lands as a normal hit (hurt event, grace, counters). Called from Sim.damagePlayer after Gentle Light and the Bond ward have shrunk the hit,
+// so `saved` counts only HP that would really have been lost (the Bond ward and the charge never count the same HP). Returns the HP that lands.
 export function companionAbsorb(sim, amount) {
   const C = sim.companion;
-  if (!C || C.def.job !== 'wick' || C.charges <= 0) return false;
+  if (!C || C.def.job !== 'wick' || C.charges <= 0 || !(amount > 0)) return amount;
   if (C.charges === C.def.charges) C.relT = C.def.relight; // the relight clock starts on the first spent charge (one at a time)
   C.charges -= 1;
+  const take = amount * C.def.soak;
   C.absorbed += 1;
-  C.saved += amount;
+  C.saved += take;
   C.flashAt = sim.time;
   const p = sim.player;
-  p.iframes = sim.balance.playerIframes;
-  sim.pushEvent('wardFlash', { x: p.x, y: p.y, amt: amount });
-  return true;
+  sim.pushEvent('wardFlash', { x: p.x, y: p.y, amt: take });
+  return amount - take;
 }
 
 // Sanctuary Ring feed: + def.feed s when planted with a charge lit (the charge is kept). Returns the extra seconds.
