@@ -41,8 +41,8 @@
       "every": 1.4,
       "scan": 0.25,
       "reach": 90,
-      "bite": 3,
-      "perLevel": 0.1,
+      "bite": 2,
+      "perLevel": 0.07,
       "dashBites": 6,
       "dashReach": 60
     }

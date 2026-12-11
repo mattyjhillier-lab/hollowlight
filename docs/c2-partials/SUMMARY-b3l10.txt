@@ -1,0 +1,10 @@
+== b3l10: paired companion OFF vs ON (same seed), fresh Twilight, 600 pairs
+all                      n=600 win off  22.7% on  26.2%  delta +3.5 +-2.4 (paired SE)  ABOVE noise  Howie share 2.1% (mean/run 4.0%)  bites/run 421 dash 3.2  avg time 12.16->12.49 min  deaths<5:00 21->22
+random                   n=300 win off  22.3% on  25.7%  delta +3.3 +-3.3 (paired SE)  ABOVE noise  Howie share 2.1% (mean/run 3.7%)  bites/run 424 dash 3.2  avg time 12.03->12.59 min  deaths<5:00 15->13
+focus                    n=300 win off  23.0% on  26.7%  delta +3.7 +-3.5 (paired SE)  ABOVE noise  Howie share 2.1% (mean/run 4.2%)  bites/run 418 dash 3.2  avg time 12.28->12.39 min  deaths<5:00 6->9
+wren:chain_lightning     n=100 win off  14.0% on  12.0%  delta -2.0 +-4.5 (paired SE)  WITHIN NOISE  Howie share 2.0% (mean/run 2.7%)  bites/run 420 dash 3.2  avg time 10.96->11.70 min  deaths<5:00 4->5
+wren:dragonfire_meteor   n=100 win off  20.0% on  32.0%  delta +12.0 +-5.7 (paired SE)  ABOVE noise  Howie share 1.7% (mean/run 2.0%)  bites/run 460 dash 3.4  avg time 14.63->15.27 min  deaths<5:00 10->7
+wren:ghost_wolves        n=100 win off  18.0% on  14.0%  delta -4.0 +-4.7 (paired SE)  WITHIN NOISE  Howie share 1.9% (mean/run 2.6%)  bites/run 365 dash 3.7  avg time 11.95->12.03 min  deaths<5:00 0->2
+wren:holy_orbit          n=100 win off  23.0% on  24.0%  delta +1.0 +-6.4 (paired SE)  WITHIN NOISE  Howie share 2.9% (mean/run 5.3%)  bites/run 470 dash 3.0  avg time 11.48->11.77 min  deaths<5:00 5->1
+wren:raven_flock         n=100 win off  38.0% on  38.0%  delta +0.0 +-7.4 (paired SE)  WITHIN NOISE  Howie share 3.3% (mean/run 7.6%)  bites/run 455 dash 2.4  avg time 12.36->11.79 min  deaths<5:00 1->5
+wren:spirit_bolts        n=100 win off  23.0% on  37.0%  delta +14.0 +-5.9 (paired SE)  ABOVE noise  Howie share 1.6% (mean/run 3.7%)  bites/run 356 dash 3.3  avg time 11.57->12.37 min  deaths<5:00 1->2

@@ -35,9 +35,10 @@ if (!isMainThread) {
   const { playRun } = await import('./bot.mjs');
   const one = (r) => ({ win: r.outcome === 'victory' ? 1 : 0, time: Math.round(r.time), dmg: Math.round(r.dmg), cdmg: r.comp ? Math.round(r.comp.dmg) : 0, bites: r.comp ? r.comp.bites : 0, dash: r.comp ? r.comp.dash : 0, lvl: r.level, evo: r.marks.evo ?? null });
   for (const sd of workerData.seeds) {
-    const off = playRun(workerData.hero, sd, { weapon: workerData.weapon, companion: false });
+    const k = `${workerData.combo}/${workerData.focus}/${sd}`, prev = workerData.offRows[k]; // OFF_FROM=<tag>: reuse that sweep's OFF run (companion off = byte-identical, so the same result)
+    const off = prev ? null : playRun(workerData.hero, sd, { weapon: workerData.weapon, companion: false });
     const on = playRun(workerData.hero, sd, { weapon: workerData.weapon, companion: true });
-    appendFileSync(workerData.file, JSON.stringify({ combo: workerData.combo, focus: workerData.focus, seed: sd, off: one(off), on: one(on) }) + '\n');
+    appendFileSync(workerData.file, JSON.stringify({ combo: workerData.combo, focus: workerData.focus, seed: sd, off: prev || one(off), on: one(on) }) + '\n');
     parentPort.postMessage(sd);
   }
 } else if (process.argv[2] === '--sum') {
@@ -48,6 +49,8 @@ if (!isMainThread) {
   if (!TAG_RE.test(tag || '')) throw new Error('tag: a-z 0-9 _ - only');
   const workers = Math.max(1, Math.min(9, Number(W) || 9));
   mkdirSync(OUT, { recursive: true });
+  const offFrom = TAG_RE.test(process.env.OFF_FROM || '') ? process.env.OFF_FROM : null, offRows = {};
+  if (offFrom) for (const r of rows(`${OUT}/${offFrom}.jsonl`)) offRows[`${r.combo}/${r.focus}/${r.seed}`] = r.off;
   const file = `${OUT}/${tag}.jsonl`, done = new Set(rows(file).map((r) => `${r.combo}/${r.focus}/${r.seed}`)), jobs = [];
   for (const combo of combos.split(',')) for (const focus of [0, 1]) {
     const ss = [];
@@ -56,7 +59,7 @@ if (!isMainThread) {
   }
   console.log(`${tag}: ${done.size} done, ${jobs.reduce((a, j) => a + j.seeds.length, 0)} to run, ${workers} workers`);
   let next = 0;
-  const lane = async () => { while (next < jobs.length) { const j = jobs[next++], [hero, weapon] = j.combo.split(':'); await new Promise((res, rej) => { const w = new Worker(fileURLToPath(import.meta.url), { workerData: { hero, weapon, combo: j.combo, seeds: j.seeds, focus: j.focus, file }, env: { ...process.env, GATES: 'starter', META: 'none', BOND: process.env.BOND || '0', TIER: 'normal', WEAPON: '', PREFER_W: '', ABILITY: '', BLESS: '', SITES: '', COMPANION: '', TREE_UNRELEASED: '', FOCUS: String(j.focus) } }); w.on('exit', res); w.on('error', rej); }); } };
+  const lane = async () => { while (next < jobs.length) { const j = jobs[next++], [hero, weapon] = j.combo.split(':'); await new Promise((res, rej) => { const w = new Worker(fileURLToPath(import.meta.url), { workerData: { offRows, hero, weapon, combo: j.combo, seeds: j.seeds, focus: j.focus, file }, env: { ...process.env, GATES: 'starter', META: 'none', BOND: process.env.BOND || '0', TIER: 'normal', WEAPON: '', PREFER_W: '', ABILITY: '', BLESS: '', SITES: '', COMPANION: '', TREE_UNRELEASED: '', FOCUS: String(j.focus) } }); w.on('exit', res); w.on('error', rej); }); } };
   await Promise.all(Array.from({ length: Math.min(workers, jobs.length || 1) }, lane));
   summary(tag);
 }
