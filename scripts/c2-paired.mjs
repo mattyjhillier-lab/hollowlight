@@ -7,7 +7,9 @@ import { Worker, isMainThread, workerData, parentPort } from 'node:worker_thread
 import { fileURLToPath } from 'node:url';
 import { appendFileSync, readFileSync, existsSync, mkdirSync } from 'node:fs';
 
-const OUT = fileURLToPath(new URL('../docs/c2-partials', import.meta.url));
+// PARTIALS=c3-partials (C3 Flambe etc.) picks the docs folder; default c2-partials (Howie).
+const PART = /^c[0-9]{1,2}-partials$/.test(process.env.PARTIALS || '') ? process.env.PARTIALS : 'c2-partials';
+const OUT = fileURLToPath(new URL(`../docs/${PART}`, import.meta.url));
 const TAG_RE = /^[a-z0-9_-]{1,40}$/;
 const parse = (l) => { try { return JSON.parse(l); } catch { return null; } }; // a line cut by a shutdown is skipped (that pair re-runs)
 const rows = (f) => (existsSync(f) ? readFileSync(f, 'utf8').split('\n').filter(Boolean).map(parse).filter(Boolean) : []);
@@ -27,13 +29,13 @@ function summary(tag) {
     const shares = g.map((r) => r.on.cdmg / Math.max(1, r.on.dmg)), ms = shares.reduce((a, b) => a + b, 0) / n;
     const early = (s) => g.filter((r) => !r[s].win && r[s].time < 300).length;
     const tOff = g.reduce((a, r) => a + r.off.time, 0) / n, tOn = g.reduce((a, r) => a + r.on.time, 0) / n;
-    console.log(`${k.padEnd(24)} n=${String(n).padStart(3)} win off ${pct(off).padStart(5)}% on ${pct(on).padStart(5)}%  delta ${md >= 0 ? '+' : ''}${pct(md)} +-${pct(se)} (paired SE)  ${Math.abs(md) <= se ? 'WITHIN NOISE' : md > 0 ? 'ABOVE noise' : 'below noise'}  Howie share ${pct(share)}% (mean/run ${pct(ms)}%)  bites/run ${(g.reduce((a, r) => a + r.on.bites, 0) / n).toFixed(0)} dash ${(g.reduce((a, r) => a + r.on.dash, 0) / n).toFixed(1)}  avg time ${(tOff / 60).toFixed(2)}->${(tOn / 60).toFixed(2)} min  deaths<5:00 ${early('off')}->${early('on')}`);
+    console.log(`${k.padEnd(24)} n=${String(n).padStart(3)} win off ${pct(off).padStart(5)}% on ${pct(on).padStart(5)}%  delta ${md >= 0 ? '+' : ''}${pct(md)} +-${pct(se)} (paired SE)  ${Math.abs(md) <= se ? 'WITHIN NOISE' : md > 0 ? 'ABOVE noise' : 'below noise'}  ${g[0].on.abs !== undefined && g.some((r) => r.on.abs > 0) ? `absorbed/run ${(g.reduce((a, r) => a + r.on.abs, 0) / n).toFixed(1)} HP saved/run ${(g.reduce((a, r) => a + r.on.saved, 0) / n).toFixed(0)} ring feeds/run ${(g.reduce((a, r) => a + r.on.feeds, 0) / n).toFixed(1)}` : `Howie share ${pct(share)}% (mean/run ${pct(ms)}%)  bites/run ${(g.reduce((a, r) => a + r.on.bites, 0) / n).toFixed(0)} dash ${(g.reduce((a, r) => a + r.on.dash, 0) / n).toFixed(1)}`}  avg time ${(tOff / 60).toFixed(2)}->${(tOn / 60).toFixed(2)} min  deaths<5:00 ${early('off')}->${early('on')}`);
   }
 }
 
 if (!isMainThread) {
   const { playRun } = await import('./bot.mjs');
-  const one = (r) => ({ win: r.outcome === 'victory' ? 1 : 0, time: Math.round(r.time), dmg: Math.round(r.dmg), cdmg: r.comp ? Math.round(r.comp.dmg) : 0, bites: r.comp ? r.comp.bites : 0, dash: r.comp ? r.comp.dash : 0, lvl: r.level, evo: r.marks.evo ?? null });
+  const one = (r) => ({ win: r.outcome === 'victory' ? 1 : 0, time: Math.round(r.time), dmg: Math.round(r.dmg), cdmg: r.comp ? Math.round(r.comp.dmg) : 0, bites: r.comp ? r.comp.bites : 0, dash: r.comp ? r.comp.dash : 0, abs: r.comp ? r.comp.absorbed : 0, saved: r.comp ? Math.round(r.comp.saved) : 0, feeds: r.comp ? r.comp.feeds : 0, hpLost: Math.round(r.hpLost || 0), lvl: r.level, evo: r.marks.evo ?? null });
   for (const sd of workerData.seeds) {
     const k = `${workerData.combo}/${workerData.focus}/${sd}`, prev = workerData.offRows[k]; // OFF_FROM=<tag>: reuse that sweep's OFF run (companion off = byte-identical, so the same result)
     const off = prev ? null : playRun(workerData.hero, sd, { weapon: workerData.weapon, companion: false });
