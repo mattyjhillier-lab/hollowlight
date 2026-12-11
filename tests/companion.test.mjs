@@ -34,7 +34,7 @@ test('C2 data: the flag ships OFF; Howie data is valid and bounded', () => {
   assert.equal(big.bite, 1000); assert.equal(big.every, 0.5); assert.equal(big.dashBites, 20); assert.equal(big.perLevel, 0.1);
   assert.equal(fresh().companion, null, 'default (flag off) = no companion object');
   assert.equal(fresh({ companion: true }).companion.id, 'howie');
-  assert.equal(new Sim({ data, characterId: 'elias', seed: 1, companion: true }).companion, null, 'a hero without companion data has none (C3 adds Flambe)');
+  assert.equal(new Sim({ data, characterId: 'hearthwarden', seed: 1, companion: true }).companion, null, 'a hero without companion data has none (C4 adds Ophimber)');
   assert.equal(companionOn({ balance: { companions: true } }, false), false);
   assert.equal(companionOn({ balance: { companions: true } }, undefined), true);
   assert.equal(companionOn({ balance: { companions: false } }, 'yes'), false, 'only a strict true turns it on');

@@ -1,11 +1,11 @@
-// Companions v2 (docs/design/companions-v2.md sections 2, 4, 5; C2 = core + Howie Bond 0). Pure sim, no Phaser/DOM.
+// Companions v2 (docs/design/companions-v2.md sections 2, 4, 5; C2 = core + Howie Bond 0; C3 = Flambe Bond 0). Pure sim, no Phaser/DOM.
 // Rules (S7): companion code NEVER draws from sim.rng or any RNG (every pick is deterministic: ties by enemy id); it steps after the
 // weapons and before the pickups; it is untargetable, has no HP and reads only Bond (between runs) and the hero's in-run level.
 // Flag `balance.companions` (default false) or the Sim option `companion: true` (?companion=1, a debug run) turns it on; OFF = no
 // companion object at all, so every run is byte-identical to the game before companions (tests/companion.test.mjs hash test).
 
 const num = (v, lo, hi, d) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
-export const COMPANION_JOBS = ['tracker'];
+export const COMPANION_JOBS = ['tracker', 'wick'];
 
 // characters.json <hero>.companion, bounded; bad or missing data -> null (no companion, fails closed).
 export function companionDef(c) {
@@ -22,6 +22,14 @@ export function companionDef(c) {
       dashReach: num(c.dashReach, 0, 200, 60), // the passed-foe query round the hero during the dash
     });
   }
+  if (c.job === 'wick') {
+    return Object.freeze({
+      id: c.id, job: 'wick',
+      charges: Math.floor(num(c.charges, 1, 2, 1)), // ward charges held (Bond 0 = 1; Bond 25 = 2 is C6)
+      relight: num(c.relight, 2, 120, 20), // seconds to relight one spent charge (one at a time)
+      feed: num(c.feed, 0, 5, 1), // Sanctuary Ring lasts this many s longer when planted with a charge lit (the charge is not spent)
+    });
+  }
   return null;
 }
 
@@ -33,6 +41,7 @@ export function createCompanion(sim) {
   const def = companionDef(sim.character.companion);
   if (!def) return null;
   const p = sim.player;
+  if (def.job === 'wick') return { def, id: def.id, x: p.x + 12, y: p.y - 14, charges: def.charges, relT: 0, absorbed: 0, saved: 0, feeds: 0, relights: 0, flashAt: -1 };
   return { def, id: def.id, x: p.x - 10, y: p.y + 6, t: def.every, scanT: 0, target: null, dashRef: null, dashN: 0, dashHit: null, bites: 0, dashBitesDone: 0, biteAt: -1, bx: 0, by: 0 };
 }
 
@@ -76,7 +85,48 @@ function bite(sim, C, e, amt) {
   C.biteAt = sim.time; C.bx = e.x; C.by = e.y;
 }
 
+// Flambe (The Wick, zero damage): a lit charge eats one hit whole (called from Sim.damagePlayer after Gentle Light and the Bond ward have
+// shrunk it, so `saved` counts only HP that would really have been lost; the Bond ward and the charge never both count the same HP). The hit
+// still gives the usual short grace (playerIframes) so one charge = one hit, not one frame. Returns true when the hit was absorbed.
+export function companionAbsorb(sim, amount) {
+  const C = sim.companion;
+  if (!C || C.def.job !== 'wick' || C.charges <= 0) return false;
+  if (C.charges === C.def.charges) C.relT = C.def.relight; // the relight clock starts on the first spent charge (one at a time)
+  C.charges -= 1;
+  C.absorbed += 1;
+  C.saved += amount;
+  C.flashAt = sim.time;
+  const p = sim.player;
+  p.iframes = sim.balance.playerIframes;
+  sim.pushEvent('wardFlash', { x: p.x, y: p.y, amt: amount });
+  return true;
+}
+
+// Sanctuary Ring feed: + def.feed s when planted with a charge lit (the charge is kept). Returns the extra seconds.
+export function companionRingFeed(sim) {
+  const C = sim.companion;
+  if (!C || C.def.job !== 'wick' || C.charges <= 0 || !(C.def.feed > 0)) return 0;
+  C.feeds += 1;
+  return C.def.feed;
+}
+
+function updateWick(sim, dt) {
+  const C = sim.companion, D = C.def, p = sim.player;
+  if (C.charges < D.charges) {
+    C.relT -= dt;
+    if (C.relT <= 0) {
+      C.charges += 1; C.relights += 1;
+      C.relT = C.charges < D.charges ? D.relight : 0;
+      sim.pushEvent('wardRelight', { x: p.x, y: p.y });
+    }
+  }
+  // Render-only position: floats at Elias's shoulder (never read by any rule).
+  const gx = p.x + 12 * (p.faceX || 1), gy = p.y - 14, k = Math.min(1, dt * 8);
+  C.x += (gx - C.x) * k; C.y += (gy - C.y) * k;
+}
+
 export function updateCompanion(sim, dt) {
+  if (sim.companion.def.job === 'wick') return updateWick(sim, dt);
   const C = sim.companion, D = C.def, p = sim.player;
   // Pelt Dash: Howie runs the dash line and bites each foe Wren passed (the shoved set, or touched for the shove-immune), cap dashBites.
   const dash = sim.dash;

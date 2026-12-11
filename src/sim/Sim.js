@@ -27,7 +27,7 @@ import { BossFight, validateFight } from './boss.js';
 import { bondDef, bondBonus, keepsakeDef } from '../meta/bond.js';
 import { validateSites, Sites, siteSeed } from './sites.js';
 import { startRise, updateRise } from './rise.js'; // DM7 Lucinda's Ophimber's Rise (ability)
-import { companionOn, createCompanion, updateCompanion } from './companion.js'; // Companions v2 C2 (flag off by default)
+import { companionOn, createCompanion, updateCompanion, companionAbsorb, companionRingFeed } from './companion.js'; // Companions v2 C2/C3 (flag off by default)
 
 const FIGHT_OK = new WeakSet(); // boss fight blocks already validated (shipped data: validated once per object, not per run)
 
@@ -506,6 +506,7 @@ export class Sim {
     if (p.iframes > 0 || this.state !== 'running') return;
     if (this.assist) amount *= this.assist.enemyDmg; // Gentle Light: every foe hit (contact, shots, bursts, embers, the boss) lands softer
     if (this.bondFx.ward > 0) amount *= 1 - this.bondFx.ward; // Bond ward (banked between runs; 0 at Bond 0, so untouched runs are byte-identical)
+    if (this.companion && companionAbsorb(this, amount)) return; // Flambe's ward charge eats the (already reduced) hit whole; null when companions are off
     this.hurtBy[src] = (this.hurtBy[src] || 0) + amount;
     this.hitsBy[src] = (this.hitsBy[src] || 0) + 1;
     const kind = meta && meta.kind ? meta.kind : 'contact';
@@ -1154,7 +1155,7 @@ export class Sim {
     } else if (a.id === 'sanctuary_ring') {
       // Sanctuary Ring (Elias, LOCKED 2026-10-24): a planted ring of candles. He heals while he stands inside; non-boss foes inside are slowed
       // (no damage). The zone keeps the `wheel` flag only for the renderer, Elias's pose and the boss's ground-move pick (no weapon reads it).
-      const dur = (d.secs ?? 6) * this.tfx.abilityDur;
+      const dur = (d.secs ?? 6) * this.tfx.abilityDur + (this.companion ? companionRingFeed(this) : 0); // Flambe lit: +1 s, charge kept
       this.zones = this.zones.filter((z) => !z.wheel);
       this.spawnZone({ wheel: true, sanctuary: true, x: p.x, y: p.y, r: d.radius ?? 80, ttl: dur, dur, age: 0, dps: 0, heal: d.heal ?? 1.5, slow: Math.max(0, Math.min(0.8, d.slow ?? 0.4)), color: '#fff3b0' });
       this.pushEvent('sanctuary');

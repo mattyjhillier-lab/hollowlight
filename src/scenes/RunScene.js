@@ -1382,7 +1382,7 @@ export class RunScene extends Phaser.Scene {
     const fx = this.fxG;
     g.clear();
     fx.clear();
-    if (sim.companion) { const C = sim.companion; fx.fillStyle(0xbfe6ff, 0.85); fx.fillCircle(C.x, C.y - 4, 4); } // Companions C2: debug placeholder only (?companion=1); real Howie art is C5
+    if (sim.companion) { const C = sim.companion, wick = C.def.job === 'wick'; fx.fillStyle(wick ? 0xffcf7a : 0xbfe6ff, wick && C.charges <= 0 ? 0.35 : 0.85); fx.fillCircle(C.x, C.y - 4, 4); if (wick && sim.time - C.flashAt < 0.25) { fx.lineStyle(2, 0xfff3b0, 0.8); fx.strokeCircle(sim.player.x, sim.player.y, 16); } } // Companions C2/C3: debug placeholder only (?companion=1; Flambe dims when spent, rings on a ward flash); real art is C5
     if (sim.kindle) this.kindleCue.draw(fx, sim, rig ? this.rig : null, this.reducedMotion(), Math.min(this.game.loop.delta, 100) / 1000, this.kindleTintOf(sim), ROLE.lantern);
     this.teleG.clear();
     const nl = this.nl;
