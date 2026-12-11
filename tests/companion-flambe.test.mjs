@@ -39,7 +39,7 @@ test('C3 S7(a): Flambe never draws from sim.rng or any stream', () => {
   let draws = 0;
   for (const k of ['next', 'range', 'int', 'chance', 'pick', 'shuffle']) { const f = sim.rng[k]; sim.rng[k] = (...a) => { draws++; return f(...a); }; }
   for (const k of ['keepRng', 'markRng', 'siteRng']) for (const m of ['next', 'range', 'int', 'chance', 'pick']) { const f = sim[k][m]; sim[k][m] = (...a) => { draws++; return f(...a); }; }
-  for (let i = 0; i < 5; i++) { sim.player.iframes = 0; sim.damagePlayer(5, 'wolf'); tick(sim, 21); companionRingFeed(sim); }
+  for (let i = 0; i < 5; i++) { sim.player.iframes = 0; sim.damagePlayer(5, 'wolf'); tick(sim, sim.companion.def.relight + 1); companionRingFeed(sim); }
   assert.equal(sim.companion.absorbed, 5);
   assert.equal(draws, 0);
 });

@@ -35,8 +35,8 @@ Howie (Wren, The Tracker)
 - Bond 15 Mark: a bite marks the enemy 3 s: all damage to it +6%. Howie's own fixed numbers (not raven data, not scaled by tree nodes). Counted in his budget as mark uplift (review S4).
 - Bond 25 Howl: once per run, staggers enemies within ~120 u for ~1 s (bosses and mini-bosses immune, like Pin). Trigger = QUESTION 2 (default until answered: automatic, the first time Wren's HP drops below 30%).
 Flambé (Elias, The Wick), zero damage
-- Bond 0: holds 1 ward charge, absorbs one hit (ward flash), relights after ~20 s. If charged when Sanctuary Ring is planted, the ring lasts +1 s (does not spend the charge).
-- Bond 5 relight faster (~20 -> ~17 s); Bond 10 the ward flash pushes small enemies within ~40 u back ~24 u (bosses immune); Bond 15 each re-light heals Elias ~2% max HP; Bond 25 two ward charges (relight one at a time).
+- Bond 0 (C3 BUILT, LOCKED FLAMBÉ BOND 0: SOFTENS HITS): holds 1 ward charge that takes 10% of one hit (ward flash; the rest lands), relights 40 s after it is spent (tuned from a whole hit / ~20 s, which measured +39 pts). If charged when Sanctuary Ring is planted, the ring lasts +1 s (does not spend the charge). Measured: +1.8 +-2.5 win pts, 11 hits softened and 9 HP saved per run.
+- Bond 5 relight faster (~40 -> ~34 s, re-measure in C6); Bond 10 the ward flash pushes small enemies within ~40 u back ~24 u (bosses immune); Bond 15 each re-light heals Elias ~2% max HP; Bond 25 two ward charges (relight one at a time).
 - Elias note: his max-tree win is already 96% (accepted miss, LOCKED DM10). Flambé must not lift it beyond noise: the lever is Flambé's numbers (charge count timing, heal), never the band. Bond 25 "two charges" is the likeliest over-budget step and is measured on its own.
 Ophimber (Lucinda, The Ember-spitter)
 - Bond 0: every ~4 s spits one ember at the densest group within ~220 u (grid cell counts, ties by cell index, no RNG); it leaves a small fire patch (~26 u) for ~1.5 s that ticks low damage. Patches pooled, hard cap 6.
