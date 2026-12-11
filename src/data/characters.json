@@ -87,8 +87,8 @@
       "id": "flambe",
       "job": "wick",
       "charges": 1,
-      "soak": 0.25,
-      "relight": 20,
+      "soak": 0.15,
+      "relight": 30,
       "feed": 1
     }
   },
