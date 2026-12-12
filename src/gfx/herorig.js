@@ -28,7 +28,7 @@ export class HeroRig {
     this.glowInv = o.glowInv;
     this.parts = [this.tail, this.bootF, this.bootN, this.body, this.head, this.ember];
     this.pupParts = [this.pTail, this.pBody, this.pHead];
-    this.active = false; this.flatBox = FLAT; this.hasPup = true; this.id = 'wren';
+    this.active = false; this.flatBox = FLAT; this.hasPup = true; this.pupOff = false; this.id = 'wren';
     this.mode = ''; this.pupMode = ''; this._x = 0; this._y = 0; // '' | 'rig' | 'flat'
     // reusable scratch (no allocation in update)
     this.wp = { leg: 0, lift: 0, lift2: 0, h: 0, bob: 0, headBob: 0, sy: 1, sx: 1, lean: 0, nod: 0, tailSway: 0 };
@@ -203,6 +203,11 @@ export class HeroRig {
 
   updatePup(sim, p, fx, fy, dir, ux, uy, dt, tier, reduced, hf, dead, realDt, caps, parts, dBase) {
     const ps = this.ps;
+    this.hasPup = !this.pupOff;
+    if (this.pupOff) { // Companions v2 C5: Howie (companionview.js) takes the heel; the old pup stays hidden for this run
+      if (this.pupMode !== 'off') { for (const q of this.pupParts) q.setVisible(false); this.pGlow.setVisible(false); this.pFlat.setVisible(false); this.pupMode = 'off'; }
+      return;
+    }
     M.heelTarget(this.heel, fx, fy, dir, ux, uy, this.sps);
     if (reduced) { ps.x += (this.heel.x - ps.x) * Math.min(1, dt * 6); ps.y += (this.heel.y - ps.y) * Math.min(1, dt * 6); ps.vx = ps.vy = 0; }
     else M.springStep(ps, this.heel.x, this.heel.y, dt, 256, 0.9, 140);

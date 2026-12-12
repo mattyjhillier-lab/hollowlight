@@ -1,0 +1,175 @@
+// Companions v2 C5: the three companions' art in the run (RENDER ONLY: reads sim.companion, never writes it; src/sim is untouched).
+// Howie (Wren) and Flambé (Elias) are one pooled image each from their baked atlas (howieart.js / flambeart.js); Ophimber (Lucinda) is drawn by
+// LucindaRig (her follow / perch, now with the spit frame), so here she only gets her embers in flight and the fire patches (pooled, cap 6 = the sim cap).
+// Tiers: Med/High = the '_g' frames (baked glow + motes), patch glow (additive) and flame tongues; Low / Battery saver = plain frames, one flat patch
+// sprite each (normal blend), no glow, no tongues. Calm motion: no flicker cycles (static idle frames, steady patches). No allocation per frame.
+import { buildRigAtlas, DU, TEX, FEET, shape, S, glowAt, mix } from './wrenart.js';
+import { HOWIE_FRAMES, HOWIE_ATLAS } from './howieart.js';
+import { FLAMBE_FRAMES, FLAMBE_ATLAS } from './flambeart.js';
+import { newHowie, howieStep, howieHowl, newFlambe, flambeStep, spitting, emberAt, patchAlpha, EMBER_LOOK } from './companionlook.js';
+import { EMBER_HARD } from '../sim/companion.js';
+
+const K = DU / TEX; // world units per atlas texel (same density as the hero rigs)
+export const FX_ATLAS = 'comp_fx';
+const FXK = 4; // texels per world unit in the fx atlas
+const FX = { ember: [0, 0, 24, 24], eglow: [24, 0, 48, 48], patch: [72, 0, 112, 112], pglow: [184, 0, 64, 64], ring: [248, 0, 64, 64], t0: [312, 0, 24, 40], t1: [336, 0, 24, 40], t2: [360, 0, 24, 40] };
+const FXW = 384, FXH = 112;
+const COL = { core: '#fff1c2', amber: '#ffb35c', rose: '#e07a6b' }; // the Dragonfire ramp (meteorfx.js): warm lantern light, never scorch or smoke
+
+const mk = (w, h) => { const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(w)); cv.height = Math.max(1, Math.round(h)); return cv; };
+const put = (scene, key, cv) => { if (scene.textures.exists(key)) scene.textures.remove(key); return scene.textures.addCanvas(key, cv); };
+function addFrames(tex, frames) {
+  for (const [name, f] of Object.entries(frames)) { const fr = tex.add(name, 0, f.x, f.y, f.w, f.h); fr.customPivot = true; fr.pivotX = f.ox; fr.pivotY = f.oy; }
+}
+
+// a small flame lick (outlined, Hollowlight style) for the patch tongues; f = flicker frame 0..2
+function tongue(c, f) {
+  const le = [0, 1.2, -1][f]; const h = [8, 9.2, 7.2][f];
+  shape(c, S(`M0 0.4 Q-3.4 0 -3.2 -${(h * 0.35).toFixed(2)} Q-2.6 -${(h * 0.7).toFixed(2)} ${(le).toFixed(2)} -${h.toFixed(2)} Q2.8 -${(h * 0.66).toFixed(2)} 3.2 -${(h * 0.32).toFixed(2)} Q3.3 0 0 0.4Z`), COL.amber, { w: 0.18, x: (k) => {
+    k.fillStyle = COL.core; k.globalAlpha = 0.95; k.beginPath(); k.ellipse(le * 0.3, -h * 0.3, 1.6, h * 0.28, 0, 0, Math.PI * 2); k.fill(); k.globalAlpha = 1;
+  } });
+}
+
+/** Bake the companions' atlases (idempotent; ~50 small canvas frames). which: 'tracker' | 'wick' | 'ember' | 'all'. Browser only. */
+export function bakeCompanionArt(scene, which = 'all') {
+  const all = which === 'all';
+  if ((all || which === 'tracker') && !scene.textures.exists(HOWIE_ATLAS)) { const a = buildRigAtlas(mk, HOWIE_FRAMES, 1024); addFrames(put(scene, HOWIE_ATLAS, a.cv), a.frames); }
+  if ((all || which === 'wick') && !scene.textures.exists(FLAMBE_ATLAS)) { const a = buildRigAtlas(mk, FLAMBE_FRAMES, 1024); addFrames(put(scene, FLAMBE_ATLAS, a.cv), a.frames); }
+  if ((all || which === 'ember') && !scene.textures.exists(FX_ATLAS)) {
+    const cv = mk(FXW, FXH), c = cv.getContext('2d');
+    const at = (r, fn) => { c.save(); c.beginPath(); c.rect(r[0], r[1], r[2], r[3]); c.clip(); c.translate(r[0] + r[2] / 2, r[1] + r[3] / 2); fn(); c.restore(); };
+    at(FX.ember, () => { c.scale(FXK, FXK); glowAt(c, 0, 0, 3, COL.amber, 0.9); c.fillStyle = mix(COL.rose, '#2a0f30', 0.45); c.beginPath(); c.arc(0, 0, 2.1, 0, 7); c.fill(); c.fillStyle = COL.amber; c.beginPath(); c.arc(0, 0, 1.7, 0, 7); c.fill(); c.fillStyle = COL.core; c.beginPath(); c.arc(-0.3, -0.3, 1, 0, 7); c.fill(); });
+    at(FX.eglow, () => glowAt(c, 0, 0, 24, COL.amber, 1));
+    at(FX.pglow, () => glowAt(c, 0, 0, 32, COL.amber, 1));
+    at(FX.patch, () => { // flat patch (Low form, and the base on Med/High): one soft ramp disc with a rose rim; 112 px = 28 world units across
+      const g = c.createRadialGradient(0, 0, 0, 0, 0, 54); g.addColorStop(0, 'rgba(255,241,194,0.7)'); g.addColorStop(0.45, 'rgba(255,179,92,0.55)'); g.addColorStop(0.82, 'rgba(224,122,107,0.42)'); g.addColorStop(1, 'rgba(224,122,107,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(0, 0, 54, 0, 7); c.fill();
+      c.strokeStyle = 'rgba(224,122,107,0.55)'; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, 47, 0, 7); c.stroke();
+    });
+    at(FX.ring, () => { c.strokeStyle = 'rgba(255,241,194,0.95)'; c.lineWidth = 4; c.beginPath(); c.arc(0, 0, 27, 0, 7); c.stroke(); c.strokeStyle = 'rgba(255,179,92,0.8)'; c.lineWidth = 2.5; c.beginPath(); c.arc(0, 0, 30, 0, 7); c.stroke(); });
+    for (let i = 0; i < 3; i++) at(FX['t' + i], () => { c.translate(0, 16); c.scale(FXK * 0.85, FXK * 0.85); tongue(c, i); });
+    const tex = put(scene, FX_ATLAS, cv);
+    for (const [n, r] of Object.entries(FX)) tex.add(n, 0, r[0], r[1], r[2], r[3]);
+  }
+}
+export const companionArtReady = (scene, job) => scene.textures.exists(job === 'tracker' ? HOWIE_ATLAS : job === 'wick' ? FLAMBE_ATLAS : FX_ATLAS);
+
+const TONGUES = { high: 3, med: 2, low: 0 };
+const PATCH_TEX_R = 28 / 2; // world radius the flat patch frame covers at scale 1 (112 px / FXK / 2)
+
+export class CompanionView {
+  // o: { depth: D_LIT (bodies), ground: patch depth, fx: ember depth, blendAdd }
+  constructor(scene, o) {
+    this.scene = scene; this.o = o; this.job = ''; this.on = false;
+    this.img = null; this.st = null; this.px = 0; this.py = 0; this.pInit = false; this._spitSeen = -1; this.lx = 0; this.ly = 0; this.light = 0;
+    this.embers = []; this.eglow = []; this.patch = []; this.pglow = []; this.ring = []; this.tongues = [];
+    this.starts = new WeakMap(); this.landSeen = []; this.eo = { x: 0, y: 0, h: 0, u: 0 };
+    this.sounds = { bite: 0, ward: 0, relight: 0, spit: 0 }; // counts of beats seen (tests / probe; the cues themselves come from sim events + AudioEngine.watchSim)
+  }
+
+  bind(sim) {
+    this.hide();
+    const C = sim && sim.companion;
+    this.job = C && C.def ? C.def.job : ''; this.pInit = false; this._spitSeen = -1;
+    this.on = !!this.job;
+    if (!this.on) return;
+    if (!companionArtReady(this.scene, this.job)) bakeCompanionArt(this.scene, this.job); // the lazy path (pre-bake skipped or the flag turned on late)
+    const a = this.scene.add;
+    if (this.job === 'tracker') { this.img = this.img && this.img.texture.key === HOWIE_ATLAS ? this.img : a.image(0, 0, HOWIE_ATLAS, 'h_idle'); this.st = newHowie(); }
+    else if (this.job === 'wick') { this.img = this.img && this.img.texture.key === FLAMBE_ATLAS ? this.img : a.image(0, 0, FLAMBE_ATLAS, 'f_idle0'); this.st = newFlambe(); }
+    else {
+      this.st = null;
+      if (!this.patch.length) {
+        for (let i = 0; i < EMBER_HARD.patches; i++) {
+          this.patch.push(a.image(0, 0, FX_ATLAS, 'patch').setVisible(false));
+          this.pglow.push(a.image(0, 0, FX_ATLAS, 'pglow').setBlendMode(this.o.blendAdd).setVisible(false));
+          this.ring.push(a.image(0, 0, FX_ATLAS, 'ring').setVisible(false));
+          for (let j = 0; j < 3; j++) this.tongues.push(a.image(0, 0, FX_ATLAS, 't0').setOrigin(0.5, 0.8).setVisible(false));
+          this.landSeen.push(-1);
+        }
+        for (let i = 0; i < 4; i++) { this.embers.push(a.image(0, 0, FX_ATLAS, 'ember').setVisible(false)); this.eglow.push(a.image(0, 0, FX_ATLAS, 'eglow').setBlendMode(this.o.blendAdd).setVisible(false)); }
+      }
+      for (let i = 0; i < this.landSeen.length; i++) this.landSeen[i] = -1;
+    }
+    if (this.img) this.img.setVisible(false);
+  }
+
+  hide() {
+    if (this.img) this.img.setVisible(false);
+    for (const L of [this.embers, this.eglow, this.patch, this.pglow, this.ring, this.tongues]) for (const q of L) q.setVisible(false);
+    this.light = 0;
+  }
+
+  /** Debug / screenshots / the C6 Bond 25 Howl: Howie howls. */
+  howl() { if (this.job === 'tracker' && this.st) howieHowl(this.st); }
+
+  // sim, tier 'low'|'med'|'high', reduced = Calm motion, dt = render seconds, rig = the active hero rig (Ophimber's mouth point)
+  update(sim, tier, reduced, dt, rig) {
+    const C = sim && sim.companion;
+    if (!this.on || !C || C.def.job !== this.job) { if (this.on) this.hide(); return; }
+    const g = tier === 'low' ? '' : '_g';
+    const p = sim.player, d = sim.state === 'running' ? dt : 0;
+    if (this.job === 'tracker') {
+      const st = howieStep(this.st, C, p.faceX, d);
+      if (st.newBite) this.sounds.bite++;
+      let fr = st.frame;
+      if (reduced && (st.pose === 'trot' || st.pose === 'dart')) fr = 'h_trot0'; else if (reduced && st.pose === 'idle') fr = 'h_idle';
+      this.img.setFrame(fr + g).setPosition(st.x, st.y).setScale(K).setFlipX(st.dir < 0).setDepth(this.o.depth + st.y - FEET).setVisible(sim.state !== 'defeat');
+      this.lx = st.x; this.ly = st.y - 6; this.light = g ? 0.45 : 0;
+      return;
+    }
+    if (this.job === 'wick') {
+      const sp = this.pInit && d > 0 ? Math.hypot(p.x - this.px, p.y - this.py) / d : 0; // Elias's speed from his real position delta
+      this.px = p.x; this.py = p.y; this.pInit = true;
+      const st = flambeStep(this.st, C, p.x, p.y, p.faceX < 0 ? -1 : 1, sp, d);
+      if (st.newWard) this.sounds.ward++; if (st.newRelight) this.sounds.relight++;
+      let fr = st.frame;
+      if (reduced && (st.pose === 'idle' || st.pose === 'follow')) fr = st.pose === 'idle' ? 'f_idle0' : 'f_follow0'; else if (reduced && st.pose === 'dim') fr = 'f_dim0';
+      const front = st.pose === 'ward';
+      this.img.setFrame(fr + g).setPosition(st.x, st.y).setScale(K).setFlipX(st.dir < 0).setDepth(this.o.depth + p.y + (front ? 0.5 : -0.5)).setVisible(sim.state !== 'defeat');
+      this.lx = st.x; this.ly = st.y - 6; this.light = g ? (st.pose === 'dim' ? 0.15 : st.pose === 'ward' || st.pose === 'feed' ? 0.7 : 0.4) : 0;
+      return;
+    }
+    this.updateEmber(sim, C, tier, reduced, rig);
+  }
+
+  updateEmber(sim, C, tier, reduced, rig) {
+    const now = sim.time, low = tier === 'low', o = this.o;
+    if (spitting(C, now) && C.spitAt !== this._spitSeen) { this._spitSeen = C.spitAt; this.sounds.spit++; }
+    // embers in flight: from Ophimber's real mouth (as drawn by LucindaRig at the spit) to the aim point
+    let n = 0;
+    for (let i = 0; i < C.embers.length && n < this.embers.length; i++) {
+      const m = C.embers[i];
+      let s0 = this.starts.get(m);
+      if (!s0) { s0 = rig && rig.petOn ? { x: rig.mouthX, y: rig.mouthY } : { x: m.x0, y: m.y0 }; this.starts.set(m, s0); }
+      const e = emberAt(m, s0.x, s0.y, this.eo);
+      this.embers[n].setPosition(e.x, e.y).setScale(1 / FXK).setDepth(o.fx).setVisible(true);
+      if (low) this.eglow[n].setVisible(false); else this.eglow[n].setPosition(e.x, e.y).setScale(14 / 48).setAlpha(0.55).setDepth(o.fx - 0.01).setVisible(true);
+      n++;
+    }
+    for (let i = n; i < this.embers.length; i++) { this.embers[i].setVisible(false); this.eglow[i].setVisible(false); }
+    // fire patches (sim pool, hard cap 6): Low = one flat sprite; Med/High = flat base (dimmer) + additive glow + flickering tongues + a landing ring
+    const nt = reduced ? Math.min(1, TONGUES[tier] || 0) : (TONGUES[tier] || 0);
+    let ti = 0;
+    for (let i = 0; i < C.patches.length && i < this.patch.length; i++) {
+      const q = C.patches[i], a = patchAlpha(q, now);
+      if (!(a > 0)) { this.patch[i].setVisible(false); this.pglow[i].setVisible(false); this.ring[i].setVisible(false); continue; }
+      const sc = q.r / PATCH_TEX_R / FXK;
+      this.patch[i].setPosition(q.x, q.y).setScale(sc).setAlpha(a * (low ? 0.9 : 0.55)).setDepth(o.ground).setVisible(true);
+      if (low) { this.pglow[i].setVisible(false); this.ring[i].setVisible(false); continue; }
+      const fl = reduced ? 1 : 0.85 + 0.15 * Math.sin(now * 13 + i * 1.7);
+      this.pglow[i].setPosition(q.x, q.y).setScale((q.r * 1.5) / 32).setAlpha(0.32 * a * fl).setDepth(o.ground + 0.01).setVisible(true);
+      const age = now - q.born;
+      if (age < EMBER_LOOK.flash && !reduced) { const u = age / EMBER_LOOK.flash; this.ring[i].setPosition(q.x, q.y).setScale((q.r * (0.6 + 0.6 * u)) / 30).setAlpha(0.8 * (1 - u)).setDepth(o.ground + 0.02).setVisible(true); }
+      else this.ring[i].setVisible(false);
+      for (let j = 0; j < nt && ti < this.tongues.length; j++, ti++) {
+        const an = i * 2.1 + j * (Math.PI * 2 / Math.max(1, nt)), rr = q.r * (j === 0 ? 0.15 : 0.55);
+        const tx = q.x + Math.cos(an) * rr, ty = q.y + Math.sin(an) * rr * 0.7;
+        const f = reduced ? 0 : Math.floor(now * 10 + i * 3 + j) % 3;
+        this.tongues[ti].setFrame('t' + f).setPosition(tx, ty).setScale(1 / FXK).setAlpha(Math.min(1, a * 1.1)).setDepth(o.depth + ty).setVisible(true);
+      }
+    }
+    for (let i = ti; i < this.tongues.length; i++) this.tongues[i].setVisible(false);
+    this.light = 0;
+  }
+}

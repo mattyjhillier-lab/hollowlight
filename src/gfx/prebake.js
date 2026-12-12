@@ -5,6 +5,7 @@
 //   -> a dummy Storm Thread bolt (arcs, pillar, dome, braid, cracks: JIT + GPU paths) -> every audio cue once, near-silent.
 import { SUM_ART, bakeWolfArt, bakeRavenArt, bakeOrbitArt, bakeBoltArt, bakeWolfEvo, EVO_KINDS, GLYPH_KINDS, RAVEN_KINDS, ORBIT_KINDS } from './summon/atlas.js';
 import { makeGroundLazy } from './sprites.js';
+import { bakeCompanionArt } from './companionview.js';
 import { drawArc, drawPillar, drawDome, drawBraid, CrackPool, pillarTop, chainCaps } from './summon/chain.js';
 import { probe } from './probe.js';
 import { LOWMEM } from './memprofile.js';
@@ -92,6 +93,10 @@ export class Prebake {
       { label: 'Gathering the spirits', w: 4, frac: () => 0, run: async () => {
         for (const p of Object.values(s.pools || {})) { if (p.reserve) { p.reserve(LOWMEM ? 0 : s.phone ? 3 : 6); await self.idle(); } }
         if (s.ribLayer && s.ribLayer.reserve) { s.ribLayer.reserve(LOWMEM ? 40 : s.phone ? 100 : 240); await self.idle(); }
+      } },
+      { label: 'Calling the companions', w: 3, frac: () => 0, run: async () => { // Companions v2 C5: only when companions are on (flag / ?companion=1); off = nothing baked
+        if (!(s.compWanted && s.compWanted())) return;
+        for (const j of ['tracker', 'wick', 'ember']) { probe.span('prebake:companion', () => bakeCompanionArt(s, j)); await self.idle(); }
       } },
       { label: 'Warming the lightning', w: 6, frac: () => 0, run: async () => { await this.warmFx(); } },
     ];

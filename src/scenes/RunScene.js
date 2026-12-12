@@ -8,7 +8,8 @@ import { createRng } from '../sim/rng.js';
 import { Quality } from '../gfx/quality.js';
 import { HeroRig } from '../gfx/herorig.js';
 import { EliasRig } from '../gfx/eliasrig.js';
-import { LucindaRig } from '../gfx/lucindarig.js'; // hidden hero Lucinda + her pet Ophimber (render only)
+import { LucindaRig } from '../gfx/lucindarig.js';
+import { CompanionView } from '../gfx/companionview.js'; // Companions v2 C5: Howie, Flambé, Ophimber's embers (render only; flag off = never bound) // hidden hero Lucinda + her pet Ophimber (render only)
 import { FEET, DU } from '../gfx/wrenart.js';
 import { HitFx, HIT_RED, LIFT_Z, iframeFlick, FLICK_ALPHA } from '../gfx/hitfx.js'; // DR1 hit feedback state + invulnerability look
 import { heroHaloAlpha } from '../gfx/rigmath.js';
@@ -372,6 +373,8 @@ export class RunScene extends Phaser.Scene {
     const rigOpts = { depth: D_LIT, glowKey: 'glow', glowInv: inv('glow'), blendAdd: ADD, flat: this.playerImg };
     this.rigs = [new HeroRig(this, rigOpts), new EliasRig(this, rigOpts), new LucindaRig(this, rigOpts)]; // Wren v2 + pup (A1), Elias v2 (A2), hidden Lucinda + Ophimber; all share the flat sprite
     this.rig = this.rigs[0];
+    this.compView = new CompanionView(this, { depth: D_LIT, ground: D_LIT - 95, fx: D_PART + 2, blendAdd: ADD });
+    this.compWanted = () => app.params.companion === true || !!(app.data && app.data.balance && app.data.balance.companions === true); // pre-bake reads this
     this.camF = { cx: 0, cy: 0, sx: 0, sy: 0, ok: false };
     this.gradeNow = gradeAt(0);
 
@@ -595,6 +598,8 @@ export class RunScene extends Phaser.Scene {
     this.hitFx.reset(); this.hitG.clear(); this.hitGOn = false; this.dens.reset();
     for (const r of this.rigs) r.bind(sim);
     this.rig = this.rigs.find((r) => r.active) || this.rigs[0];
+    this.rigs[0].pupOff = !!(sim.companion && sim.companion.def && sim.companion.def.job === 'tracker'); // C5: Howie replaces the old heel pup
+    this.compView.bind(sim);
     this.olParts = this.rig.active ? [...this.rig.parts, this.rig.flat] : [this.playerImg]; // OL1: whatever of these is visible this frame gets outlined
     if (this.rig.active) { this.heroBack.setScale((this.rig.backScale ? this.rig.backScale[0] : 1.15) * inv('glow'), (this.rig.backScale ? this.rig.backScale[1] : 1.5) * inv('glow')); }
     this.heroOutA = 0;
@@ -634,6 +639,7 @@ export class RunScene extends Phaser.Scene {
     this.playerImg.setVisible(false);
     this.heroOut.setVisible(false);
     for (const r of this.rigs) r.hide();
+    if (this.compView) this.compView.hide();
     if (this.enArt) this.enArt.clear();
     this.hideAmbient();
     this.sway.clear();
@@ -1350,6 +1356,7 @@ export class RunScene extends Phaser.Scene {
     this.sec0(4); this.tickProps(sim, p, caps); this.sec1(4);
     const rig = this.rig.active;
     if (rig) this.rig.update(sim, this.quality.tier, this.reducedMotion(), Math.min(this.game.loop.delta, 100) / 1000, caps, this.parts);
+    if (this.compView.on) this.compView.update(sim, this.quality.tier, this.reducedMotion(), Math.min(this.game.loop.delta, 100) / 1000, rig ? this.rig : null); // after the rig: Ophimber's mouth point
     else {
       this.playerImg.setPosition(p.x, p.y).setDepth(D_LIT + p.y).setFlipX(p.faceX < 0);
       this.playerImg.setAlpha(iframeFlick(p.iframes, sim.time, sim.state === 'defeat') ? FLICK_ALPHA : 1);
@@ -1376,13 +1383,13 @@ export class RunScene extends Phaser.Scene {
       lm.add(lx, ly, this.lanR * fl, this.cLm, 0.9);
       if (rig && this.rig.hasPup) lm.add(this.rig.pupX, this.rig.pupY - 5, 24, ROLE.lantern, 0.5); // the pup's own small warm light
       if (rig && this.rig.petOn) lm.add(this.rig.petX, this.rig.petY - 6, 22, ROLE.lantern, 0.4); // Ophimber's own small warm light
+      if (this.compView.light > 0) lm.add(this.compView.lx, this.compView.ly, 22, ROLE.lantern, this.compView.light); // C5: Howie / Flambé's small light (Med/High)
     }
 
     const g = this.groundG;
     const fx = this.fxG;
     g.clear();
     fx.clear();
-    if (sim.companion) { const C = sim.companion, wick = C.def.job === 'wick'; if (C.def.job === 'ember') { for (const q of C.patches) if (q.live) { fx.fillStyle(0xff9a3c, 0.3); fx.fillCircle(q.x, q.y, q.r); } for (const m of C.embers) { const u = 1 - m.t / (m.T || 1); fx.fillStyle(0xffc24a, 0.9); fx.fillCircle(m.x0 + (m.x - m.x0) * u, m.y0 + (m.y - m.y0) * u - 18 * Math.sin(Math.PI * u), 2.5); } } fx.fillStyle(wick ? 0xffcf7a : C.def.job === 'ember' ? 0xff8a3a : 0xbfe6ff, wick && C.charges <= 0 ? 0.35 : 0.85); fx.fillCircle(C.x, C.y - 4, 4); if (wick && sim.time - C.flashAt < 0.25) { fx.lineStyle(2, 0xfff3b0, 0.8); fx.strokeCircle(sim.player.x, sim.player.y, 16); } } // Companions C2/C3: debug placeholder only (?companion=1; Flambe dims when spent, rings on a ward flash); real art is C5
     if (sim.kindle) this.kindleCue.draw(fx, sim, rig ? this.rig : null, this.reducedMotion(), Math.min(this.game.loop.delta, 100) / 1000, this.kindleTintOf(sim), ROLE.lantern);
     this.teleG.clear();
     const nl = this.nl;

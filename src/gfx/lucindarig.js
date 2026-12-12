@@ -9,6 +9,8 @@ import { OPHIMBER_ATLAS, OPHIMBER_K } from './ophimberart.js';
 import * as M from './rigmath.js';
 import { newPet, petStep, petFrame, pickLucindaExpr, castArm } from './lucindapet.js';
 import { iframeFlick, FLICK_ALPHA } from './hitfx.js';
+import { spitting } from './companionlook.js'; // Companions v2 C5: Ophimber's ember spit frame (only when the run has her companion job)
+export const SPIT_MOUTH = [30, -19]; // du from her feet: the ember at her lips in the spit frames (render only)
 
 export const LUCINDA_ATLAS = 'lucinda_rig';
 const K = DU / TEX; // world units per atlas texel
@@ -36,7 +38,7 @@ export class LucindaRig {
     this.wd = { v: 0, amp: 0, phase: 0, acc: 0 };
     this.hf = { tint: 0, sx: 1, sy: 1, lean: 0, active: false };
     this.df = { k: 0, alpha: 1, rise: 0, sy: 1, sx: 1, light: 0, emberY: -80 };
-    this.st = newPet(); this.petOn = false; this.petX = 0; this.petY = 0; this.petDir = 1; this.petS = 1;
+    this.st = newPet(); this.mouthX = 0; this.mouthY = 0; this.petOn = false; this.petX = 0; this.petY = 0; this.petDir = 1; this.petS = 1;
     this._x = 0; this._y = 0; this.emberX = 0; this.emberY = 0; this.scarfX = 0; this.scarfY = 0; this.perchX = 0; this.perchY = 0; this.armK = 0;
     this.reset();
   }
@@ -202,7 +204,9 @@ export class LucindaRig {
     const py = st.y - st.lift - (st.perched || calm ? 0 : st.hop);
     this.petX = st.x; this.petY = py; this.petDir = st.dir; this.petOn = true;
     const perchedNow = st.perched || calm;
-    this.pet.setFrame(petFrame(st, calm, this.t)).setPosition(st.x, py).setScale(sc * (perchedNow ? sx : 1), sc * (perchedNow ? sy : 1)).setFlipX(st.dir < 0).setRotation(perchedNow ? lean : 0)
+    const spit = !calm && spitting(sim.companion, sim.time);
+    this.mouthX = st.x + st.dir * SPIT_MOUTH[0] * sc * TEX; this.mouthY = py + SPIT_MOUTH[1] * sc * TEX;
+    this.pet.setFrame(spit ? (perchedNow ? 'o_spit_sit' : 'o_spit_walk') : petFrame(st, calm, this.t)).setPosition(st.x, py).setScale(sc * (perchedNow ? sx : 1), sc * (perchedNow ? sy : 1)).setFlipX(st.dir < 0).setRotation(perchedNow ? lean : 0)
       .setDepth(perchedNow ? dBase + 0.006 : this.depth + st.y - FEET).setAlpha(1).setVisible(true);
     if (tier === 'low') this.pGlow.setVisible(false);
     else this.pGlow.setPosition(st.x + st.dir * 3, py - 8).setScale(0.5 * this.glowInv).setAlpha(calm ? 0.28 : 0.32 + 0.05 * Math.sin(this.t * 3)).setDepth((perchedNow ? dBase + 0.006 : this.depth + st.y - FEET) - 0.0005).setVisible(true);

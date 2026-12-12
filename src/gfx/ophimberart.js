@@ -89,9 +89,20 @@ export function drawOphimber(c, pose) {
   spikesAlong(c, [-10, -18, -6, -23, 2, -24, 6, -23], 0, 1, 4, 3.6, 3, P.spine, 1);
   spots(c, [[-6, -15, 1.4], [-2, -18, 1.1], [-8.5, -11, 1]]);
   for (const [x, ph] of [[-5, -1], [8, 1]]) { shape(c, CAP(x, -8, x + lg(ph) + 0.5, -2.5, 3.3, 3), P.body, { w: 0.7 }); paw(c, P.body, x + lg(ph) + 0.5, 0, 0.95); }
-  head(c, 13, -28, 11, !!pose.asleep);
+  if (pose.spit) { c.save(); c.translate(13, -28); c.rotate(0.2); c.translate(-13, 28); head(c, 13, -28, 11, false); spitMouth(c, 13, -28, 11); c.restore(); } // C5: the spit beat (jaw open, an ember at her lips)
+  else head(c, 13, -28, 11, !!pose.asleep);
   c.save(); c.translate(-2, -21); wing(c, open, false, wk * 1.15); c.restore();
   c.restore();
+}
+
+// Companions v2 C5: Ophimber spits an ember (her Bond 0 job). Drawn over the closed snout: the jaw drops open and a small ember sits at her lips.
+function spitMouth(c, x, y, r) {
+  const sx = x + r * 0.8; const sy = y + r * 0.34;
+  fillP(c, `M${F(sx - r * 0.2)} ${F(sy + r * 0.14)} L${F(sx + r * 0.66)} ${F(sy + r * 0.02)} Q${F(sx + r * 0.62)} ${F(sy + r * 0.56)} ${F(sx + r * 0.1)} ${F(sy + r * 0.62)}Z`, '#4a1a26', 0.95);
+  shape(c, S(`M${F(sx - r * 0.15)} ${F(sy + r * 0.5)} Q${F(sx + r * 0.3)} ${F(sy + r * 0.48)} ${F(sx + r * 0.6)} ${F(sy + r * 0.4)} Q${F(sx + r * 0.62)} ${F(sy + r * 0.72)} ${F(sx + r * 0.05)} ${F(sy + r * 0.8)}Z`), P.belly, { w: 0.5 });
+  const ex = sx + r * 0.95; const ey = sy + r * 0.22;
+  glowAt(c, ex, ey, r * 1.1, '#ffc96b', 0.75);
+  dot(c, ex, ey, r * 0.36, P.spot); dot(c, ex - r * 0.05, ey - r * 0.06, r * 0.2, '#fff0c0');
 }
 
 export const O_BB = [-70, -78, 38, 8];
@@ -104,6 +115,7 @@ export const OPHIMBER_FRAMES = [
   of('o_stand', { mode: 'walk', lg: 0, fl: 0, tw: 0.3 }),
   of('o_sit0', { mode: 'sit', fl: 0 }), of('o_sit1', { mode: 'sit', fl: 1 }), of('o_sleep', { mode: 'sit', fl: 0, asleep: true }),
   of('o_fly0', { mode: 'fly', fl: 1, tw: 0.5 }), of('o_fly1', { mode: 'fly', fl: -1, tw: -0.5 }),
+  of('o_spit_sit', { mode: 'sit', fl: 0.6, spit: true }), of('o_spit_walk', { mode: 'walk', lg: 0, fl: 0.5, tw: 0.3, spit: true }), // Companions v2 C5: the ember spit
 ];
 export const OPHIMBER_ATLAS = 'ophimber_pet';
 export const OPHIMBER_K = 1; // sprite scale in hero design units (she is about 50 du tall: a third of Lucinda)

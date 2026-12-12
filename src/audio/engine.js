@@ -158,10 +158,12 @@ export class AudioEngine {
   /** Read-only: new special-enemy spawns, new tells (sim.tells counts rising), kills (a dry puff, rate-limited). Never writes the sim. */
   watchSim(sim, dt) {
     const w = this.watch;
-    if (sim !== w.sim) { w.sim = sim; w.kills = sim ? sim.kills | 0 : 0; w.maxId = sim ? (sim.nextId | 0) - 1 : -1; for (const k of SPECIAL) w.tells[k] = 0; w.acc = 0; return; }
+    if (sim !== w.sim) { w.sim = sim; w.bites = -1; w.kills = sim ? sim.kills | 0 : 0; w.maxId = sim ? (sim.nextId | 0) - 1 : -1; for (const k of SPECIAL) w.tells[k] = 0; w.acc = 0; return; }
     if (!sim || sim.state !== 'running') return;
     const k = sim.kills | 0;
     if (k > w.kills) { this.play('husk_fade', k - w.kills); w.kills = k; }
+    const C = sim.companion; // Companions v2 C5: Howie's bite snap (counter rise; read-only, rate-limited by the cue gap)
+    if (C && C.def && C.def.job === 'tracker') { const b = C.bites | 0; if (w.bites >= 0 && b > w.bites) this.play('howie_snap', b - w.bites); w.bites = b; } else w.bites = -1;
     const tl = sim.tells || {};
     for (const t of SPECIAL) { const n = tl[t] | 0; if (n > w.tells[t]) this.play('tell_' + t); w.tells[t] = n; }
     w.acc += dt;
