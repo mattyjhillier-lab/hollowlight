@@ -1382,7 +1382,7 @@ export class RunScene extends Phaser.Scene {
     const fx = this.fxG;
     g.clear();
     fx.clear();
-    if (sim.companion) { const C = sim.companion, wick = C.def.job === 'wick'; fx.fillStyle(wick ? 0xffcf7a : 0xbfe6ff, wick && C.charges <= 0 ? 0.35 : 0.85); fx.fillCircle(C.x, C.y - 4, 4); if (wick && sim.time - C.flashAt < 0.25) { fx.lineStyle(2, 0xfff3b0, 0.8); fx.strokeCircle(sim.player.x, sim.player.y, 16); } } // Companions C2/C3: debug placeholder only (?companion=1; Flambe dims when spent, rings on a ward flash); real art is C5
+    if (sim.companion) { const C = sim.companion, wick = C.def.job === 'wick'; if (C.def.job === 'ember') { for (const q of C.patches) if (q.live) { fx.fillStyle(0xff9a3c, 0.3); fx.fillCircle(q.x, q.y, q.r); } for (const m of C.embers) { const u = 1 - m.t / (m.T || 1); fx.fillStyle(0xffc24a, 0.9); fx.fillCircle(m.x0 + (m.x - m.x0) * u, m.y0 + (m.y - m.y0) * u - 18 * Math.sin(Math.PI * u), 2.5); } } fx.fillStyle(wick ? 0xffcf7a : C.def.job === 'ember' ? 0xff8a3a : 0xbfe6ff, wick && C.charges <= 0 ? 0.35 : 0.85); fx.fillCircle(C.x, C.y - 4, 4); if (wick && sim.time - C.flashAt < 0.25) { fx.lineStyle(2, 0xfff3b0, 0.8); fx.strokeCircle(sim.player.x, sim.player.y, 16); } } // Companions C2/C3: debug placeholder only (?companion=1; Flambe dims when spent, rings on a ward flash); real art is C5
     if (sim.kindle) this.kindleCue.draw(fx, sim, rig ? this.rig : null, this.reducedMotion(), Math.min(this.game.loop.delta, 100) / 1000, this.kindleTintOf(sim), ROLE.lantern);
     this.teleG.clear();
     const nl = this.nl;

@@ -108,6 +108,7 @@
         "n": 24
       }
     },
+    "companion": {"_note":"Companions v2 C4 (docs/design/companions-v2.md 2): Ophimber, The Ember-spitter. Bond 0: every [every] s spits one ember at the densest group within [reach] u (grid cell counts, ties by cell index, no RNG); it lands after [flight] s as a fire patch ([patchR] u) for [life] s that ticks [dps] x (1 + [perLevel] x (level - 1)) per s (bosses x [bossK]); no Burn at Bond 0; pooled, max 6 patches. Her ability Ophimber's Rise is unchanged. Only when balance.companions is on (or ?companion=1).","id":"ophimber","job":"ember","every":4,"reach":220,"flight":0.4,"patchR":26,"life":1.5,"dps":4,"perLevel":0.07,"bossK":0.5},
     "ability": {
       "id": "ophimbers_rise",
       "name": "Ophimber's Rise",
