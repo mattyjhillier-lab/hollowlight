@@ -15,7 +15,9 @@ export function howieStep(st, C, faceX, dt) {
   const d = dt > 0 ? Math.min(dt, 0.1) : 0;
   const x = fin(C.x), y = fin(C.y) + HOWIE_LOOK.ground;
   st.newBite = false;
-  if (!st.init) { st.init = true; st.x = x; st.y = y; st.bites = C.bites | 0; st.speed = 0; }
+  const hAt = fin(C.howlAt, -1);
+  if (!st.init) { st.init = true; st.x = x; st.y = y; st.bites = C.bites | 0; st.speed = 0; st.howlSeen = hAt; }
+  if (hAt >= 0 && hAt !== st.howlSeen) { st.howlSeen = hAt; st.howlT = 0; } // C6 Bond 25 Howl (once per run): the howl pose
   const dx = x - st.x, dy = y - st.y, dist = Math.hypot(dx, dy);
   st.speed = d > 0 ? (dist > 60 ? 0 : dist / d) : st.speed; // a teleport (new run, debug) is not a dart
   st.x = x; st.y = y; st.t += d;

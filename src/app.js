@@ -130,7 +130,7 @@ export const app = {
       tier: p.tier || this.runTier, // dev ?tier= (whitelisted in params.js; a debug run) or the night picked on the map screen (FD4)
       autoRule: this.save.data.settings.autoRule, // used only if 'Chosen Moment' is owned (sanitised whitelist; the Sim whitelists again)
       startWeapon,
-      bond: this.isDebugRun() ? 0 : bondLevel(s0, data, characterId), // Bond is banked between runs and read once here
+      bond: Number.isInteger(p.bond) ? p.bond : this.isDebugRun() ? 0 : bondLevel(s0, data, characterId), // Bond is banked between runs and read once here; ?bond=N (a debug run) tries a level
       keepsakes: this.isDebugRun() ? [] : keepsakeEligible(s0, data, treeDef),
       assist: p.assist === true || (!p.tier && this.save.data.settings.gentleLight === true), // EXTRAS v1 Gentle Light (the Sim keeps it on Twilight only; ?assist=1 is a debug run)
       companion: p.companion === true ? true : undefined, // Companions v2 C2: ?companion=1 (a debug run); otherwise the data flag balance.companions decides
@@ -904,7 +904,7 @@ export const app = {
 
   isDebugRun() {
     const p = this.params;
-    return !!(p.auto || p.meta || p.god || p.startTime || p.rerolls || p.banishes || p.grant || p.bless || p.debug || p.tier !== null || p.seed !== null || p.assist || p.sites === false || p.companion);
+    return !!(p.auto || p.meta || p.god || p.startTime || p.rerolls || p.banishes || p.grant || p.bless || p.debug || p.tier !== null || p.seed !== null || p.assist || p.sites === false || p.companion || Number.isInteger(p.bond));
   },
 
   bankRun(sim) {

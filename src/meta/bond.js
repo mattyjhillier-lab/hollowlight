@@ -4,20 +4,28 @@
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const fin = (v) => typeof v === 'number' && Number.isFinite(v);
 const own = (o, k) => isObj(o) && Object.hasOwn(o, k);
-export const BOND_STATS = ['hp', 'ward', 'speed', 'damage'];
+export const BOND_STATS = ['hp', 'ward', 'speed', 'damage', 'companion'];
+// Companions v2 C6 (docs/design/companions-v2.md 3): with companions ON the cycle's `damage` slot becomes `companion` IN PLACE (same position,
+// same XP curve), so every save keeps identical XP, level, HP, ward and speed at every level; the damage row is gone and each `companion`
+// notch is one small capped potency step read by src/sim/companion.js. OFF = the data cycle untouched (today's game).
+export const COMPANION_NOTCH_CAP = 10; // hard ceiling on notches a companion reads, whatever the data says
 // BOND SIZE (LOCKED 2026-10-24): small named perks at milestone levels; generic effects only (same ladder for every character).
 export const PERK_KEYS = { pickup: [1, 30], abilityCd: [1, 20], xp: [1, 15], heartHeal: [1, 30], gold: [1, 20] }; // effect -> [min, max] % per perk
 const HARD_CAP = 99;
 
-// balance.bond -> a clean definition (or null = Bond off).
-export function bondDef(balance) {
+// balance.bond -> a clean definition (or null = Bond off). opts.companions: true/false = companions on/off for this read (the Sim passes the
+// run's own switch, so ?companion=1 rewires too); undefined = the data flag balance.companions (strict true).
+export function bondDef(balance, opts = {}) {
   const b = balance && balance.bond;
   if (!isObj(b)) return null;
+  const comp = typeof opts.companions === 'boolean' ? opts.companions : balance.companions === true;
   const cap = Number.isInteger(b.cap) && b.cap >= 1 && b.cap <= HARD_CAP ? b.cap : 0;
-  const cycle = Array.isArray(b.cycle) ? b.cycle.filter((s) => BOND_STATS.includes(s)).slice(0, 8) : [];
+  let cycle = Array.isArray(b.cycle) ? b.cycle.filter((s) => BOND_STATS.includes(s) && s !== 'companion').slice(0, 8) : []; // `companion` is never read from data
+  if (comp) cycle = cycle.map((s) => (s === 'damage' ? 'companion' : s));
   if (!cap || !cycle.length || !isObj(b.cost) || !fin(b.cost.base) || b.cost.base <= 0 || !fin(b.cost.step) || b.cost.step < 0) return null;
   const total = {};
-  for (const s of BOND_STATS) total[s] = own(b.total, s) && fin(b.total[s]) ? Math.min(10, Math.max(0, b.total[s])) : 0; // % at cap; hard 10% ceiling
+  for (const s of BOND_STATS) total[s] = s !== 'companion' && own(b.total, s) && fin(b.total[s]) ? Math.min(10, Math.max(0, b.total[s])) : 0; // % at cap; hard 10% ceiling
+  if (comp) total.damage = 0; // the damage row is replaced, never summed with the companion
   const earn = {};
   for (const k of ['kills', 'chest', 'boss', 'minute', 'dawn']) earn[k] = own(b.earn, k) && fin(b.earn[k]) ? Math.max(0, b.earn[k]) : 0;
   const runCap = fin(b.runCap) ? Math.max(0, Math.min(10000, b.runCap)) : 0;
@@ -31,7 +39,7 @@ export function bondDef(balance) {
     perks.push({ lvl: p.lvl, effect: p.effect, pct: p.pct, id: typeof p.id === 'string' && /^[a-z_]{1,24}$/.test(p.id) ? p.id : `b${p.lvl}` });
   }
   perks.sort((a, b2) => a.lvl - b2.lvl);
-  return { cap, cycle, cost: { base: b.cost.base, step: b.cost.step }, total, earn, runCap, seedPerRun, seedCap, perks };
+  return { cap, cycle, companions: comp, cost: { base: b.cost.base, step: b.cost.step }, total, earn, runCap, seedPerRun, seedCap, perks };
 }
 
 // XP needed to go from level L-1 to L (L >= 1).
@@ -60,7 +68,7 @@ export function stepPct(D, stat) {
   return atCap ? D.total[stat] / atCap : 0;
 }
 export function bondBonus(D, level) {
-  const out = { hpMul: 1, ward: 0, speedMul: 1, damageMul: 1, level: 0, perks: [], mods: {} };
+  const out = { hpMul: 1, ward: 0, speedMul: 1, damageMul: 1, companion: 0, level: 0, perks: [], mods: {} };
   if (!D || !Number.isInteger(level) || level <= 0) return out;
   const L = Math.min(D.cap, level);
   const n = stepsAt(D, L);
@@ -69,6 +77,7 @@ export function bondBonus(D, level) {
   out.ward = (n.ward * stepPct(D, 'ward')) / 100;
   out.speedMul = 1 + (n.speed * stepPct(D, 'speed')) / 100;
   out.damageMul = 1 + (n.damage * stepPct(D, 'damage')) / 100;
+  out.companion = Math.min(COMPANION_NOTCH_CAP, n.companion); // notches (a count; the companion data sizes each step)
   for (const p of D.perks) if (p.lvl <= L) { out.perks.push(p); out.mods[p.effect] = (out.mods[p.effect] || 0) + p.pct; }
   return out;
 }

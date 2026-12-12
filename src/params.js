@@ -11,7 +11,7 @@ const ID_RE = /^[a-z0-9_]{1,32}$/;
 export const FLAGS_ON = ['trails', 'props', 'push', 'sway', 'fog', 'motes', 'dawn', 'critters', 'edge', 'corr', 'bloom', 'arc', 'vib', 'night', 'lm', 'nums', 'husks', 'summons', 'sites']; // sites: map events v1 (?sites=0 = a run without Hollow Places; a debug run, never banked)
 // Flags that default OFF and are turned on with =1.
 export const FLAGS_OFF = ['god', 'debug', 'perf', 'life', 'tips', 'assist', 'intros', 'probe', 'companion']; // companion: Companions v2 C2 (?companion=1 = the hero's companion on a debug, never banked run; only '1' counts) // assist: EXTRAS v1 Gentle Light on a debug (never banked) run // tips: FM1 whispers in an ?auto= run (scripted captures); off by default so bot / screenshot runs stay clean
-export const KNOWN_KEYS = ['auto', 'seed', 't', 'rr', 'ban', 'grant', 'bless', 'ground', 'bright', 'touch', 'meta', 'mem', 'style', 'specimen', 'kit', 'tier', ...FLAGS_ON, ...FLAGS_OFF];
+export const KNOWN_KEYS = ['auto', 'seed', 't', 'rr', 'ban', 'grant', 'bless', 'ground', 'bright', 'touch', 'meta', 'mem', 'style', 'specimen', 'kit', 'tier', 'bond', ...FLAGS_ON, ...FLAGS_OFF];
 
 export function parseParams(search) {
   const q = new URLSearchParams(search || '');
@@ -31,6 +31,7 @@ export function parseParams(search) {
     bright: ['normal', 'brighter', 'clear'].includes(q.get('bright')) ? q.get('bright') : null, // session-only brightness override (never saved)
     touch: parseTouchParam(q.get('touch')),
     meta: ['full', 'half'].includes(q.get('meta')) ? q.get('meta') : null,
+    bond: q.get('bond') === null || q.get('bond') === '' ? null : clampInt(q.get('bond'), 0, 25), // dev (Companions C6 feel test): ?bond=0-25 plays at that Bond level; a debug run (never banked, never saved)
     tier: TIER_IDS.includes(q.get('tier')) ? q.get('tier') : null, // dev: ?tier=hard|expert plays Deep Dusk / Long Night (strict whitelist; never saved, never banks tier rewards unless the tier gate is owned)
   };
   if (q.get('seed') === null || q.get('seed') === '') p.seed = null;

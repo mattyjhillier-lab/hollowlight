@@ -27,7 +27,7 @@ import { BossFight, validateFight } from './boss.js';
 import { bondDef, bondBonus, keepsakeDef } from '../meta/bond.js';
 import { validateSites, Sites, siteSeed } from './sites.js';
 import { startRise, updateRise } from './rise.js'; // DM7 Lucinda's Ophimber's Rise (ability)
-import { companionOn, createCompanion, updateCompanion, companionAbsorb, companionRingFeed } from './companion.js'; // Companions v2 C2/C3 (flag off by default)
+import { companionOn, createCompanion, updateCompanion, companionAbsorb, companionRingFeed, companionPawMul } from './companion.js'; // Companions v2 C2/C3 (flag off by default)
 
 const FIGHT_OK = new WeakSet(); // boss fight blocks already validated (shipped data: validated once per object, not per run)
 
@@ -80,7 +80,8 @@ export class Sim {
     // falls back to the character's kindred spirit); Bond level is read ONCE here (banked between runs, never changes mid-run).
     this.startWeapon = typeof startWeapon === 'string' && Object.hasOwn(data.weapons, startWeapon) ? startWeapon : this.character.kindred;
     this.bondLevel = Number.isInteger(bond) && bond > 0 ? bond : 0;
-    this.bondFx = bondBonus(bondDef(data.balance), this.bondLevel);
+    this.compOn = companionOn(this, companion); // Companions v2 C6: ON rewires the Bond cycle (damage slot -> companion notches, docs/design/companions-v2.md 3)
+    this.bondFx = bondBonus(bondDef(data.balance, { companions: this.compOn }), this.bondLevel);
     this.keepDef = keepsakeDef(data.balance);
     // keepsakes: sleeping characters whose hint is met (the app decides; known ids only). Own RNG stream, so runs without one stay byte-identical.
     this.keepFor = Array.isArray(keepsakes) ? keepsakes.filter((id) => typeof id === 'string' && Object.hasOwn(data.characters, id) && id !== characterId && data.characters[id].keepsake).slice(0, 16) : [];
@@ -224,6 +225,8 @@ export class Sim {
     this.burnBy = {}; // the Burn part of dotBy (counter only)
     this.srcAmps = {}; // temporary damage amps by SOURCE weapon id (none set since the v2 abilities; kept as the hook); joins Mark in the capped product
     this.ampBonus = 0; // extra damage dealt because of temporary amps (counter only)
+    this.pawDef = null; this.pawOn = false; // Howie's Pawprints (C6 Bond 10): Wren stands on a live print (set by the companion step; false when companions are off)
+    this.cmarkAmp = 0; this.cmarkUp = 0; // Howie's Mark amp (set by createCompanion at Bond 15+) and its uplift (counter only)
     this.markBy = {}; // the Mark part of ampBonus by the weapon that applied it (counter only)
     this.killsBy = {};
     this.boss = null;
@@ -292,7 +295,7 @@ export class Sim {
     if (sites === true && this.chapter.sites) { const sd = validateSites(this.chapter.sites, data.enemies); if (sd) this.sites = new Sites(this, sd); }
 
     // Companions v2 (C2): null unless the data flag or the debug option is on; it uses no RNG, so creating it never shifts any stream.
-    this.companion = companionOn(this, companion) ? createCompanion(this) : null;
+    this.companion = this.compOn ? createCompanion(this) : null;
     this.addWeapon(this.startWeapon);
     // KINDLING START (tree, LOCKED 2026-11-12): the STARTER weapon's clock runs pct% faster at the start, fading linearly to nothing over secs.
     // Pure and deterministic (no RNG); null when the node for this starter is not owned, so a run without it is byte-identical.
@@ -393,6 +396,7 @@ export class Sim {
   damageAmp(e) {
     let a = 1;
     if (e.markT > 0) a *= 1 + MARK_AMP;
+    if (e.cmarkT > 0) a *= 1 + this.cmarkAmp; // Howie's Mark (C6 Bond 15): his own fixed data, never tree-scaled; 0 when companions are off
     const sa = this._src ? this.srcAmps[this._src] : 0;
     if (sa > 1) a *= sa;
     return a > AMP_CAP ? AMP_CAP : a;
@@ -416,6 +420,7 @@ export class Sim {
       amount += extra;
       this.ampBonus += extra;
       if (e.markT > 0 && e.markSrc) this.markBy[e.markSrc] = (this.markBy[e.markSrc] || 0) + extra;
+      if (e.cmarkT > 0 && amp > 1) this.cmarkUp += (extra * Math.log(1 + this.cmarkAmp)) / Math.log(amp); // counter only: Howie's (log) share of the amp
     }
     if (e.floorHp > 0 && e.hp - amount < e.floorHp) amount = Math.max(0, e.hp - e.floorHp); // a boss phase is never skipped by one big hit
     e.hp -= amount;
@@ -559,7 +564,7 @@ export class Sim {
       state: 'run', stT: 0, dx: 0, dy: 0, tele: false,
       chargeCd: rng.range(1, 3.5), slamCd: 5,
       phase: rng.range(0, 6.28), cd: {},
-      markT: 0, markSrc: null, bleedT: 0, bleedDps: 0, bleedTot: 0, burnT: 0, burnDps: 0, burnTot: 0, burnSrc: null, fearT: 0, flash: 0, dead: false, faceX: 1,
+      markT: 0, markSrc: null, cmarkT: 0, bleedT: 0, bleedDps: 0, bleedTot: 0, burnT: 0, burnDps: 0, burnTot: 0, burnSrc: null, fearT: 0, flash: 0, dead: false, faceX: 1,
     };
     if (d.ai) { // EN3-EN5: data-driven telegraph behaviour (src/sim/enemyai.js); the ai block is shared read-only data
       e.ai = d.ai; e.grace = d.ai.grace ?? 0.8; e.dmgMul = dmgMul; e.aiCd = rng.range(d.ai.firstCd?.[0] ?? 1, d.ai.firstCd?.[1] ?? 2);
@@ -711,6 +716,7 @@ export class Sim {
       if (e.dead) continue;
       e.flash = Math.max(0, e.flash - dt);
       if (e.markT > 0) e.markT = Math.max(0, e.markT - dt);
+      if (e.cmarkT > 0) e.cmarkT = Math.max(0, e.cmarkT - dt);
 
       if (e.bleedT > 0) {
         e.bleedT -= dt;
@@ -877,6 +883,7 @@ export class Sim {
     if (len > 0.1) { const l = Math.hypot(mx, my); p.hx = mx / l; p.hy = my / l; } // heading = the last real move direction (Pelt Dash)
     let spd = p.speed * this.mods.speed * this.bless.speed;
     if (this.buffs.speedBoost > 0) spd *= this.buffs.speedMult;
+    if (this.pawOn) spd *= companionPawMul(this); // Howie's Pawprints (C6 Bond 10): inside the combined speed cap
     let slow = 1;
     for (const pt of this.patches) {
       if (pt.off) continue;

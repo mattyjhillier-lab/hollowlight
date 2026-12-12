@@ -155,5 +155,5 @@ test('?companion param: only =1 turns it on, and it makes the run a debug run', 
   for (const q of ['', '?companion=0', '?companion=true', '?companion=<b>', '?companion=11', '?companion=__proto__']) assert.equal(parseParams(q).companion, false, q);
   const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
   assert.ok(/companion: p\.companion === true \? true : undefined/.test(app), 'only a strict true reaches the Sim');
-  assert.ok(/p\.sites === false \|\| p\.companion\)/.test(app), 'isDebugRun covers ?companion=1');
+  assert.ok(/p\.sites === false \|\| p\.companion( \|\||\))/.test(app), 'isDebugRun covers ?companion=1');
 });
