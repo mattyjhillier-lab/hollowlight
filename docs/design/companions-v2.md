@@ -39,7 +39,7 @@ Flambé (Elias, The Wick), zero damage
 - Bond 5 relight faster (~40 -> ~34 s, re-measure in C6); Bond 10 the ward flash pushes small enemies within ~40 u back ~24 u (bosses immune); Bond 15 each re-light heals Elias ~2% max HP; Bond 25 two ward charges (relight one at a time).
 - Elias note: his max-tree win is already 96% (accepted miss, LOCKED DM10). Flambé must not lift it beyond noise: the lever is Flambé's numbers (charge count timing, heal), never the band. Bond 25 "two charges" is the likeliest over-budget step and is measured on its own.
 Ophimber (Lucinda, The Ember-spitter)
-- Bond 0: every ~4 s spits one ember at the densest group within ~220 u (grid cell counts, ties by cell index, no RNG); it leaves a small fire patch (~26 u) for ~1.5 s that ticks low damage. Patches pooled, hard cap 6.
+- Bond 0 (C4 BUILT): every 4 s spits one ember at the densest group within 220 u (24 u grid cell with most foes, ties by lower row then column, no RNG; aim = the cell's mean foe position); it lands after 0.4 s as a fire patch (26 u) for 1.5 s ticking 4 x (1 + 0.07 x (level - 1)) dps every 0.25 s (6 ticks; bosses x0.5), no Burn. Patches pooled, hard cap 6 (oldest relit). Measured: -2.0 +-2.5 win pts (600 pairs), damage share 2.8%.
 - Bond 5 faster (~4 -> ~3.4 s); Bond 10 two embers per spit (second at the next-densest cell); Bond 15 embers apply Burn (section 4); Bond 25 each ember bursts into ~3 small sparks on landing (fixed angles, no RNG).
 - Ophimber's Rise (her ability) is unchanged; the ember job is the between-ability job.
 Bond `companion` notches (section 3) at levels 4/8/12/16/20/24 each add a small, capped potency step (Howie bite, Flambé relight speed, Ophimber ember damage), sized so the whole ladder fits the budget rule.
