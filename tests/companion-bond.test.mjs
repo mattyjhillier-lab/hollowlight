@@ -252,3 +252,13 @@ test('C6 companion code still never draws from any RNG (with every step on)', ()
     assert.equal(draws, 0, hero);
   }
 });
+
+test('C6 Characters copy: flag OFF unchanged (spirit damage row); ON the 4th row is the companion (steps, no damage %)', async () => {
+  const { charsView, bondCelebration } = await import('../src/ui/charcopy.js');
+  const s = { chars: { wren: { xp: 20500, woke: true } } };
+  assert.equal(charsView(s, data, null).find((v) => v.id === 'wren').stats[3].note, 'spirit damage');
+  const r = charsView(s, ON, null).find((v) => v.id === 'wren').stats[3];
+  assert.equal(r.label, 'Companion'); assert.equal(r.value, '6 steps');
+  assert.ok(bondCelebration({ hero: 'wren', from: 3, to: 4, gain: 100 }, ON)[0].sub.includes('Companion grows'));
+  assert.ok(bondCelebration({ hero: 'wren', from: 3, to: 4, gain: 100 }, data)[0].sub.includes('Spirit damage'));
+});

@@ -23,6 +23,8 @@ export const CHARS = {
   keepWhere: 'Found in chests and from the Elder Treant once the hint is met. At most one a night.',
   hint: (text, cur, goal, done) => (done ? `${text}: done, keepsakes can be found` : `${text}: ${cur}/${goal}`),
   banked: 'Bond is banked after a night, never during it.',
+  companion: 'Companion',
+  companionSteps: (n) => `${n} step${n === 1 ? '' : 's'}`,
 };
 export const PERK_TEXT = {
   pickup: (p) => `+${p}% pickup range`,
@@ -55,7 +57,9 @@ export function charsView(save, data, def) {
         { label: CHARS.stats[0], value: String(Math.round(body.hp * B.hpMul)), note: CHARS.bondShare(pct1((B.hpMul - 1) * 100)) },
         { label: CHARS.stats[1], value: String(Math.round(body.speed * B.speedMul)), note: CHARS.bondShare(pct1((B.speedMul - 1) * 100)) },
         { label: CHARS.stats[2], value: `${pct1(B.ward * 100)}%`, note: 'less damage taken' },
-        { label: CHARS.stats[3], value: `+${pct1((B.damageMul - 1) * 100)}%`, note: 'spirit damage' },
+        D.companions // Companions v2 C6: the damage slot is the companion's (notches); full companion copy is C10
+          ? { label: CHARS.companion, value: CHARS.companionSteps(B.companion), note: 'companion grows' }
+          : { label: CHARS.stats[3], value: `+${pct1((B.damageMul - 1) * 100)}%`, note: 'spirit damage' },
       ];
       const names = isObj(c.bondPerks) ? c.bondPerks : {};
       v.perks = D.perks.map((p) => ({ lvl: p.lvl, name: typeof names[p.id] === 'string' ? names[p.id] : `Bond ${p.lvl}`, text: PERK_TEXT[p.effect] ? PERK_TEXT[p.effect](p.pct) : '', lit: lvl >= p.lvl }));
@@ -80,11 +84,12 @@ export const BOND_CEL = {
   gain: (xp) => `+${xp} Bond`,
   gift: (perk, text) => `New gift: ${perk} (${text})`,
   stat: (stat, pct) => `${stat} +${pct}%`,
+  compStep: (word) => `${word} grows`,
   keep: (name, n, need) => `${name} ${n}/${need}`,
   keepSub: (hero) => `The Hollow remembers someone. ${hero ? `${hero} stirs.` : ''}`.trim(),
   wake: (name) => `${name} wakes`,
 };
-const STAT_WORD = { hp: 'Lantern', ward: 'Ward', speed: 'Stride', damage: 'Spirit damage' };
+const STAT_WORD = { hp: 'Lantern', ward: 'Ward', speed: 'Stride', damage: 'Spirit damage', companion: 'Companion' };
 export function bondCelebration(beat, data) {
   const out = [];
   if (!isObj(beat)) return out;
@@ -105,6 +110,7 @@ export function bondCelebration(beat, data) {
       const s = D.cycle[(L - 1) % D.cycle.length];
       const p = D.perks.find((q) => q.lvl === L);
       if (p) bits.push(BOND_CEL.gift(c && isObj(c.bondPerks) && typeof c.bondPerks[p.id] === 'string' ? c.bondPerks[p.id] : `Bond ${L}`, PERK_TEXT[p.effect] ? PERK_TEXT[p.effect](p.pct) : ''));
+      else if (L === beat.to && s === 'companion') bits.push(BOND_CEL.compStep(STAT_WORD.companion)); // C6 (flag on): a notch, no % to show
       else if (L === beat.to) { const atCap = []; for (let k = 1; k <= D.cap; k++) if (D.cycle[(k - 1) % D.cycle.length] === s) atCap.push(k); bits.push(BOND_CEL.stat(STAT_WORD[s] || s, pct1(D.total[s] / atCap.length))); }
     }
     const title = BOND_CEL.level(nm(beat.hero), beat.to);

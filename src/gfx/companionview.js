@@ -55,6 +55,7 @@ export function bakeCompanionArt(scene, which = 'all') {
 export const companionArtReady = (scene, job) => scene.textures.exists(job === 'tracker' ? HOWIE_ATLAS : job === 'wick' ? FLAMBE_ATLAS : FX_ATLAS);
 
 const TONGUES = { high: 3, med: 2, low: 0 };
+const SPARK_T = 0.25; // seconds a Bond 25 spark flies out
 const PATCH_TEX_R = 28 / 2; // world radius the flat patch frame covers at scale 1 (112 px / FXK / 2)
 
 export class CompanionView {
@@ -62,7 +63,7 @@ export class CompanionView {
   constructor(scene, o) {
     this.scene = scene; this.o = o; this.job = ''; this.on = false;
     this.img = null; this.imgs = {}; this.st = null; this.px = 0; this.py = 0; this.pInit = false; this._spitSeen = -1; this.lx = 0; this.ly = 0; this.light = 0;
-    this.embers = []; this.eglow = []; this.patch = []; this.pglow = []; this.ring = []; this.tongues = [];
+    this.embers = []; this.eglow = []; this.sparks = []; this.patch = []; this.pglow = []; this.ring = []; this.tongues = [];
     this.starts = new WeakMap(); this.landSeen = []; this.eo = { x: 0, y: 0, h: 0, u: 0 };
     this.sounds = { bite: 0, ward: 0, relight: 0, spit: 0 }; // counts of beats seen (tests / probe; the cues themselves come from sim events + AudioEngine.watchSim)
   }
@@ -85,6 +86,7 @@ export class CompanionView {
           this.pglow.push(a.image(0, 0, FX_ATLAS, 'pglow').setBlendMode(this.o.blendAdd).setVisible(false));
           this.ring.push(a.image(0, 0, FX_ATLAS, 'ring').setVisible(false));
           for (let j = 0; j < 3; j++) this.tongues.push(a.image(0, 0, FX_ATLAS, 't0').setOrigin(0.5, 0.8).setVisible(false));
+          for (let j = 0; j < 3; j++) this.sparks.push(a.image(0, 0, FX_ATLAS, 'ember').setVisible(false)); // C6 Bond 25 sparks (reuse the ember frame)
           this.landSeen.push(-1);
         }
         for (let i = 0; i < 4; i++) { this.embers.push(a.image(0, 0, FX_ATLAS, 'ember').setVisible(false)); this.eglow.push(a.image(0, 0, FX_ATLAS, 'eglow').setBlendMode(this.o.blendAdd).setVisible(false)); }
@@ -96,7 +98,7 @@ export class CompanionView {
 
   hide() {
     for (const k in this.imgs) this.imgs[k].setVisible(false);
-    for (const L of [this.embers, this.eglow, this.patch, this.pglow, this.ring, this.tongues]) for (const q of L) q.setVisible(false);
+    for (const L of [this.embers, this.eglow, this.sparks, this.patch, this.pglow, this.ring, this.tongues]) for (const q of L) q.setVisible(false);
     this.light = 0;
   }
 
@@ -171,6 +173,19 @@ export class CompanionView {
       }
     }
     for (let i = ti; i < this.tongues.length; i++) this.tongues[i].setVisible(false);
+    // C6 Bond 25: each landing bursts into sparks flying out at the sim's fixed angles (render only; reuses the ember frame, pooled 3 per patch)
+    const S = C.def.sparks;
+    let si = 0;
+    if (S) for (let i = 0; i < C.patches.length; i++) {
+      const q = C.patches[i], age = now - q.born;
+      if (!q.live || age < 0 || age > SPARK_T) continue;
+      const u = reduced ? 1 : age / SPARK_T;
+      for (let j = 0; j < S.n && si < this.sparks.length; j++, si++) {
+        const an = -Math.PI / 2 + (j * 2 * Math.PI) / S.n;
+        this.sparks[si].setPosition(q.x + Math.cos(an) * S.dist * u, q.y + Math.sin(an) * S.dist * u).setScale(0.7 / FXK).setAlpha(1 - 0.6 * u).setDepth(o.fx).setVisible(true);
+      }
+    }
+    for (let i = si; i < this.sparks.length; i++) this.sparks[i].setVisible(false);
     this.light = 0;
   }
 }
