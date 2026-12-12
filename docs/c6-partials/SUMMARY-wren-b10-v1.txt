@@ -1,0 +1,6 @@
+== wren-b10-v1: BOND=10 ({"GATES":"preset","META":"half"}), 120 seeds x 3 runs (A today / B no pet no damage row / C companion)
+all                        n=120 win A  57.5 B  60.8 C  60.0 | dComp -0.8 +-6.3 dRow -3.3 +-6.1 | C-A +2.5 +-6.4 HOLDS | Howie share 1.3% (mark uplift 0.0%)  fetches/run 102 paw s/run 683 howls 0.00 held 0.0 | deaths<5:00 A0 C0 time C 14.14m
+random                     n= 60 win A  46.7 B  56.7 C  61.7 | dComp +5.0 +-9.0 dRow -10.0 +-8.1 | C-A +15.0 +-9.5 OVER | Howie share 1.3% (mark uplift 0.0%)  fetches/run 102 paw s/run 679 howls 0.00 held 0.0 | deaths<5:00 A0 C0 time C 14.14m
+focus                      n= 60 win A  68.3 B  65.0 C  58.3 | dComp -6.7 +-8.9 dRow +3.3 +-9.2 | C-A -10.0 +-8.5 HOLDS | Howie share 1.3% (mark uplift 0.0%)  fetches/run 102 paw s/run 686 howls 0.00 held 0.0 | deaths<5:00 A0 C0 time C 14.15m
+wren:chain_lightning       n= 60 win A  56.7 B  58.3 C  58.3 | dComp +0.0 +-8.2 dRow -1.7 +-8.4 | C-A +1.7 +-9.0 HOLDS | Howie share 1.3% (mark uplift 0.0%)  fetches/run 100 paw s/run 671 howls 0.00 held 0.0 | deaths<5:00 A0 C0 time C 14.00m
+wren:spirit_bolts          n= 60 win A  58.3 B  63.3 C  61.7 | dComp -1.7 +-9.7 dRow -5.0 +-9.0 | C-A +3.3 +-9.2 HOLDS | Howie share 1.3% (mark uplift 0.0%)  fetches/run 103 paw s/run 694 howls 0.00 held 0.0 | deaths<5:00 A0 C0 time C 14.29m

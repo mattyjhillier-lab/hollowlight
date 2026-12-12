@@ -1,0 +1,6 @@
+== lucinda-b25-v1: BOND=25 ({"GATES":"preset","META":"full"}), 120 seeds x 3 runs (A today / B no pet no damage row / C companion)
+all                        n=120 win A  99.2 B  94.2 C  97.5 | dComp +3.3 +-2.6 dRow +5.0 +-2.3 | C-A -1.7 +-1.7 HOLDS | Ophimber share 6.9% (burn+sparks incl.)  burns/run 1268 spark hits/run 419 | deaths<5:00 A0 C0 time C 15.12m
+random                     n= 60 win A 100.0 B  91.7 C  96.7 | dComp +5.0 +-4.4 dRow +8.3 +-3.6 | C-A -3.3 +-2.3 HOLDS | Ophimber share 7.2% (burn+sparks incl.)  burns/run 1316 spark hits/run 429 | deaths<5:00 A0 C0 time C 15.16m
+focus                      n= 60 win A  98.3 B  96.7 C  98.3 | dComp +1.7 +-2.9 dRow +1.7 +-2.9 | C-A +0.0 +-2.4 HOLDS | Ophimber share 6.6% (burn+sparks incl.)  burns/run 1220 spark hits/run 410 | deaths<5:00 A0 C0 time C 15.07m
+hearthwarden:dragonfire_meteor n= 60 win A 100.0 B  98.3 C  95.0 | dComp -3.3 +-3.3 dRow +1.7 +-1.7 | C-A -5.0 +-2.8 HOLDS | Ophimber share 6.6% (burn+sparks incl.)  burns/run 1203 spark hits/run 415 | deaths<5:00 A0 C0 time C 15.20m
+hearthwarden:spirit_bolts  n= 60 win A  98.3 B  90.0 C 100.0 | dComp +10.0 +-3.9 dRow +8.3 +-4.3 | C-A +1.7 +-1.7 OVER | Ophimber share 7.2% (burn+sparks incl.)  burns/run 1333 spark hits/run 424 | deaths<5:00 A0 C0 time C 15.04m
