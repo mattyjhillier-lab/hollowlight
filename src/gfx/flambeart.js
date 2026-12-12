@@ -108,6 +108,7 @@ function pour(c, P, x, y, t, len) {
   const p = [x, y, x + 6, y + len * 0.3, x + 2, y + len * 0.7, x - 2, y + len];
   const pts = taper(p, (u) => 3.2 - u * 1.6 + Math.sin(u * 9 + t * 8) * 0.4, 16);
   glowAt(c, x, y + len * 0.6, len * 0.6, P.glow, 0.35);
+  stroke(c, outline(pts), mix(P.fm, '#2a0f30', 0.55), 1.6, { a: 0.7 }); // C5: a thin tinted edge (L2) so the pour still reads on the bright Sanctuary ground at true size
   fillP(c, outline(pts), P.fm, 0.9); fillP(c, outline(taper(p, (u) => 1.4 - u * 0.6, 16)), '#fffaf0', 0.9);
   for (let i = 0; i < 5; i++) { const u = (t * 1.8 + i / 5) % 1; const q = bz(p, u); dot(c, q[0] + Math.sin(i * 3) * 4, q[1], 1.4 * (1 - u) + 0.4, '#fffaf0', 0.9); }
   glowAt(c, x - 2, y + len, 18, '#fff1d6', 0.6);
@@ -169,7 +170,7 @@ export function drawFlambe(c, pose, t, o = {}) {
 // ---- atlas frames (bb/pivot in du; pivot = the floating base point) ---------------------------------------------------------------------
 // Two sets in the one atlas: plain (Low / Battery saver: no glow, no motes) and '_g' (Med/High: the sandbox look, glow 1).
 const ff = (name, bb, pose, t, o = {}) => [{ name, bb, pv: [0, 0], draw: (c) => drawFlambe(c, pose, t, { ...o, glow: 0 }) }, { name: name + '_g', bb, pv: [0, 0], draw: (c) => drawFlambe(c, pose, t, { ...o, glow: 1 }) }];
-const BB_I = [-52, -64, 34, 16], BB_W = [-44, -64, 92, 30], BB_D = [-34, -56, 30, 16], BB_R = [-40, -72, 36, 16], BB_F = [-40, -74, 48, 52];
+const BB_I = [-52, -64, 34, 16], BB_W = [-50, -76, 92, 50], BB_D = [-34, -56, 30, 16], BB_R = [-40, -72, 36, 16], BB_F = [-40, -74, 48, 52];
 // Locked anchors round Elias (du from his feet, +x = the way he faces): from the approved sandbox (docs/mockups/wick-look index.html AT).
 export const FLAMBE_AT = { idle: [-46, -66], follow: [-58, -60], ward: [30, -58], dim: [-44, -62], relight: [-44, -66], feed: [-74, -34] };
 export const FEED_REACH = 36; // pour length (du) from the tipped dish to the ground at the feed anchor (sandbox: (ground - anchor) / du + 2)
