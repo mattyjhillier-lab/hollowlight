@@ -8,5 +8,5 @@
 set -e
 L="hearthwarden:spirit_bolts,hearthwarden:chain_lightning,hearthwarden:holy_orbit,hearthwarden:dragonfire_meteor,hearthwarden:ghost_wolves,hearthwarden:raven_flock"
 T="${TAG:-d4e4}"
-PARTIALS=c4-partials ${OFF_FROM:+OFF_FROM=$OFF_FROM} BOND=0 node scripts/c2-paired.mjs "$T" "${SEEDS:-10}" "$L" 9
+PARTIALS=c4-partials OFF_FROM="${OFF_FROM:-}" BOND=0 node scripts/c2-paired.mjs "$T" "${SEEDS:-10}" "$L" 9
 PARTIALS=c4-partials node scripts/c2-paired.mjs --sum "$T" > "docs/c4-partials/SUMMARY-$T.txt"
