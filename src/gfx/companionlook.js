@@ -6,8 +6,8 @@ import { DU, FEET } from './wrenart.js';
 import { FLAMBE_AT } from './flambeart.js';
 
 // ---- Howie (The Tracker) ------------------------------------------------------------------------------------------------------------
-// bite = the snap beat after each sim bite (C.bites rises); dart = fast moves (a dash to a bite, the Pelt Dash line); trot = following; idle sit.
-export const HOWIE_LOOK = { bite: 0.3, dart: 70, trot: 8, stride: 38, howl: 1.6, ground: 5 };
+// bite = the snap beat after each sim bite (C.bites rises); dart = faster than any hero walk (~92-120 u/s): a dash to a bite, the Pelt Dash line (a dash to a bite, the Pelt Dash line); trot = following; idle sit.
+export const HOWIE_LOOK = { bite: 0.3, dart: 160, trot: 8, stride: 38, howl: 1.6, ground: 5 };
 export function newHowie() { return { x: 0, y: 0, init: false, speed: 0, phase: 0, dir: 1, bites: 0, biteT: 9, howlT: 9, t: 0, pose: 'idle', frame: 'h_idle', newBite: false }; }
 
 /** One render step. C = sim.companion (job tracker), faceX = Wren's facing, dt = render seconds (0 when paused). Returns st. */

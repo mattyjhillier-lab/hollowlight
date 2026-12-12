@@ -61,7 +61,7 @@ export class CompanionView {
   // o: { depth: D_LIT (bodies), ground: patch depth, fx: ember depth, blendAdd }
   constructor(scene, o) {
     this.scene = scene; this.o = o; this.job = ''; this.on = false;
-    this.img = null; this.st = null; this.px = 0; this.py = 0; this.pInit = false; this._spitSeen = -1; this.lx = 0; this.ly = 0; this.light = 0;
+    this.img = null; this.imgs = {}; this.st = null; this.px = 0; this.py = 0; this.pInit = false; this._spitSeen = -1; this.lx = 0; this.ly = 0; this.light = 0;
     this.embers = []; this.eglow = []; this.patch = []; this.pglow = []; this.ring = []; this.tongues = [];
     this.starts = new WeakMap(); this.landSeen = []; this.eo = { x: 0, y: 0, h: 0, u: 0 };
     this.sounds = { bite: 0, ward: 0, relight: 0, spit: 0 }; // counts of beats seen (tests / probe; the cues themselves come from sim events + AudioEngine.watchSim)
@@ -75,10 +75,10 @@ export class CompanionView {
     if (!this.on) return;
     if (!companionArtReady(this.scene, this.job)) bakeCompanionArt(this.scene, this.job); // the lazy path (pre-bake skipped or the flag turned on late)
     const a = this.scene.add;
-    if (this.job === 'tracker') { this.img = this.img && this.img.texture.key === HOWIE_ATLAS ? this.img : a.image(0, 0, HOWIE_ATLAS, 'h_idle'); this.st = newHowie(); }
-    else if (this.job === 'wick') { this.img = this.img && this.img.texture.key === FLAMBE_ATLAS ? this.img : a.image(0, 0, FLAMBE_ATLAS, 'f_idle0'); this.st = newFlambe(); }
+    if (this.job === 'tracker') { this.img = this.imgs.tracker || (this.imgs.tracker = a.image(0, 0, HOWIE_ATLAS, 'h_idle')); this.st = newHowie(); } // one pooled image per companion, reused run to run
+    else if (this.job === 'wick') { this.img = this.imgs.wick || (this.imgs.wick = a.image(0, 0, FLAMBE_ATLAS, 'f_idle0')); this.st = newFlambe(); }
     else {
-      this.st = null;
+      this.st = null; this.img = null;
       if (!this.patch.length) {
         for (let i = 0; i < EMBER_HARD.patches; i++) {
           this.patch.push(a.image(0, 0, FX_ATLAS, 'patch').setVisible(false));
@@ -95,7 +95,7 @@ export class CompanionView {
   }
 
   hide() {
-    if (this.img) this.img.setVisible(false);
+    for (const k in this.imgs) this.imgs[k].setVisible(false);
     for (const L of [this.embers, this.eglow, this.patch, this.pglow, this.ring, this.tongues]) for (const q of L) q.setVisible(false);
     this.light = 0;
   }
@@ -114,7 +114,8 @@ export class CompanionView {
       if (st.newBite) this.sounds.bite++;
       let fr = st.frame;
       if (reduced && (st.pose === 'trot' || st.pose === 'dart')) fr = 'h_trot0'; else if (reduced && st.pose === 'idle') fr = 'h_idle';
-      this.img.setFrame(fr + g).setPosition(st.x, st.y).setScale(K).setFlipX(st.dir < 0).setDepth(this.o.depth + st.y - FEET).setVisible(sim.state !== 'defeat');
+      const bite = st.pose === 'bite'; // snaps from just short of the foe and draws over it, so the bite reads inside a pack
+      this.img.setFrame(fr + g).setPosition(bite ? st.x - st.dir * 9 : st.x, st.y).setScale(K).setFlipX(st.dir < 0).setDepth(this.o.depth + st.y - FEET + (bite ? 14 : 0)).setVisible(sim.state !== 'defeat');
       this.lx = st.x; this.ly = st.y - 6; this.light = g ? 0.45 : 0;
       return;
     }

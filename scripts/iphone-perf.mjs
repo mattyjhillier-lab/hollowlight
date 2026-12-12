@@ -23,6 +23,8 @@ const WINDOWS = (process.env.WINDOWS || 'low:0:22:8,med:0:22:8,low:170:10:8,med:
 // injected at the top of index.html for the harness only: look like an iPhone before any module reads navigator
 const IPHONE = `<script>(()=>{const d=(o,k,v)=>{try{Object.defineProperty(o,k,{get:()=>v,configurable:true})}catch{}};d(navigator,'userAgent','Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1');d(navigator,'maxTouchPoints',5);d(navigator,'hardwareConcurrency',6);d(window,'devicePixelRatio',3);})()</script>`;
 
+// HERO=<id> (default wren) and EXTRA=<url params> (e.g. '&companion=1', Companions v2 C5) pick the run (both whitelisted)
+const HERO = /^[a-z_]{1,32}$/.test(process.env.HERO || '') ? process.env.HERO : 'wren', EXTRA = /^(&[a-z]{1,16}=[a-z0-9_]{1,16})*$/.test(process.env.EXTRA || '') ? (process.env.EXTRA || '') : '';
 const HARNESS = `<!doctype html><meta charset="utf-8"><title>iphone-perf</title><style>body{margin:0;background:#000}iframe{border:0;width:${W}px;height:${H}px}</style><iframe id="f"></iframe>
 <script>
 const q = new URLSearchParams(location.search), tag = q.get('tag'), wins = JSON.parse(q.get('w'));
@@ -33,7 +35,7 @@ const key = (w, type, code) => w.dispatchEvent(new w.KeyboardEvent(type, { code,
 const pct = (a, p) => { const s = [...a].sort((x, y) => x - y); return s.length ? +s[Math.min(s.length - 1, Math.floor(s.length * p))].toFixed(2) : 0; };
 const avg = (a) => a.length ? +(a.reduce((x, y) => x + y, 0) / a.length).toFixed(2) : 0;
 async function load(t) {
-  f.src = '/index.html?perf=1&god=1&seed=1&iphone=1' + (t ? '&t=' + t : '') + '&n=' + Math.random();
+  f.src = '/index.html?perf=1&god=1&seed=1&iphone=1${EXTRA}' + (t ? '&t=' + t : '') + '&n=' + Math.random();
   await sleep(500);
   let w; for (let i = 0; i < 900; i++) { w = f.contentWindow; if (w && w.__app && w.__app.scene && w.__app.scene.sys && w.__app.save && w.__game) break; await sleep(200); }
   return w;
@@ -53,7 +55,7 @@ async function measure(w, win) {
   const app = w.__app, g = w.__game, sc = app.scene, gl = sc.renderer.gl;
   app.save.setSettings({ quality: win.tier, batterySaver: false });
   await sleep(300);
-  app.startRun('wren');
+  app.startRun('${HERO}');
   for (let i = 0; i < 8000; i++) { if (app.sim && app.sim.time > win.t + 0.02) break; await sleep(25); }
   const dirs = ['KeyD', 'KeyS', 'KeyA', 'KeyW']; let di = 0, lastTurn = 0; key(w, 'keydown', dirs[0]);
   const drive = () => { const s = app.sim; if (!s) return; if (s.state === 'levelup' && s.offer) { const c = s.offer.cards.find((c) => c.kind !== 'evolution') || s.offer.cards[0]; if (c) app.pick(c.key); } if (s.time - lastTurn > 3) { key(w, 'keyup', dirs[di]); di = (di + 1) % 4; key(w, 'keydown', dirs[di]); lastTurn = s.time; } };

@@ -42,9 +42,9 @@ const howieC = () => ({ x: 100, y: 100, bites: 0, bx: 0, by: 0, def: { job: 'tra
 test('C5 Howie: idle sit when still, trot when following, dart when fast, bite-snap after each sim bite (faces the foe), howl on the hook', () => {
   const st = newHowie(), C = howieC();
   howieStep(st, C, 1, DT); assert.equal(st.pose, 'idle');
-  for (let i = 0; i < 10; i++) { C.x += 1.2; howieStep(st, C, 1, DT); } // 72 u/s
+  for (let i = 0; i < 10; i++) { C.x += 3; howieStep(st, C, 1, DT); } // 180 u/s
   assert.equal(st.pose, 'dart');
-  for (let i = 0; i < 10; i++) { C.x += 0.6; howieStep(st, C, 1, DT); } // 36 u/s
+  for (let i = 0; i < 10; i++) { C.x += 1.8; howieStep(st, C, 1, DT); } // 108 u/s: Wren's walk with boosts is still a trot
   assert.equal(st.pose, 'trot'); assert.match(st.frame, /^h_trot[0-3]$/);
   howieStep(st, C, 1, DT); assert.equal(st.dir, 1);
   C.bites = 1; C.bx = C.x - 20; howieStep(st, C, 1, DT);
