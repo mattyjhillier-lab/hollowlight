@@ -1,6 +1,6 @@
-== lucinda-b10-v1: BOND=10 ({"GATES":"preset","META":"half"}), 120 seeds x 3 runs (A today / B no pet no damage row / C companion)
-all                        n=120 win A  75.0 B  66.7 C  73.3 | dComp +6.7 +-6.2 dRow +8.3 +-5.7 | C-A -1.7 +-5.5 HOLDS | Ophimber share 3.0% (burn+sparks incl.)  burns/run 0 spark hits/run 0 | deaths<5:00 A0 C0 time C 14.40m
-random                     n= 60 win A  71.7 B  70.0 C  71.7 | dComp +1.7 +-8.7 dRow +1.7 +-8.1 | C-A +0.0 +-8.2 HOLDS | Ophimber share 3.3% (burn+sparks incl.)  burns/run 0 spark hits/run 0 | deaths<5:00 A0 C0 time C 14.55m
-focus                      n= 60 win A  78.3 B  63.3 C  75.0 | dComp +11.7 +-8.9 dRow +15.0 +-8.2 | C-A -3.3 +-7.5 HOLDS | Ophimber share 2.8% (burn+sparks incl.)  burns/run 0 spark hits/run 0 | deaths<5:00 A0 C0 time C 14.24m
-hearthwarden:dragonfire_meteor n= 60 win A  81.7 B  70.0 C  73.3 | dComp +3.3 +-8.9 dRow +11.7 +-8.3 | C-A -8.3 +-7.6 HOLDS | Ophimber share 2.6% (burn+sparks incl.)  burns/run 0 spark hits/run 0 | deaths<5:00 A0 C0 time C 14.47m
-hearthwarden:spirit_bolts  n= 60 win A  68.3 B  63.3 C  73.3 | dComp +10.0 +-8.8 dRow +5.0 +-8.0 | C-A +5.0 +-8.0 HOLDS | Ophimber share 3.4% (burn+sparks incl.)  burns/run 0 spark hits/run 0 | deaths<5:00 A0 C0 time C 14.33m
+== lucinda-b10-v1: BOND=10 ({"GATES":"preset","META":"half"}), 300 seeds x 3 runs (A today / B no pet no damage row / C companion)
+all                        n=300 win A  72.3 B  71.3 C  71.0 | dComp -0.3 +-3.7 dRow +1.0 +-3.6 | C-A -1.3 +-3.5 HOLDS | Ophimber share 3.2% (burn+sparks incl.)  burns/run 0 spark hits/run 0 | deaths<5:00 A0 C0 time C 14.47m
+random                     n=150 win A  70.7 B  71.3 C  70.0 | dComp -1.3 +-5.2 dRow -0.7 +-5.0 | C-A -0.7 +-5.0 HOLDS | Ophimber share 3.3% (burn+sparks incl.)  burns/run 0 spark hits/run 0 | deaths<5:00 A0 C0 time C 14.55m
+focus                      n=150 win A  74.0 B  71.3 C  72.0 | dComp +0.7 +-5.4 dRow +2.7 +-5.1 | C-A -2.0 +-5.0 HOLDS | Ophimber share 3.0% (burn+sparks incl.)  burns/run 0 spark hits/run 0 | deaths<5:00 A0 C0 time C 14.40m
+hearthwarden:dragonfire_meteor n=150 win A  76.0 B  73.3 C  66.7 | dComp -6.7 +-5.4 dRow +2.7 +-5.2 | C-A -9.3 +-5.0 HOLDS | Ophimber share 2.6% (burn+sparks incl.)  burns/run 0 spark hits/run 0 | deaths<5:00 A0 C0 time C 14.41m
+hearthwarden:spirit_bolts  n=150 win A  68.7 B  69.3 C  75.3 | dComp +6.0 +-5.1 dRow -0.7 +-5.0 | C-A +6.7 +-4.8 OVER | Ophimber share 3.8% (burn+sparks incl.)  burns/run 0 spark hits/run 0 | deaths<5:00 A0 C0 time C 14.54m
