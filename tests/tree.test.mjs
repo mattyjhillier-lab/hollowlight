@@ -529,7 +529,7 @@ test('effects: Last Light revives once; level-up rush buffs summons; attunement 
 
 test('unlock schema: weapon gate and hero gate work with data that opts in (v2: every shipped weapon is gated; heroes wake by keepsakes)', () => {
   // G1b gated three weapons; CHARACTER SYSTEM v2 (2026-10-24) gates all five (the starter set grants one heart).
-  assert.deepEqual(Object.keys(data.weapons).filter((w) => data.weapons[w].treeGate && !data.weapons[w].unreleased).sort(), ['chain_lightning', 'dragonfire_meteor', 'ghost_wolves', 'holy_orbit', 'raven_flock', 'spirit_bolts']);
+  assert.deepEqual(Object.keys(data.weapons).filter((w) => data.weapons[w].treeGate && !data.weapons[w].unreleased && !data.weapons[w].afterRetire).sort(), ['chain_lightning', 'dragonfire_meteor', 'ghost_wolves', 'holy_orbit', 'raven_flock', 'spirit_bolts']);
   assert.ok(Object.values(data.characters).every((c) => !c.treeGate), 'no hero is a tree gate');
   const gated = { ...udata, weapons: { ...udata.weapons, ghost_wolves: { ...udata.weapons.ghost_wolves, treeGate: true } } };
   const d = compileTree(raw([node('uw', { effects: [{ unlock: 'weapon', id: 'ghost_wolves' }, { unlock: 'abilityUpgrade', id: 'long_howl' }, { unlock: 'modifier', id: 'hard_dusk' }] })]), gated);
@@ -600,8 +600,8 @@ test('G1e + S1: nodes behind an evolution gate (the forks of a seal) show ??? un
 });
 
 test('G1e: no non-gate node text names a locked weapon or evolution (data-driven over tree.json)', () => {
-  const lockedW = Object.entries(data.weapons).filter(([, w]) => w.treeGate && !w.unreleased); // staged weapons (Ember Breath) have no tree node yet
-  const lockedE = Object.entries(data.evolutions).filter(([, e]) => e.treeGate && !e.unreleased);
+  const lockedW = Object.entries(data.weapons).filter(([, w]) => w.treeGate && !w.unreleased && !w.afterRetire); // W: Whirlwinds is off-tree with the switch off // staged weapons (Ember Breath) have no tree node yet
+  const lockedE = Object.entries(data.evolutions).filter(([, e]) => e.treeGate && !e.unreleased && !(data.weapons[e.weapon] || {}).afterRetire);
   const words = [...lockedW.map(([, w]) => w.name), ...lockedE.map(([, e]) => e.name), 'raven', 'bolt', 'lightning', 'tempest', 'stampede', 'judgment', 'judgement', 'alpha', 'lance'];
   assert.ok(lockedW.length === 6 && lockedE.length === 16);
   for (const id of def.list) {

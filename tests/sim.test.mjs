@@ -58,7 +58,7 @@ test('enemies spawn on schedule and respect the cap', () => {
 
 test('each of the five weapons damages enemies on its own', () => {
   for (const id of Object.keys(data.weapons)) {
-    const sim = mk({ godMode: true });
+    const sim = mk({ godMode: true, retire: data.weapons[id].afterRetire === true ? true : undefined }); // W: Whirlwinds lands with the retire switch
     sim.weapons.length = 0;
     sim.addWeapon(id);
     sim.chapter = { ...sim.chapter, waves: [], events: [], bossAt: 1e9 };
@@ -73,7 +73,7 @@ test('each of the five weapons damages enemies on its own', () => {
 
 test('every evolution runs cleanly against a horde and deals damage', () => {
   for (const [evoId, evo] of Object.entries(data.evolutions)) {
-    const sim = mk({ godMode: true, startTime: 300 });
+    const sim = mk({ godMode: true, startTime: 300, retire: data.weapons[evo.weapon].afterRetire === true ? true : undefined }); // W
     sim.weapons.length = 0;
     const ranks = {};
     for (const s of evo.pair) ranks[s] = data.balance.maxRank;

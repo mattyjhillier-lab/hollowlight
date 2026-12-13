@@ -8,8 +8,8 @@ import { Sim } from '../src/sim/Sim.js';
 import { buildPool, goldCards, newWeapon } from '../src/sim/cards.js';
 import { defaultSave } from '../src/save/schema.js';
 
-const gatedW = Object.keys(data.weapons).filter((w) => data.weapons[w].treeGate && !data.weapons[w].unreleased).sort();
-const gatedE = Object.keys(data.evolutions).filter((e) => data.evolutions[e].treeGate && !data.evolutions[e].unreleased).sort(); // staged (Wildfire) has its socket in DM8
+const gatedW = Object.keys(data.weapons).filter((w) => data.weapons[w].treeGate && !data.weapons[w].unreleased && !data.weapons[w].afterRetire).sort(); // W: Whirlwinds (afterRetire) has its gates only on the retire-on tree (whirlwinds.test.mjs)
+const gatedE = Object.keys(data.evolutions).filter((e) => data.evolutions[e].treeGate && !data.evolutions[e].unreleased && !(data.weapons[data.evolutions[e].weapon] || {}).afterRetire).sort(); // staged (Wildfire) has its socket in DM8
 const gateNodes = def.list.filter((i) => def.nodes[i].permanent && !def.nodes[i].effects.some((e) => e.unlock === 'tier')); // weapon / evolution gates (the Night Gate's tier gates are tested in dt1.test.mjs)
 const gateOf = (kind, id) => gateNodes.filter((n) => def.nodes[n].effects.some((e) => e.unlock === kind && e.id === id));
 const weaponKeys = (sim) => {

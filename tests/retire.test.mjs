@@ -49,7 +49,7 @@ test('C7 starter list: switch on = the 4 magic weapons only; a retired heart is 
   const { starterPool, grantStarter, resolveStart } = await import('../src/meta/starter.js');
   const { treeInfo } = { treeInfo: (await import('../src/meta/treefs.mjs')).loadTree(data).info };
   assert.deepEqual(starterPool(data).weapons, ['ghost_wolves', 'raven_flock', 'spirit_bolts', 'chain_lightning', 'holy_orbit', 'dragonfire_meteor']);
-  assert.deepEqual(starterPool(ON).weapons, ['spirit_bolts', 'chain_lightning', 'holy_orbit', 'dragonfire_meteor']);
+  assert.deepEqual(starterPool(ON).weapons, ['spirit_bolts', 'chain_lightning', 'holy_orbit', 'dragonfire_meteor', 'whirlwinds']); // W: Whirlwinds joins the magic starters with the switch on
   const s1 = {}, s2 = {};
   assert.equal(grantStarter(s1, data, treeInfo, treeDef, 'wren', 'ghost_wolves'), true);
   assert.equal(grantStarter(s2, ON, treeInfo, treeDef, 'wren', 'ghost_wolves'), false);

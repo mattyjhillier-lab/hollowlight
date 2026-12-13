@@ -6,7 +6,7 @@
 // tier emblem; no path, URL or markup is ever built from a tree string, and nothing here touches the DOM (the canvas factory is injected).
 export const MANIFEST = Object.freeze({
   // weapon hearts (ids match the emblem ids of the constellations)
-  wolf: 1, raven: 1, bolt: 1, chain: 1, orbit: 1, flame: 1,
+  wolf: 1, raven: 1, bolt: 1, chain: 1, orbit: 1, flame: 1, gust: 1,
   // seals, keys, fog
   evolution: 1, veil: 1, key: 1, fog: 1, hero: 1, hub: 1,
   // nights (Twilight / Deep Dusk / Long Night / Dawn) and chapters
@@ -86,6 +86,12 @@ const GLYPH = {
   flame(g, f, s) { // Dragonfire Meteor: a candle flame, a teardrop with a pale gold heart (warm lantern fire: no smoke, no char)
     g.beginPath(); g.moveTo(0, -1); g.bezierCurveTo(0.3, -0.62, 0.74, -0.26, 0.68, 0.24); g.bezierCurveTo(0.62, 0.72, 0.3, 0.96, 0, 0.96); g.bezierCurveTo(-0.3, 0.96, -0.62, 0.72, -0.68, 0.24); g.bezierCurveTo(-0.74, -0.26, -0.3, -0.62, 0, -1); g.closePath(); fillStroke(g, f, s);
     g.beginPath(); g.moveTo(0, -0.3); g.bezierCurveTo(0.2, -0.06, 0.38, 0.2, 0.32, 0.46); g.bezierCurveTo(0.26, 0.7, 0.1, 0.78, 0, 0.78); g.bezierCurveTo(-0.1, 0.78, -0.26, 0.7, -0.32, 0.46); g.bezierCurveTo(-0.38, 0.2, -0.2, -0.06, 0, -0.3); g.closePath(); g.fillStyle = light(f, 0.75); g.fill();
+  },
+  gust(g, f, s) { // W Whirlwinds: a small whirlwind, three curved strokes narrowing downward, a pale core stroke
+    g.lineCap = 'round';
+    const arcs = [[-0.8, -0.62, 0.8, -0.5, 0.3], [-0.6, -0.12, 0.6, -0.02, 0.26], [-0.38, 0.36, 0.38, 0.42, 0.2], [-0.14, 0.78, 0.16, 0.82, 0.15]];
+    for (const [x0, y0, x1, y1, w] of arcs) { g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(0, y0 - 0.34, x1, y1); g.lineWidth = w + 0.1; g.strokeStyle = s; g.stroke(); g.lineWidth = w; g.strokeStyle = f; g.stroke(); }
+    g.beginPath(); g.moveTo(-0.5, -0.1); g.quadraticCurveTo(0, -0.42, 0.5, -0.02); g.lineWidth = 0.08; g.strokeStyle = light(f, 0.8); g.stroke(); g.lineCap = 'butt';
   },
   evolution(g, f, s) { // a faceted diamond: the seal of an evolution
     poly(g, [[0, -1], [0.78, 0], [0, 1], [-0.78, 0]]); fillStroke(g, f, s);

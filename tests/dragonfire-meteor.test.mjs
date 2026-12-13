@@ -30,7 +30,7 @@ test('DM1 data: stats, released (DM10), boss, colour, no fire tag', () => {
   assert.deepEqual([st.count.base, st.count.perRank, st.power.base, st.power.perRank, st.area.base, st.area.perRank, st.duration.base, st.duration.perRank], [1, 0.6, 12.6, 5.04, 34, 5, 2.5, 0.5]);
   for (const k of Object.keys(st)) assert.ok(hintText(w, k, 0).length > 8 && !hintText(w, k, 0).includes('{'), k);
   assert.ok(!data.weapons.ember_breath);
-  assert.deepEqual(data.balance.starter.weapons, ['ghost_wolves', 'raven_flock', 'spirit_bolts', 'chain_lightning', 'holy_orbit', 'dragonfire_meteor']);
+  assert.deepEqual(data.balance.starter.weapons, ['ghost_wolves', 'raven_flock', 'spirit_bolts', 'chain_lightning', 'holy_orbit', 'dragonfire_meteor', 'whirlwinds']); // W: Whirlwinds is listed; liveIds drops it while the retire switch is off
 });
 
 test('DM10 release: in the starter offer, a normal tree-gated weapon (heart owned = startable + in the card pool); codex slot unchanged', () => {

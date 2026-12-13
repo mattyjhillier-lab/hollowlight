@@ -12,7 +12,7 @@ const isDebugRun = new Function('return {' + m[0] + '}.isDebugRun')();
 const dbg = (q) => isDebugRun.call({ params: parseParams(q) });
 
 // One URL per param that can change a run.
-const DEBUG_QUERIES = ['?auto=wren', '?god=1', '?seed=5', '?seed=0', '?t=540', '?rr=3', '?ban=2', '?grant=ghost_wolves:speed=5,power=5:phantom_stampede', '?bless=wider_glow:2', '?meta=full', '?meta=half', '?debug=1', '?tier=hard', '?tier=expert', '?assist=1', '?sites=0', '?companion=1', '?retire=1', '?bond=10', '?bond=0'];
+const DEBUG_QUERIES = ['?auto=wren', '?god=1', '?seed=5', '?seed=0', '?t=540', '?rr=3', '?ban=2', '?grant=ghost_wolves:speed=5,power=5:phantom_stampede', '?bless=wider_glow:2', '?meta=full', '?meta=half', '?debug=1', '?tier=hard', '?tier=expert', '?assist=1', '?sites=0', '?companion=1', '?retire=1', '?retire=1&grant=whirlwinds:count=5,speed=5:dust_devils', '?grant=whirlwinds:count=5', '?bond=10', '?bond=0'];
 
 test('every run-changing param makes the run a debug run', () => {
   for (const q of DEBUG_QUERIES) assert.equal(dbg(q), true, q);

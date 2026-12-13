@@ -34,7 +34,7 @@ const P = (doc, d, attrs) => mk(doc, 'path', { d, ...attrs });
 const body = (doc, d, fill, ol, w = 6) => [P(doc, d, { fill: ol, stroke: ol, 'stroke-width': w, 'stroke-linejoin': 'round' }), P(doc, d, { fill })];
 const rim = (doc, d) => P(doc, d, { fill: 'none', stroke: '#fff', 'stroke-width': 1.4, 'stroke-opacity': 0.5, 'stroke-linejoin': 'round' });
 
-// Emblems in a -24..24 box. kind: wolf | raven | orb | flame | bolt | chain | sanctuary | coin
+// Emblems in a -24..24 box. kind: wolf | raven | orb | flame | gust | bolt | chain | sanctuary | coin
 export function emblem(doc, kind, size = 48) {
   const g = mk(doc, 'g', { transform: `scale(${(size / 48).toFixed(3)})` });
   const add = (...n) => n.flat().forEach((x) => x && g.appendChild(x));
@@ -75,6 +75,14 @@ export function emblem(doc, kind, size = 48) {
     const d = 'M-4 -22 L-16 4 H-4 L-8 22 L16 -6 H4 L10 -22Z';
     add(body(doc, d, '#e8f4ff', '#3a5a8a', 7), rim(doc, d),
       mk(doc, 'circle', { cx: -15, cy: -14, r: 3.6, fill: '#eaf6ff', stroke: '#3a5a8a', 'stroke-width': 1.6 }), mk(doc, 'circle', { cx: 15, cy: 14, r: 3.6, fill: '#eaf6ff', stroke: '#3a5a8a', 'stroke-width': 1.6 }));
+  } else if (kind === 'gust') { // W Whirlwinds: a little leaning tornado (rings narrowing to a point), a warm cream core, a mint outline, a petal riding it
+    const OL = '#2f6a54';
+    const rings = [[-2, -17, 19], [2, -7, 15], [5, 3, 10.5], [4, 12, 6.5]];
+    const arcD = ([cx, y, h]) => `M${cx - h} ${y} A${h} ${h * 0.34} 0 0 0 ${cx + h} ${y}`;
+    for (const [i, r] of rings.entries()) add(P(doc, arcD(r), { fill: 'none', stroke: OL, 'stroke-width': 8.5 - i * 1.3, 'stroke-linecap': 'round' }));
+    for (const [i, r] of rings.entries()) add(P(doc, arcD(r), { fill: 'none', stroke: i === 0 ? '#fff4d2' : '#bff2d6', 'stroke-width': 4.6 - i * 0.7, 'stroke-linecap': 'round' }));
+    add(P(doc, 'M4 15 Q6 19 2 23', { fill: 'none', stroke: OL, 'stroke-width': 3, 'stroke-linecap': 'round' }),
+      mk(doc, 'circle', { cx: -15, cy: 4, r: 2.8, fill: '#f6c8d8', stroke: OL, 'stroke-width': 1.4 }));
   } else if (kind === 'sanctuary') {
     // Elias: his lamp-staff, a brass three-candle candelabra with warm flames (solid, outlined, same family as the wolf head)
     const OL = '#6a4a1a';
@@ -94,8 +102,8 @@ export function emblem(doc, kind, size = 48) {
   }
   return g;
 }
-export const EMBLEM_OF = { ghost_wolves: 'wolf', raven_flock: 'raven', holy_orbit: 'orb', dragonfire_meteor: 'flame', spirit_bolts: 'bolt', chain_lightning: 'chain', rally_pack: 'wolf', pack_howl: 'wolf', pelt_dash: 'wolf', sanctuary: 'sanctuary', candle_wheel: 'sanctuary', sanctuary_ring: 'sanctuary', ophimbers_rise: 'flame' };
-export const ROLE_COL = { wolf: '#ffb457', raven: '#d894c0', orb: '#ffc766', flame: '#ffb35c', bolt: '#7ff0ff', chain: '#e8f4ff', sanctuary: '#ffc766' };
+export const EMBLEM_OF = { ghost_wolves: 'wolf', raven_flock: 'raven', holy_orbit: 'orb', dragonfire_meteor: 'flame', whirlwinds: 'gust', spirit_bolts: 'bolt', chain_lightning: 'chain', rally_pack: 'wolf', pack_howl: 'wolf', pelt_dash: 'wolf', sanctuary: 'sanctuary', candle_wheel: 'sanctuary', sanctuary_ring: 'sanctuary', ophimbers_rise: 'flame' };
+export const ROLE_COL = { wolf: '#ffb457', raven: '#d894c0', orb: '#ffc766', flame: '#ffb35c', gust: '#bff2d6', bolt: '#7ff0ff', chain: '#e8f4ff', sanctuary: '#ffc766' };
 
 // Lantern (brass cage). The flame group (returned as .flame / .core) is scaled + recoloured by the HUD each tick.
 export function lantern(doc) {

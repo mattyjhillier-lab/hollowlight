@@ -53,6 +53,7 @@ import { ravenPose, ravenSkin } from '../gfx/summon/ravenanim.js';
 import { RAVEN_BOX, RAVEN_WPD } from '../gfx/summon/raven.js';
 import { RiseLayer } from '../gfx/risefx.js'; // DM7 Lucinda's Ophimber's Rise art (render only)
 import { MeteorLayer } from '../gfx/meteorfx.js'; // DM3 Dragonfire Meteor art (render only)
+import { WindLayer } from '../gfx/windfx.js'; // W Whirlwinds art (render only)
 import { PawLayer } from '../gfx/summon/pawtrail.js'; // S2 Light Trails pawprint ribbon
 import { bakeOrbitArt, orbitReady } from '../gfx/summon/atlas.js'; // S4 Candle Flames (lazy bake on first Holy Orbit)
 import { bakeBoltArt, boltReady } from '../gfx/summon/atlas.js'; // S5 Ink Glyph Orb (lazy bake on first Spirit Bolts)
@@ -232,6 +233,8 @@ export class RunScene extends Phaser.Scene {
     this.ribLayer = new RibbonLayer(this, 'glow', inv('glow'), ADD, 1000);
     this.meteor = new MeteorLayer(this, { ADD, NORMAL: Phaser.BlendModes.NORMAL, LINEAR: Phaser.Textures.FilterMode.LINEAR, depthGround: RIBBON_DEPTH, depthLit: D_LIT, depthFx: D_FX }); // DM3: lazy-baked on the first Meteor
     this.meteorCtx = { sim: null, tier: 'med', phone: false, calm: false, lm: null, parts: null, cue: (id) => { if (app.audio) app.audio.play(id); }, shake: (ms, k) => this.shake(ms, k), vx0: 0, vy0: 0, vx1: 0, vy1: 0 };
+    this.wind = new WindLayer(this, { ADD, NORMAL: Phaser.BlendModes.NORMAL, LINEAR: Phaser.Textures.FilterMode.LINEAR, depthGround: RIBBON_DEPTH, depthLit: D_LIT, depthFx: D_FX }); // W: lazy-baked on the first whirl
+    this.windCtx = { sim: null, tier: 'med', phone: false, calm: false, lm: null, vx0: 0, vy0: 0, vx1: 0, vy1: 0 };
     this.rise = new RiseLayer(this, { ADD, NORMAL: Phaser.BlendModes.NORMAL, LINEAR: Phaser.Textures.FilterMode.LINEAR, depthGround: RIBBON_DEPTH, depthLit: D_LIT, depthFx: D_FX }); // DM7: lazy-baked on the first Rise
     this.riseCtx = { sim: null, tier: 'med', phone: false, calm: false, lm: null, parts: null, shake: (ms, k) => this.shake(ms, k), vx0: 0, vy0: 0, vx1: 0, vy1: 0 };
     this.pawLayer = this.sumAtlas ? new PawLayer(this, SUM_KEY, RIBBON_DEPTH + 1, 300) : null; // S2: pawprints over the soft trail ribbon, under every creature/halo/pickup/number
@@ -616,12 +619,12 @@ export class RunScene extends Phaser.Scene {
     this.updateGrade(this.showClock(sim) / app.data.balance.runSeconds, this.clkB / app.data.balance.runSeconds);
     this.applyTier();
     for (const p of Object.values(this.pools)) p.clear();
-    this.meteor.reset(); this.rise.reset();
+    this.meteor.reset(); this.rise.reset(); this.wind.reset();
   }
 
   unbindSim() {
     this.sim = null;
-    this.meteor.reset(); this.rise.reset();
+    this.meteor.reset(); this.rise.reset(); this.wind.reset();
     this.parts.clear();
     this.nums.clear();
     this.playerGlow.setVisible(false);
@@ -1408,7 +1411,7 @@ export class RunScene extends Phaser.Scene {
     let nd = 0, top1 = 0, top2 = 0;
     for (let i = 0; i < nh; i++) { const h = sim.hitBuf[i]; if (h.kill) continue; nd++; if (h.a > top1) { top2 = top1; top1 = h.a; } else if (h.a > top2) top2 = h.a; }
     const aoe = nd > 5, aoeMin = top2;
-    const auH = this.auHits || (this.auHits = { ghost_wolves: 0, raven_flock: 0, spirit_bolts: 0, chain_lightning: 0, holy_orbit: 0, dragonfire_meteor: 0 }); // AU1: on-screen hits per weapon this frame (audio only)
+    const auH = this.auHits || (this.auHits = { ghost_wolves: 0, raven_flock: 0, spirit_bolts: 0, chain_lightning: 0, holy_orbit: 0, dragonfire_meteor: 0, whirlwinds: 0 }); // AU1: on-screen hits per weapon this frame (audio only)
     for (const k in auH) auH[k] = 0;
     for (let i = 0; i < nh; i++) {
       const h = sim.hitBuf[i];
@@ -1962,6 +1965,7 @@ export class RunScene extends Phaser.Scene {
       }
     }
     { const mc = this.meteorCtx; mc.sim = sim; mc.tier = this.quality.tier; mc.phone = this.phone; mc.calm = this.reducedMotion(); mc.lm = lit ? lm : null; mc.parts = this.parts; mc.vx0 = vx0; mc.vy0 = vy0; mc.vx1 = vx1; mc.vy1 = vy1; this.meteor.update(mc); } // DM3
+    { const wc = this.windCtx; wc.sim = sim; wc.tier = this.quality.tier; wc.phone = this.phone; wc.calm = this.reducedMotion(); wc.lm = lit ? lm : null; wc.vx0 = vx0; wc.vy0 = vy0; wc.vx1 = vx1; wc.vy1 = vy1; this.wind.update(wc); } // W
     { const rc = this.riseCtx; rc.sim = sim; rc.tier = this.quality.tier; rc.phone = this.phone; rc.calm = this.reducedMotion(); rc.lm = lit ? lm : null; rc.parts = this.parts; rc.pet = this.rig.active && this.rig.id === 'hearthwarden' ? this.rig : null; rc.vx0 = vx0; rc.vy0 = vy0; rc.vx1 = vx1; rc.vy1 = vy1; this.rise.update(rc); } // DM7 Ophimber's Rise
     if (probe.on) for (const w of sim.weapons) probe.first('weapon:' + w.id + (w.evo ? ':' + w.evo : ''));
     for (const f of sim.fx) {

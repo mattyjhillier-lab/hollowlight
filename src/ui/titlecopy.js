@@ -52,6 +52,7 @@ export const SPIRIT_LINES = {
   spirit_bolts: 'Glyphs seek the nearest foe',
   dragonfire_meteor: 'A fireball crashes down',
   chain_lightning: 'Storm leaps foe to foe',
+  whirlwinds: 'Little winds carry the crowd away',
 };
 
 // One whisper line per launch hero (what they are like to play). Unknown future heroes fall back to the data blurb.

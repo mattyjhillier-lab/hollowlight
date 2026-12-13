@@ -1227,7 +1227,7 @@ const dragonfireMeteor = {
 // carry/pull/throw step has its component TOWARD the hero clamped to zero. Bosses, the Branch-Mane, control-immune states and heavier foes are
 // never carried; a whirl that touches a boss or mini-boss snags on it for 0.8 s (stops) so it still delivers. No status of its own.
 // The weapon writes only positions of the foes it carries (and Sim's carryT timer, which pauses their own move). Caps live in WHIRL / *_HARD.
-export const WHIRL = Object.freeze({ life: 4, maxLive: 6, hitGap: 0.5, lock: 0.2, carryK: 0.5, spring: 3, carryT: 1.2, carryCap: 4, carryImm: 1.5, maxMass: 1, snag: 0.8, seek: 200, seekT: 1.2, maxCount: 6, cd: 3.2, first: 0.6, turn: 5, hitCap: 4, hold: 0.4 });
+export const WHIRL = Object.freeze({ life: 4, maxLive: 6, hitGap: 0.5, lock: 0.2, carryK: 0.5, spring: 3, carryT: 1.2, carryCap: 4, carryImm: 1.5, maxMass: 1, snag: 0.8, seek: 200, seekT: 1.2, maxCount: 6, cd: 3.2, first: 0.6, turn: 5, hitCap: 4, hold: 0.4, reseek: 0.4, reach: 140, leash: 220 });
 export const GALE_HARD = Object.freeze({ pullCap: 20, perCap: 0.3, life: 8, rK: 3 });
 export const TOSS_HARD = Object.freeze({ carryCap: 6, rate: 8, splashR: 30 });
 export const DEVIL_HARD = Object.freeze({ perTarget: 3, gap: 0.2 });
@@ -1409,14 +1409,20 @@ const whirlwinds = {
         if (!okFoe(wh.dv)) wh.dv = devilPick(sim, w, p);
         if (wh.dv) want = wh.dv;
       }
-      if (!want && wh.tgt && wh.t < WHIRL.seekT) { if (okFoe(wh.tgt)) want = wh.tgt; else wh.tgt = null; }
+      if (!want) { // a plain whirl: drift toward a nearby foe (its volley target first, then the nearest one it is not holding), else wander
+        if (wh.tgt && !okFoe(wh.tgt)) wh.tgt = null;
+        wh.rs -= dt;
+        if (!wh.tgt && wh.rs <= 0) { wh.rs = WHIRL.reseek; wh.tgt = sim.nearestEnemy(wh.x, wh.y, WHIRL.reach, (e) => e.carryBy !== wh && !wh.hits.has(e.id)); }
+        if (wh.tgt) want = wh.tgt;
+        else if (Math.hypot(wh.x - p.x, wh.y - p.y) > WHIRL.leash) want = p; // never strays far from her light
+      }
       if (wh.snagT > 0) { wh.snagT -= dt; wh.vx = 0; wh.vy = 0; }
       else {
         let a = wh.a;
         if (want) {
           const dx = want.x - wh.x, dy = want.y - wh.y, d = Math.hypot(dx, dy);
           if (want === wh.dv && d < Math.max(4, (want.r || 0) * 0.6)) { wh.vx = want.x - wh.x; wh.vy = want.y - wh.y; wh.x = want.x; wh.y = want.y; wh.vx /= dt; wh.vy /= dt; a = null; }
-          else if (d > 1e-6) { const da = Math.atan2(dy, dx) - a; const t = Math.atan2(Math.sin(da), Math.cos(da)), mt = WHIRL.turn * dt; a += Math.max(-mt, Math.min(mt, t)); if (want !== wh.dv && wh.t >= WHIRL.seekT * 0.5 && d < 8) wh.tgt = null; }
+          else if (d > 1e-6) { const da = Math.atan2(dy, dx) - a; const t = Math.atan2(Math.sin(da), Math.cos(da)), mt = WHIRL.turn * dt; a += Math.max(-mt, Math.min(mt, t)); if (want === wh.tgt && d < 8) { wh.tgt = null; wh.rs = Math.min(wh.rs, 0.25); } }
         } else a += (1.3 * Math.sin(0.9 * wh.t + wh.n * 2.3) + 0.6 * Math.sin(2.1 * wh.t + wh.n * 1.1)) * dt; // smooth wander, no RNG
         if (a !== null) {
           wh.a = a;
@@ -1453,15 +1459,15 @@ const whirlwinds = {
     const cb = w.bonus && Object.hasOwn(w.bonus, 'cooldown') && w.bonus.cooldown && Number.isFinite(w.bonus.cooldown.pct) ? Math.min(50, Math.max(-50, w.bonus.cooldown.pct)) : 0;
     let cd = Math.max(0.3, (sdef.cd ?? WHIRL.cd) / rateMult(sdef, 'speed', w.ranks.speed || 0) * (1 + cb / 100) * sim.mods.cooldown);
     if (evo === 'eye_of_the_gale') {
-      if (!rt.gale) { // the volley's whirls merge into the great gale
-        const a = densest(sim, p.x, p.y, wfNum(tune(sim, w, 'aim', 200), 60, 320, 200));
-        const hx = a ? a.x - p.x : p.hx, hy = a ? a.y - p.y : p.hy, hd = Math.hypot(hx, hy) || 1, near = wfNum(tune(sim, w, 'near', 60), 0, 150, 60);
+      const a = rt.gale ? null : densest(sim, p.x, p.y, wfNum(tune(sim, w, 'aim', 200), 60, 320, 200));
+      if (!rt.gale && a && a.n >= wfNum(tune(sim, w, 'crowd', 3), 1, 20, 3)) { // a crowd to gather: the volley's whirls merge into the great gale (a lone foe or a boss alone gets plain whirls)
+        const hx = a.x - p.x, hy = a.y - p.y, hd = Math.hypot(hx, hy) || 1, near = wfNum(tune(sim, w, 'near', 60), 0, 150, 60);
         const life = wfNum(tune(sim, w, 'life', 6), 1, GALE_HARD.life, 6);
-        rt.gale = { x: p.x + hx / hd * near, y: p.y + hy / hd * near, ax: a ? a.x : NaN, ay: a ? a.y : NaN, aimT: 0.5, r: r * 2.2, life, life0: life, t: 0, tick: 0.25, pulled: 0 };
+        rt.gale = { x: p.x + hx / hd * near, y: p.y + hy / hd * near, ax: a.x, ay: a.y, aimT: 0.5, r: r * 2.2, life, life0: life, t: 0, tick: 0.25, pulled: 0 };
         rt.cd = cd; sim.pushEvent('whirlGale', { x: rt.gale.x, y: rt.gale.y });
         return;
       }
-      cd /= wfNum(tune(sim, w, 'rate', 0.5), 0.2, 1, 0.5); // the small whirls keep coming at half rate while the gale lives
+      if (rt.gale) cd /= wfNum(tune(sim, w, 'rate', 0.5), 0.2, 1, 0.5); // the small whirls keep coming at half rate while the gale lives
     }
     rt.cd = cd;
     const n = Math.min(WHIRL.maxCount, Math.max(1, Math.round(s.count) || 1));
@@ -1471,7 +1477,7 @@ const whirlwinds = {
       const t = tg.length ? tg[k % tg.length] : null;
       const a = t ? Math.atan2(t.y - p.y, t.x - p.x) + (k >= tg.length ? (k - tg.length + 1) * 0.6 : 0) : fa + (k - (n - 1) / 2) * 0.7;
       while (L.length >= WHIRL.maxLive) { const o = L.shift(); for (const e of o.carried) whirlDrop(sim, e, false); } // a 7th fades the oldest
-      L.push({ n: rt.serial++, x: p.x, y: p.y, a, vx: 0, vy: 0, t: 0, tgt: k < tg.length ? t : null, hits: new Map(), carried: [], snagT: 0, snagged: false, dv: null, dvT: -1, win: 0, nHit: 0, full: false });
+      L.push({ n: rt.serial++, x: p.x, y: p.y, a, vx: 0, vy: 0, t: 0, tgt: k < tg.length ? t : null, hits: new Map(), carried: [], snagT: 0, snagged: false, dv: null, dvT: -1, win: 0, nHit: 0, full: false, rs: 0 });
     }
     sim.pushEvent('whirl', { n });
   },

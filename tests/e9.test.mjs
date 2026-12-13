@@ -126,7 +126,7 @@ test('scene beat: render-only, role colour from the weapon, Calm = no ring/flash
 // ---- sim: the pick path restarts the evolved weapon so the verb fires at once ----
 function pickEvolution(evoId, seed = 5) {
   const wid = data.evolutions[evoId].weapon;
-  const sim = new Sim({ data, characterId: wid === 'holy_orbit' ? 'elias' : 'wren', seed, godMode: true });
+  const sim = new Sim({ data, characterId: wid === 'holy_orbit' ? 'elias' : 'wren', seed, godMode: true, retire: data.weapons[wid].afterRetire === true ? true : undefined }); // W: Whirlwinds lands with the retire switch
   sim.weapons.length = 0;
   const w = sim.debugGrant(wid, ranksFor(wid, evoId, 'pair'), null);
   for (let i = 0; i < 60 * 2; i++) sim.step(1 / 60); // let the base weapon run, so its timers are mid-cycle

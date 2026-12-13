@@ -97,5 +97,6 @@ test('FIREBALL PICKS (LOCKED 2026-11-16): picks that add no whole fireball make 
     const a = Math.round((crashMult(def, r) - 1) * 100), b = Math.round((crashMult(def, r + 1) - 1) * 100);
     assert.ok(m.desc.includes('4% harder') && m.desc.includes(`+${a}% → +${b}% damage`) && !m.desc.endsWith('…'), m.desc);
   }
-  for (const [wid, w] of Object.entries(weapons)) if (wid !== 'dragonfire_meteor') assert.equal(crashMult(w, 5), 1, wid); // opt-in only
+  for (const [wid, w] of Object.entries(weapons)) if (wid !== 'dragonfire_meteor' && wid !== 'whirlwinds') assert.equal(crashMult(w, 5), 1, wid); // opt-in only (W: Whirls takes the same rule as Fireballs)
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map((r) => +crashMult(weapons.whirlwinds, r).toFixed(3)), [1, 1, 1.04, 1.04, 1.08, 1.08]);
 });

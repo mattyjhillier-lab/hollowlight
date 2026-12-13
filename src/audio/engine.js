@@ -18,6 +18,7 @@ export const CUES = {
   storm_thread: { cap: 2, gap: 0.1, pri: 1 },
   candle_flare: { cap: 3, gap: 0.08, pri: 2 },
   ember_lick: { cap: 2, gap: 0.14, pri: 2 }, // Dragonfire Meteor: its foes catching (burst + pool ticks)
+  wind_brush: { cap: 2, gap: 0.16, pri: 2 }, // W Whirlwinds: a soft swish as a whirl spins through a foe
   gem: { cap: 3, gap: 0.03, pri: 1 },
   heart: { cap: 1, gap: 0.2, pri: 1 },
   magnet: { cap: 1, gap: 0.3, pri: 1 },
@@ -27,7 +28,7 @@ export const CUES = {
   ...MORE_CUES,
 };
 // weapon id (the sim hit log's src tag) -> its verb cue
-export const HIT_CUE = { ghost_wolves: 'wolf_bite', raven_flock: 'raven_peck', spirit_bolts: 'glyph_bolt', chain_lightning: 'storm_thread', holy_orbit: 'candle_flare', dragonfire_meteor: 'ember_lick' };
+export const HIT_CUE = { ghost_wolves: 'wolf_bite', raven_flock: 'raven_peck', spirit_bolts: 'glyph_bolt', chain_lightning: 'storm_thread', holy_orbit: 'candle_flare', dragonfire_meteor: 'ember_lick', whirlwinds: 'wind_brush' };
 
 export class AudioEngine {
   constructor(win) {
@@ -234,6 +235,9 @@ export class AudioEngine {
         for (let i = 0; i < 3; i++) this.noise(t + 0.05 + i * rnd(0.03, 0.07), 'highpass', 5000, 1, 0.002, 0.006, 0.14 * v);
         this.tone(t, 'sine', 233, 0.02, 0.25, 0.05 * v);
         return 0.35;
+      case 'wind_brush': // a soft airy swish (quiet; hit priority, first to be dropped)
+        this.noise(t, 'bandpass', 1500, 1.3, 0.01, 0.07, 0.06 * v, 2600);
+        return 0.1;
       case 'ember_lick': // two tiny dry ember ticks and a breath of warm air
         this.noise(t, 'highpass', 4200, 1, 0.002, 0.012, 0.09 * v);
         this.noise(t + rnd(0.02, 0.05), 'highpass', 5200, 1, 0.002, 0.008, 0.06 * v);

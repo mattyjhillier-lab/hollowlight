@@ -1,6 +1,6 @@
 // W Whirlwinds probe (read-only, nothing written): (1) base anchors at ranks 0/2/5 in single / sparse / swarm / kite / boss (DPS + hits taken/s),
 // (2) each evolution vs plain Whirlwinds at the SAME ranks in every scenario (HOME: Eye of the Gale = swarm, Gale Toss = kite, Dust Devils = boss).
-// God mode, no waves; swarm/kite refill 60 real wolves/crows at 8:00 (mass <= 1, so the carry is live); boss = Elder Treant (damage on the boss only),
+// God mode, no waves; see SCEN below; boss = Elder Treant (damage on the boss only),
 // pushed back to 120 px when it reaches 60 px. Runs with the retire switch on (Whirlwinds lands with it).
 // Usage: node scripts/wind-ablate.mjs [seeds=6] [part=all|anchors|evo]   env MODES=max,pair  SCENS=...  TUNE_<evo>='{"hitK":0.9}'
 import { Sim } from '../src/sim/Sim.js';
@@ -24,8 +24,11 @@ function kite(sim) {
 const SCEN = {
   single: { secs: 20, setup: (s) => ring(s, 'dummy', 1, 30, 30) },
   sparse: { secs: 20, setup: (s) => ring(s, 'dummy', 6, 95, 145) },
+  // swarm / kite: 60 real wolves/crows at 8:00, refilled (mass <= 1, so the carry is live); the canonical evolution home ratio is evo-same-ranks.mjs stream40
   swarm: { secs: 25, setup: (s) => { s.time = 480; refill(s, 60); }, tick: (s) => refill(s, 60) },
   kite: { secs: 25, setup: (s) => { s.time = 480; refill(s, 60); }, tick: (s) => refill(s, 60), input: kite },
+  swarmW: { secs: 25, setup: (s) => ring(s, 'walker', 60, 25, 200) }, // info only: immortal walkers (never in a run) let carry/pull stack without end
+  kiteW: { secs: 25, setup: (s) => ring(s, 'walker', 60, 60, 220), input: kite },
   boss: { secs: 40, boss: true, setup: (s) => { s.time = 600; return s.spawnEnemy('elder_treant', s.player.x + 110, s.player.y); } },
   // elites: 4 Root Crawlers + 2 Bramble Harts (the tough non-boss foes Dust Devils hunt) in a trickle of 20 wolves/crows; damage on the elites only
   elites: { secs: 25, elite: true, setup: (s) => { s.time = 480; ring(s, 'root_crawler', 4, 90, 150); ring(s, 'bramble_hart', 2, 110, 160); for (const e of s.enemies) { e.hp *= 20; e.maxHp *= 20; } }, tick: (s) => { const k = 26 - s.enemies.length; if (k > 0) ring(s, s.rng.chance(0.5) ? 'wolf' : 'crow', k, 160, 220); } },

@@ -34,9 +34,11 @@ test('v2 data: identical bodies (no hp/speed/traits/weapon), kindred spirit, the
 
 test('start weapon: any weapon id fills slot 1 at rank 1; a bad id falls back to the kindred spirit', () => {
   for (const wid of Object.keys(data.weapons)) {
-    const s = new Sim({ data, seed: 1, characterId: 'elias', startWeapon: wid });
+    const R = data.weapons[wid].afterRetire === true ? true : undefined; // W: Whirlwinds is a start only with the retire switch on
+    const s = new Sim({ data, seed: 1, characterId: 'elias', startWeapon: wid, retire: R });
     assert.deepEqual(s.weapons.map((w) => w.id), [wid]);
     assert.equal(s.result().startWeapon, wid);
+    if (R) assert.equal(new Sim({ data, seed: 1, characterId: 'elias', startWeapon: wid }).weapons[0].id, 'holy_orbit', `${wid}: switch off = the kindred`);
   }
   for (const bad of ['nope', '__proto__', 7, null, { x: 1 }]) assert.equal(new Sim({ data, seed: 1, characterId: 'wren', startWeapon: bad }).weapons[0].id, 'ghost_wolves');
 });
