@@ -1,0 +1,6 @@
+bless-sweep on-bolts GATES=starter BLESS=on BLESSPICK=random N=120
+cell          win%(+/-95)  lvl  surv(s)  hpLost  dmg(k)  levelups dead/run dead%  short/run 1stShort 1stBless  blessPk healSw fillerAny%
+elias/focus    37% +/- 9    33     754     308    151     31.6    12.44  39.4      24.5    1:14     1:14     9.1   0.01    1.1
+elias/random   29% +/- 8    26     700     285    137     29.6    11.28  38.1      22.0    1:14     1:14     8.3   0.05    1.4
+wren/focus     21% +/- 7    20     669     239    114     26.9     9.19  34.2      20.2    1:20     1:20     6.9   0.04    1.0
+wren/random    28% +/- 8    22     684     269    135     28.7    11.08  38.6      21.6    1:20     1:20     8.1   0.07    1.7
