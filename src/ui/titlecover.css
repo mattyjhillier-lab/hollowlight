@@ -85,7 +85,9 @@ html.reduced-motion .overlay.u3.tc-on .lg-wm-flame path { animation: none; }
 
 /* first visit only: the install card must never push the picture or the menu around. Phones: a sheet over the bottom (Not now closes it); short desktops: no benefit paragraph. */
 .overlay.u3.tc-on.tc-m-portrait .u3-side .pwa-slot, .overlay.u3.tc-on.tc-m-landscape .u3-side .pwa-slot { position: fixed; z-index: 6; left: 12px; right: 12px; bottom: 40px; width: auto; }
-.overlay.u3.tc-on.tc-m-landscape .u3-side .pwa-slot { left: auto; width: min(420px, 48%); bottom: 8px; }
+/* portrait: dock the card under the tagline (over the hero art), never over the menu; Not now / Full screen still close it */
+.overlay.u3.tc-on.tc-m-portrait .u3-side .pwa-slot { top: 262px; bottom: auto; }
+.overlay.u3.tc-on.tc-m-landscape .u3-side .pwa-slot { left: auto; width: min(340px, 38%); bottom: 8px; }
 .overlay.u3.tc-on.tc-m-portrait .pwa-card, .overlay.u3.tc-on.tc-m-landscape .pwa-card { background: linear-gradient(180deg, rgba(40, 52, 78, .97), rgba(20, 26, 42, .98)); }
 @media (max-height: 760px) { .overlay.u3.tc-on.tc-m-desktop .pwa-text { display: none; } }
 .overlay.u3.tc-on.tc-m-desktop .u3-side .pwa-slot { position: fixed; z-index: 6; right: 24px; bottom: 40px; left: auto; width: 320px; }
