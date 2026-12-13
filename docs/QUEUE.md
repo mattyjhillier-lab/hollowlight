@@ -47,6 +47,8 @@ SMALL / MEASURE
 
 LATER: chapters 3-8, other heroes (Mara, Isolde, Thomas, Gideon, Vane, Agnes, Kael, Hollow One) and roster weapons, prestige, Android/Windows app, AI art pipeline (licence + provenance rules), life-map gameplay link, weather, hero pad movement, hosted itch.io release.
 
+- FIXED 2026-12-13 (wip/card-text): level-up stat card text no longer cut with an ellipsis on desktop (Bite power, Bleed, Meteor fireballs etc.): desc wraps to 4 lines (5 and slightly smaller when over 80 chars), weapon tag wraps, tag/title/unit no longer squeezed. Shots: docs/screenshots/card-text/ (scripts/cardtext-shots.mjs, all 6 weapons x 4 views).
+
 ## NOW / NEXT / LATER (focus keeper, updated 2026-10-28; the older NOW/NEXT list further down is stale history)
 Game name: Wispwick (LOCKED "NAME LOCKED v2" + "NAME CONFIRMED"). Status and owners: docs/LAUNCH-CHECKLIST.md "STATUS 2026-10-28". Adding content: docs/CONTENT-GUIDE.md.
 - NOW (one chunk, Matt): play the dev build (3 runs on Normal brightness, one run with map events on, one late-game run) and answer "Decisions waiting" below (map events balance 1 to 3, hero-class word Hollowlighters -> Wickbearers, About wording + feedback channel). Right now this is the only thing gating the rest.

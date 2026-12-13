@@ -70,11 +70,11 @@ const MEASURE = `(() => {
   const cards = q('.layer-levelup .card');
   const clipped = [];
   for (const c of cards) { const cr = R(c); for (const e of c.querySelectorAll('*')) { if (e.closest('svg') || /eyelet/.test(e.className)) continue; const r = R(e); if (r.width && (r.left < cr.left - 1 || r.right > cr.right + 1 || r.top < cr.top - 1 || r.bottom > cr.bottom + 1)) clipped.push(c.className + ' > ' + e.className); } }
-  const cut = q('.layer-levelup .c-desc').filter((e) => e.scrollHeight > e.clientHeight + 1 || e.textContent.endsWith('…')).map((e) => e.textContent);
+  const cut = q('.layer-levelup .c-desc, .layer-levelup .c-unit, .layer-levelup .c-title, .layer-levelup .c-tag').filter((e) => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 3 || e.textContent.endsWith('…') || (getComputedStyle(e).webkitLineClamp !== 'none' && false)).map((e) => e.className + ': ' + e.textContent + ' ' + e.scrollWidth + '/' + e.clientWidth + ' ' + e.scrollHeight + '/' + e.clientHeight);
   return { n: cards.length, clipped, cut, descFs: Math.min(...q('.layer-levelup .c-desc').map((e) => parseFloat(getComputedStyle(e).fontSize)).concat([999])) };
 })()`;
 const WEAPONS = ['ghost_wolves', 'raven_flock', 'spirit_bolts', 'chain_lightning', 'holy_orbit', 'dragonfire_meteor'];
-const VIEWS = [['phone-land-844x390', 844, 390, true], ['phone-port-390x844', 390, 844, true]];
+const VIEWS = [['desk-1280x720', 1280, 720, false], ['phone-375x812', 375, 812, true], ['phone-land-844x390', 844, 390, true], ['phone-port-390x844', 390, 844, true]];
 try {
   for (const [tag, w, h, mobile] of VIEWS) {
     console.log(`== ${tag}`);
