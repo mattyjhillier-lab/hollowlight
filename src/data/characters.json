@@ -49,7 +49,7 @@
       "notch": 0.08,
       "steps": {
         "fetch": { "every": 8, "reach": 160 },
-        "paw": { "speed": 0.04, "gap": 14, "life": 2.5, "r": 16, "heel": 12 },
+        "paw": { "speed": 0.04, "gap": 14, "life": 2.5, "r": 16, "heel": 12, "age": 0.6 },
         "mark": { "amp": 0.06, "time": 3 },
         "howl": { "hp": 0.3, "r": 120, "stun": 1 }
       }

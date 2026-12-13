@@ -42,8 +42,8 @@ export function companionDef(c, bond = null) {
       // Bond 5 Fetch: every [every] s the nearest loose gem within [reach] of Wren flies to her (as if in pickup range; not a magnet)
       fetch: on(5) ? Object.freeze({ every: num(f.every, 2, 60, 8), reach: num(f.reach, 20, 400, 160) }) : null,
       // Bond 10 Pawprints: while Wren moves Howie leaves prints at her heel every [gap] u (life [life] s, pool PAW_HARD); Wren within [r] of a
-      // live print moves x(1 + [speed]), never past the combined speed cap
-      paw: on(10) ? Object.freeze({ speed: num(w.speed, 0, 0.08, 0.04), gap: num(w.gap, 4, 60, 14), life: num(w.life, 0.2, 6, 2.5), r: num(w.r, 4, 40, 16), heel: num(w.heel, 0, 30, 12) }) : null,
+      // print at least [age] s old (she crossed back over the trail) moves x(1 + [speed]), never past the combined speed cap
+      paw: on(10) ? Object.freeze({ speed: num(w.speed, 0, 0.08, 0.04), gap: num(w.gap, 4, 60, 14), life: num(w.life, 0.2, 6, 2.5), r: num(w.r, 4, 40, 16), heel: num(w.heel, 0, 30, 12), age: num(w.age, 0, 3, 0.6) }) : null,
       // Bond 15 Mark: a bite marks the foe [time] s: all damage to it x(1 + [amp]) (Howie's own numbers; inside the amp cap)
       mark: on(15) ? Object.freeze({ amp: num(m.amp, 0, 0.1, 0.06), time: num(m.time, 0.5, 6, 3) }) : null,
       // Bond 25 Howl: once per run, the first time Wren's HP drops below [hp] of max: non-boss, non-mini foes within [r] are held [stun] s
@@ -348,16 +348,17 @@ function trackerFetch(sim, C, dt) {
   sim.pushEvent('howieFetch', { x: best.x, y: best.y });
 }
 
-// Bond 10 Pawprints: a print at Wren's heel every [gap] u she travels (pool PAW_HARD, the oldest reused); pawOn = her heel point is within r of
-// a live print (so: while she runs with Howie, and for a print's life after she stops or turns) (read by Sim.updatePlayer next frame through companionPawMul, which keeps the combined speed cap).
+// Bond 10 Pawprints: a print at Wren's heel every [gap] u she travels (pool PAW_HARD, the oldest reused); pawOn = Wren stands within r of a
+// live print at least [age] s old, i.e. she crossed back over Howie's trail (circling, doubling back), not merely walking ahead of it (read by Sim.updatePlayer next frame through companionPawMul, which keeps the combined speed cap).
 function trackerPaw(sim, C, dt) {
-  const P = C.def.paw, p = sim.player, hx = p.x - (p.hx || 0) * P.heel, hy = p.y - (p.hy || 0) * P.heel; // her heel point (Howie's spot)
+  const P = C.def.paw, p = sim.player, hx = p.x - (p.hx || 0) * P.heel, hy = p.y - (p.hy || 0) * P.heel; // her heel point (Howie's spot): where prints are laid
   let on = false;
   for (const q of C.prints) {
     if (!q.live) continue;
     q.ttl -= dt;
     if (q.ttl <= 0) { q.live = false; continue; }
-    const dx = q.x - hx, dy = q.y - hy;
+    if (sim.time - q.born < P.age) continue; // a fresh print under her heel does not count: she has to come back over the trail
+    const dx = q.x - p.x, dy = q.y - p.y;
     if (dx * dx + dy * dy <= P.r * P.r) on = true;
   }
   const mx = p.x - C.pawLx, my = p.y - C.pawLy;
@@ -367,7 +368,6 @@ function trackerPaw(sim, C, dt) {
     for (const s2 of C.prints) if (!s2.live) { q = s2; break; }
     if (!q) { q = C.prints[0]; for (const s2 of C.prints) if (s2.ttl < q.ttl) q = s2; }
     q.live = true; q.x = hx; q.y = hy; q.ttl = P.life; q.born = sim.time; q.side = C.pawN++ & 1;
-    on = true;
   }
   C.pawOn = on; sim.pawOn = on;
   if (on) C.pawT += dt;

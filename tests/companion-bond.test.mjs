@@ -138,21 +138,24 @@ test('Howie Bond 5 Fetch: every 8 s the nearest loose gem within 160 u is sent i
   assert.equal(lab('wren', 4).companion.def.fetch, null);
 });
 
-test('Howie Bond 10 Pawprints: prints at the heel while Wren moves (pool 12), +4% only on a print, never past the combined speed cap', () => {
-  const sim = lab('wren', 10), C = sim.companion;
+test('Howie Bond 10 Pawprints: prints at the heel while Wren moves (pool 12); +4% only when she crosses back over a print 0.6 s+ old; combined speed cap', () => {
+  const sim = lab('wren', 10), C = sim.companion, p = sim.player;
   assert.equal(C.prints.length, PAW_HARD.prints);
   assert.equal(companionPawMul(sim), 1, 'standing still: no print yet');
-  for (let i = 0; i < 300; i++) { sim.player.x += 2; updateCompanion(sim, DT); }
+  for (let i = 0; i < 300; i++) { p.x += 2; sim.time += DT; updateCompanion(sim, DT); }
   assert.ok(C.prints.filter((q) => q.live).length <= PAW_HARD.prints && C.pawN > 12, 'pool reused, never grown');
-  assert.equal(sim.pawOn, true);
+  assert.equal(sim.pawOn, false, 'walking straight ahead of the trail: no boost');
+  p.hx = -1;
+  for (let i = 0; i < 40; i++) { p.x -= 2; sim.time += DT; updateCompanion(sim, DT); }
+  assert.equal(sim.pawOn, true, 'doubling back over the trail: boost');
   assert.ok(Math.abs(companionPawMul(sim) - 1.04) < 1e-12);
   sim.mods.speed = 1.06; assert.ok(Math.abs(companionPawMul(sim) - 1.08 / 1.06) < 1e-12, 'capped by the combined 1.08');
   sim.mods.speed = 1.1; assert.equal(companionPawMul(sim), 1, 'already past the cap: nothing');
   sim.mods.speed = 1;
   for (let i = 0; i < 4 * 60; i++) updateCompanion(sim, DT);
-  assert.equal(sim.pawOn, false, 'prints fade when she stops');
-  // a real step: Wren moves farther with the prints than without at the same input
-  const run = (b) => { const s = lab('wren', b); for (let i = 0; i < 300; i++) s.step(DT, { x: 1, y: 0 }); return s.player.x; };
+  assert.equal(sim.pawOn, false, 'prints fade');
+  // a real step: circling Wren moves farther with the prints than without at the same input
+  const run = (b) => { const s = lab('wren', b); let d = 0; for (let i = 0; i < 900; i++) { const x0 = s.player.x, y0 = s.player.y, a = i / 12; s.step(DT, { x: Math.cos(a), y: Math.sin(a) }); d += Math.hypot(s.player.x - x0, s.player.y - y0); } return d; };
   assert.ok(run(10) > run(9) + 1);
 });
 

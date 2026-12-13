@@ -4,6 +4,7 @@
 //   delta_companion = C - B, delta_damageRow = A - B; rule: delta_companion <= delta_damageRow + 1 SE  <=>  C - A <= SE(C - A) (paired).
 // Tier per Bond level: 0 = fresh (GATES=starter META=none), 10 = mid (GATES=preset META=half), 25 = max (GATES=preset META=full). Twilight,
 // random + focus bots, ability + blessings on, sites off. Resumable: each finished seed is appended to docs/c6-partials/<tag>.jsonl at once.
+// AB_FROM=<tag> reuses that sweep's A and B runs (same seeds; they never read the companion data), so a tuning variant only runs C.
 // Usage: node scripts/c6-budget.mjs <tag> <bond 0|10|25> <seeds> <hero:weapon,...> [workers=9]     (COMP_PATCH env = bot.mjs tuning probe)
 //        node scripts/c6-budget.mjs --sum <tag>
 import { Worker, isMainThread, workerData, parentPort } from 'node:worker_threads';
@@ -49,11 +50,12 @@ if (!isMainThread) {
   const { playRun } = await import('./bot.mjs');
   const one = (r) => { const c = r.comp || {}; return { win: r.outcome === 'victory' ? 1 : 0, time: Math.round(r.time), dmg: Math.round(r.dmg), job: c.id ? ({ howie: 'tracker', flambe: 'wick', ophimber: 'ember' })[c.id] || c.id : null, cdmg: Math.round(c.dmg || 0), cmarkUp: Math.round(c.cmarkUp || 0), bites: c.bites || 0, abs: c.absorbed || 0, saved: Math.round(c.saved || 0), healed: Math.round(c.healed || 0), pushed: c.pushed || 0, relights: c.relights || 0, spits: c.spits || 0, burns: c.burns || 0, sparkHits: c.sparkHits || 0, fetches: c.fetches || 0, pawT: Math.round(c.pawT || 0), howled: c.howled || 0, howlHeld: c.howlHeld || 0, hpLost: Math.round(r.hpLost || 0) }; };
   for (const sd of workerData.seeds) {
-    const o = { weapon: workerData.weapon, bond: workerData.bond };
-    const A = playRun(workerData.hero, sd, { ...o, companion: false });
-    const B = playRun(workerData.hero, sd, { ...o, companion: true, noCompanion: true });
-    const C = playRun(workerData.hero, sd, { ...o, companion: true });
-    appendFileSync(workerData.file, JSON.stringify({ combo: workerData.combo, focus: workerData.focus, bond: workerData.bond, seed: sd, A: one(A), B: one(B), C: one(C) }) + '\n');
+    const o = { weapon: workerData.weapon, bond: workerData.bond }, prev = workerData.abRows[`${workerData.combo}/${workerData.focus}/${sd}`]; // AB_FROM=<tag>: A and B never read the companion data, so a tuning variant reuses them
+    const A = prev ? prev.A : one(playRun(workerData.hero, sd, { ...o, companion: false }));
+    const B = prev ? prev.B : one(playRun(workerData.hero, sd, { ...o, companion: true, noCompanion: true }));
+    const C = one(playRun(workerData.hero, sd, { ...o, companion: true }));
+    appendFileSync(workerData.file, JSON.stringify({ combo: workerData.combo, focus: workerData.focus, bond: workerData.bond, seed: sd, A, B, C }) + '
+');
     parentPort.postMessage(sd);
   }
 } else if (process.argv[2] === '--sum') {
@@ -66,6 +68,8 @@ if (!isMainThread) {
   if (!TIERS[bond]) throw new Error('bond: 0, 10 or 25');
   const workers = Math.max(1, Math.min(9, Number(W) || 9));
   mkdirSync(OUT, { recursive: true });
+  const abFrom = TAG_RE.test(process.env.AB_FROM || '') ? process.env.AB_FROM : null, abRows = {};
+  if (abFrom) for (const r of rows(`${OUT}/${abFrom}.jsonl`)) if (r.bond === bond) abRows[`${r.combo}/${r.focus}/${r.seed}`] = { A: r.A, B: r.B };
   const file = `${OUT}/${tag}.jsonl`, done = new Set(rows(file).map((r) => `${r.combo}/${r.focus}/${r.seed}`)), jobs = [];
   for (const combo of combos.split(',')) for (const focus of [0, 1]) {
     const ss = [];
@@ -74,7 +78,7 @@ if (!isMainThread) {
   }
   console.log(`${tag}: ${done.size} done, ${jobs.reduce((a, j) => a + j.seeds.length, 0)} to run, ${workers} workers`);
   let next = 0;
-  const lane = async () => { while (next < jobs.length) { const j = jobs[next++], [hero, weapon] = j.combo.split(':'); await new Promise((res, rej) => { const w = new Worker(fileURLToPath(import.meta.url), { workerData: { hero, weapon, bond, combo: j.combo, seeds: j.seeds, focus: j.focus, file }, env: { ...process.env, ...TIERS[bond], BOND: String(bond), TIER: 'normal', WEAPON: '', PREFER_W: '', ABILITY: '', BLESS: '', SITES: '', COMPANION: '', TREE_UNRELEASED: '', FOCUS: String(j.focus) } }); w.on('exit', res); w.on('error', rej); }); } };
+  const lane = async () => { while (next < jobs.length) { const j = jobs[next++], [hero, weapon] = j.combo.split(':'); await new Promise((res, rej) => { const w = new Worker(fileURLToPath(import.meta.url), { workerData: { abRows, hero, weapon, bond, combo: j.combo, seeds: j.seeds, focus: j.focus, file }, env: { ...process.env, ...TIERS[bond], BOND: String(bond), TIER: 'normal', WEAPON: '', PREFER_W: '', ABILITY: '', BLESS: '', SITES: '', COMPANION: '', TREE_UNRELEASED: '', FOCUS: String(j.focus) } }); w.on('exit', res); w.on('error', rej); }); } };
   await Promise.all(Array.from({ length: Math.min(workers, jobs.length || 1) }, lane));
   summary(tag);
 }
