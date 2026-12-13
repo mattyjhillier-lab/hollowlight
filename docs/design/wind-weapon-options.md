@@ -112,3 +112,15 @@ Cluster `src/data/tree/clusters/<windId>.json` on the `tz_wind` spot: heart `gt_
 
 Fit check: a spirit wind that lifts grey petals into colour (identity, life map), warm cream core with restrained mint outline, no gold except on evolutions, magic not a creature, any hero can carry it; mechanically a new verb (carry/displace) that no live weapon has, bounded and boss-immune.
 Security check: docs only; no code, data, dependencies or secrets; a probe script was run from a temp file and deleted (nothing committed but this doc).
+
+## 5. BUILT (chunk W, 2026-12-13, dev, behind the retire switch)
+Built from the provisional picks (A + 1A/2A/3A; LOCKED 'WIND WEAPON PICKS', Matt can swap). Deviations from the sheet above, each measured:
+- **Gust 7.4 + 2.6/rank** (sheet 4.2 + 1.5): at the sheet numbers a fresh Whirlwinds start won 0% (64 bot runs); 7.4/2.6 lands ~22% (96 runs), inside 15-30. `boss: 2.5` (sheet 1.5) puts the rank-5 boss DPS near the other weapons' (~195 effective vs the Treant).
+- **Per-whirl hit cap 4 per 0.5 s + whirls slow to 40% while holding foes** (not in the sheet): without them swarm DPS ran away with Width.
+- **Whirls take the Fireball rule** (`sameDmg 0.04`): a Whirls pick that adds no whole whirl makes every spin 4% harder, said on the card.
+- **Plain whirls re-seek** the nearest foe they are not already holding (0.4 s, reach 140, leash 220 from the hero) instead of wandering off.
+- **Eye of the Gale** forms only when the densest cell holds 3+ foes (`crowd`), else plain whirls (a lone foe / a boss alone never sees a weaker weapon); gale hit 0.95 x Gust (sheet 0.8); a gale that ends lets the next breath come within 0.3 s.
+- **Gale Toss** throw capped at 100 u from the hero (`far`), splash 2.0 x Gust (sheet 1.6 est., first build 3.2 was 2.65x at home), splash once per foe per 1.2 s.
+- **Dust Devils** hunt only what the wind cannot carry (boss, mini-boss, mass > 1: Root Crawler, Bramble Hart), highest HP, max 3 per target, 0.6 x Gust every 0.25 s; no such foe = plain whirls.
+- **Home ratios** are measured the repo way (scripts/evo-same-ranks.mjs stream40, all ranks 5, the evo-promises guard) for Eye and Toss, and scripts/wind-ablate.mjs boss for Dust Devils. Real wolves/crows (wind-ablate swarm/kite) give lower ratios (Eye ~1.5-1.6x, Toss ~1.2-1.3x) because the base already kills most of a refilled crowd (overkill), and immortal walkers give >3x (carry/pull stack without end): both are info only, recorded for C11.
+- **Tree:** cluster src/data/tree/clusters/whirlwinds.json (prefix ww, emblem gust, 39 ids appended to tests/fixtures/tree-ids.json), composed only with the retire switch. DEVIATION: the heart's `requiresAny [wf_way6, rv_way5]` fails the far-link rule while the wolf/raven clusters still exist (1667 / 1825 u > 440), so a 4-node road (ww_way1-4) leads from wf_way6; C8 (tree v6) re-roots it when the wolf/raven clusters go.
