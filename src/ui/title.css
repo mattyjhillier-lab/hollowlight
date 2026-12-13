@@ -194,3 +194,19 @@ html.touch .overlay.u3 .u3-bar .lg-btn__key { display: none; }
   .overlay.u3 .u3-hero-screen .u3-bar { flex-direction: column-reverse; align-items: stretch; gap: 10px; }
   .overlay.u3 .u3-hero-screen .u3-bar > * { flex: none; }
 }
+/* C9 respirit screen only: short landscape keeps its one-line whisper (the global rule hides .u3-goal there); portrait keeps Later + the
+   confirm button in view without scrolling (compact cards, one button row stuck to the bottom of the scroll area) */
+@media (max-height: 520px) and (orientation: landscape) {
+  .overlay.u3.ld-respirit .u3-goal { display: block; font-size: 14px; line-height: 1.2; }
+}
+@media (orientation: portrait) {
+  .overlay.u3.ld-respirit .ld-spirits { gap: 8px; }
+  .overlay.u3.ld-respirit .ld-spirit { min-height: 52px; padding: 6px 12px; gap: 10px; }
+  .overlay.u3.ld-respirit .ld-spirit__emb { width: 38px; height: 38px; }
+  .overlay.u3.ld-respirit .ld-spirit__emb .u3-emb { width: 28px; height: 28px; }
+  .overlay.u3.ld-respirit .ld-spirit__txt { gap: 0; }
+  .overlay.u3.ld-respirit .u3-hero-screen .u3-bar { position: sticky; bottom: 0; z-index: 2; flex-direction: row; align-items: stretch; gap: 8px; padding: 10px 0 calc(6px + var(--sa-b, 0px));
+    background: linear-gradient(180deg, rgba(14, 18, 30, 0), rgba(14, 18, 30, .94) 30%); }
+  .overlay.u3.ld-respirit .u3-hero-screen .u3-bar > :first-child { flex: 0 0 34%; }
+  .overlay.u3.ld-respirit .u3-hero-screen .u3-bar > :last-child { flex: 1 1 auto; }
+}
