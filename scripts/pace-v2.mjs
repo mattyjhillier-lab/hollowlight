@@ -12,7 +12,10 @@ import { readFileSync, existsSync, appendFileSync } from 'node:fs';
 
 export const HF = 0.75;
 export const HEROES = ['wren', 'elias'];
-export const WEAPONS = ['ghost_wolves', 'raven_flock', 'spirit_bolts', 'chain_lightning', 'holy_orbit'];
+// Companions v2 C8: RETIRE=1 = the retire switch on (tree content version 7, wolves / ravens retired, Whirlwinds in): the starts are the five magic
+// starters; landmarks the v7 tree no longer has are skipped. Unset / 0 = today's game exactly.
+export const RETIRE_ON = typeof process !== 'undefined' && process.env && process.env.RETIRE === '1';
+export const WEAPONS = RETIRE_ON ? ['spirit_bolts', 'chain_lightning', 'holy_orbit', 'dragonfire_meteor', 'whirlwinds'] : ['ghost_wolves', 'raven_flock', 'spirit_bolts', 'chain_lightning', 'holy_orbit'];
 // Set-A landmarks in the order of the v2 sheet (section 6). The Long Night expert gate = gt_cursed_forest_expert.
 export const LANDMARKS = ['sp_reroll1', 'gt_holy_orbit', 'gt_spirit_bolts', 'gt_raven_flock', 'gt_chain_lightning', 'gt_cursed_forest_hard', 'sp_auto', 'rs_start', 'rs_bless', 'cd_fourth', 'gt_cursed_forest_expert', 'rs_slot5', 'li_last'];
 // Q7-A (LOCKED 2026-11-12): hidden seals promoted to named CHASE landmarks (data flag `chase`; br_wardrobe is already an S1 landmark).
@@ -49,7 +52,8 @@ async function setup() {
   const data = Object.fromEntries(['balance', 'weapons', 'evolutions', 'characters', 'enemies', 'chapters', 'tiers'].map((n) => [n, load(n)]));
   const { loadTree } = await import('../src/meta/treefs.mjs');
   const T = await import('../src/meta/tree.js');
-  const composed = loadTree(data); data.tree = composed.live;
+  if (RETIRE_ON) data.balance = { ...data.balance, retireSummons: true }; // C8: saves, starter grants and the tree follow the data flag
+  const composed = loadTree(data, undefined, { retire: RETIRE_ON }); data.tree = composed.live;
   const def = T.compileTree(data.tree, data);
   const S = await import('../src/save/schema.js'); S.setTreeDef(def, data);
   const { SaveStore } = await import('../src/save/store.js');
@@ -62,7 +66,7 @@ async function setup() {
 const bots = {};
 async function botFor(tier) {
   if (!bots[tier]) {
-    Object.assign(process.env, { TIER: tier, FOCUS: '0', GATES: 'starter', BLESS: 'on', META: 'none', BOND: '0', ENDLESS: '0', ASSIST: '0', SITES: '0' });
+    Object.assign(process.env, { RETIRE: RETIRE_ON ? '1' : '0', TIER: tier, FOCUS: '0', GATES: 'starter', BLESS: 'on', META: 'none', BOND: '0', ENDLESS: '0', ASSIST: '0', SITES: '0' });
     bots[tier] = await import(`./bot.mjs?tier=${tier}`); // one module instance per tier: bot.mjs reads TIER at import
   }
   return bots[tier];
@@ -78,7 +82,7 @@ async function journey(env, { hero0, weapon, j, maxRuns }) {
   const rng = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const sr = (v) => Math.floor(v * HF + rng()); // stochastic rounding of a scaled count
   const lm = {}; // id -> { met, avail, bought, own0 }
-  for (const id of [...LANDMARKS, ...VEILED]) lm[id] = { met: null, avail: null, bought: null, own0: (save().tree[id] | 0) >= 1 };
+  for (const id of [...LANDMARKS, ...VEILED]) if (Object.hasOwn(def.nodes, id)) lm[id] = { met: null, avail: null, bought: null, own0: (save().tree[id] | 0) >= 1 };
   const diamonds = []; // { id, kind, run }
   const log = [];
   const fails = {}; // consecutive losses per tier index
@@ -157,7 +161,7 @@ async function journey(env, { hero0, weapon, j, maxRuns }) {
     buyAll(r);
     const kd = {}; for (const k of ['wolf', 'crow', 'root_crawler']) kd[k] = kbe[k] || 0;
     log.push({ r, hero, tier: tIdx, win: keep ? 1 : 0, gold: earned, kills, kd, boss: r2.bossKilled ? 1 : 0, sh: r2.shards | 0, wallet: goldBefore, shW: shardsBefore, spent: goldBefore - save().gold, lvl: res.level, t: Math.round(r2.time), evos: res.evolved.length });
-    if (LANDMARKS.every((id) => lm[id].own0 || lm[id].bought !== null)) break;
+    if (LANDMARKS.every((id) => !lm[id] || lm[id].own0 || lm[id].bought !== null)) break;
   }
   const keepsLm = Object.fromEntries(Object.entries(lm).map(([k, v]) => [k, [v.met, v.avail, v.bought, v.own0 ? 1 : 0]]));
   return { hero0, weapon, j, runs: log.length, lm: keepsLm, diamonds, log, kills: save().stats.killsByEnemy, bossKills: save().stats.bossKills };
@@ -180,13 +184,13 @@ export function report(file, cap = 70) {
   // S1: a landmark at the end of a road is often bought in the same run its road completes (never seen 'affordable + unlocked' between two runs):
   // its time is the earlier of 'affordable + unlocked' and 'bought'
   const at = (v) => (v[1] == null ? v[2] : v[2] == null ? v[1] : Math.min(v[1], v[2]));
-  const times = (r, sel) => LANDMARKS.filter((id) => !r.lm[id][3]).map((id) => at(r.lm[id])).concat(sel(r));
+  const times = (r, sel) => LANDMARKS.filter((id) => (r.lm[id] && !r.lm[id][3])).map((id) => at(r.lm[id])).concat(sel(r));
   for (const [name, rs] of Object.entries(groups)) {
     if (!rs.length) continue;
     P(`\n## ${name}  (${rs.length} journeys, cap ${cap} runs)`);
     P('landmark | p25/p50/p90 run it is AFFORDABLE+UNLOCKED | % reached | condition-met p50 | bought p50 | n(not owned at start)');
     for (const id of [...LANDMARKS, ...VEILED]) {
-      const use = rs.filter((r) => !r.lm[id][3]);
+      const use = rs.filter((r) => (r.lm[id] && !r.lm[id][3]));
       if (!use.length) { P(`${id.padEnd(24)} owned at start in all journeys`); continue; }
       const av = use.map((r) => at(r.lm[id]) ?? cap + 1), met = use.map((r) => r.lm[id][0] ?? cap + 1), bt = use.map((r) => r.lm[id][2] ?? cap + 1);
       P(`${id.padEnd(24)} ${fmt(av).padEnd(12)} ${String(Math.round((100 * use.filter((r) => at(r.lm[id]) != null).length) / use.length)).padStart(3)}%   met ${pct(met, 0.5)}  bought ${pct(bt, 0.5)}  n=${use.length}`);
@@ -198,7 +202,7 @@ export function report(file, cap = 70) {
       P(`max gap (${label}): p25/p50/p90 = ${fmt(mx)}, journeys breaking the aim (>5 before run 30, >8 after): ${bad.filter((b) => b.length).length}/${rs.length}`);
     }
   }
-  const med = LANDMARKS.map((id) => ({ id, m: pct(rows.filter((r) => !r.lm[id][3]).map((r) => at(r.lm[id]) ?? cap + 1), 0.5) })).filter((x) => x.m != null).sort((a, b) => a.m - b.m);
+  const med = LANDMARKS.map((id) => ({ id, m: pct(rows.filter((r) => (r.lm[id] && !r.lm[id][3])).map((r) => at(r.lm[id]) ?? cap + 1), 0.5) })).filter((x) => x.m != null).sort((a, b) => a.m - b.m);
   P('\n## ALL: landmarks ordered by median affordable+unlocked run, gap to the previous');
   let prev = 0; for (const x of med) { P(`${x.id.padEnd(24)} p50 ${String(x.m).padStart(3)}  gap ${x.m - prev}`); prev = x.m; }
   P('\n## Gold per run (human factor applied, after the tier bonus), mean / p50 [n]');

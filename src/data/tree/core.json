@@ -2173,6 +2173,10 @@
      "gold": 0
     },
     "effects": [],
+    "unlock": {
+     "t": "clearChapter",
+     "id": "cursed_forest"
+    },
     "teaser": true
    },
    "orbit": {

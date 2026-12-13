@@ -64,6 +64,7 @@ Hot path (review S8): target picks use the spatial grid on timers (no per-frame 
 (a) Companion code never draws from `sim.rng`. Default: companions use no RNG at all (deterministic picks above); if one is ever needed it gets its own stream (pattern keepRng/markRng/siteRng, seeded from the run seed). (b) Flag `companions` OFF = byte-identical traces to BASE-0 for every hero and starter (hash test over a fixed seed list). (c) Same seed + same Bond = identical replay. (d) Fixed update order: companions step after weapons, before pickups. Note: with companions ON, later main-stream draws (drops, spawns) still shift because kills shift; that is expected and is why sweeps compare distributions, not seeds.
 
 ## 6. Tree v6 (C8): core.version 5 -> 6, one targeted step `retireSummons` (not a restart)
+**BUILT C8 (2026-12-13) as tree content version 7** (6 was taken by the Meteor hotfix): data block core.json `retireSummons`, applied only with the retire switch; src/meta/migrations/tree-v7.js + tree-v7.prices.js; fixtures tests/fixtures/saves/c8-v6.json. Read "v6" below as v7. LOCKED rows C8 TREE STEP CHOICES + COMPANIONS C8 BUILT.
 Retire + tombstone `{id, frag, idx}` + full refund of the price PAID (frozen v5 price x rising-price steps + shards, from a FROZEN table `tree-v6.prices.js`), free starter nodes excluded (frozen STARTER_V5 decides what was free):
 | Group | Ids | n |
 |---|---|---|

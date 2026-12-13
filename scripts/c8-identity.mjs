@@ -41,7 +41,9 @@ const arg = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.a
 if (arg('--write')) writeFileSync(arg('--write'), JSON.stringify(out, null, 1) + '\n');
 if (arg('--check')) {
   const want = JSON.parse(readFileSync(arg('--check'), 'utf8'));
-  const bad = Object.keys({ ...want, ...out }).filter((k) => want[k] !== out[k]);
+  const bad = Object.keys(want).filter((k) => want[k] !== out[k]); // keys added since the baseline (new fixtures) are listed, not compared
+  const added = Object.keys(out).filter((k) => !(k in want));
+  if (added.length) console.log(`new since baseline (not compared): ${added.length}`);
   console.log(bad.length ? `DIFF ${bad.length}: ${bad.slice(0, 20).join(', ')}` : `IDENTICAL: ${Object.keys(out).length} keys (${disks.length} saves)`);
   process.exit(bad.length ? 1 : 0);
 }
