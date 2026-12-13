@@ -1,5 +1,5 @@
 // Parallel balance sweep: both characters x both bots, merged table.
-// Usage: node scripts/sweep-all.mjs [seeds=24] [chars=wren,elias] [startWeapons=kindred]   (startWeapons: comma list of weapon ids, or 'kindred')
+// Usage: node scripts/sweep-all.mjs [seeds=24] [chars=wren,elias] [startWeapons=kindred]   (startWeapons: comma list of weapon ids, 'kindred' (as the retire switch reads it) or 'base0' (scripts/starts.mjs BASE0_START, the pre-C7 kindred)); RETIRE=1|0
 import { Worker, isMainThread, workerData, parentPort } from 'node:worker_threads';
 import { fileURLToPath } from 'node:url';
 
@@ -12,15 +12,16 @@ if (!isMainThread) {
   }
   parentPort.postMessage(out);
 } else {
-  const { GATES } = await import('./bot.mjs');
-  console.log(`sweep-all: GATES=${GATES} META=${process.env.META || 'none'}`);
+  const { GATES, RETIRED } = await import('./bot.mjs');
+  const { resolveStartArg } = await import('./starts.mjs');
+  console.log(`sweep-all: GATES=${GATES} META=${process.env.META || 'none'} retire=${RETIRED ? 'on' : 'off'}`);
   const N = Number(process.argv[2] || 24);
   const chars = (process.argv[3] || 'wren,elias').split(',');
-  const weapons = (process.argv[4] || 'kindred').split(',').map((w) => (w === 'kindred' ? null : w));
+  const weaponArgs = (process.argv[4] || 'kindred').split(',');
   const CH = 4;
   const S0 = Number(process.env.SEED_FROM || 1);
   const jobs = [];
-  for (const char of chars) for (const weapon of weapons) for (const focus of [false, true]) for (let c = 0; c < CH; c++) {
+  for (const char of chars) for (const weapon of weaponArgs.map((w) => resolveStartArg(w, char))) for (const focus of [false, true]) for (let c = 0; c < CH; c++) {
     const seeds = []; for (let s = S0 + c; s < S0 + N; s += CH) seeds.push(s);
     jobs.push(new Promise((res, rej) => {
       const w = new Worker(fileURLToPath(import.meta.url), { workerData: { char, seeds, weapon }, env: { ...process.env, FOCUS: focus ? '1' : '0' } });

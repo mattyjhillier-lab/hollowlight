@@ -34,7 +34,8 @@ import { charsView, CHARS, bondCelebration, mergeBond } from './ui/charcopy.js';
 // the title whisper under Characters: the nearest keepsake, else the default line
 function charsLine(s, d) { try { const v = charsView(s, d, treeDef).find((x) => !x.awake && x.keep && x.keep.n > 0); return v ? v.keep.line : CHARS.openWhisper; } catch { return CHARS.openWhisper; } }
 const SPIRIT_LINE_OF = (id) => (Object.hasOwn(SPIRIT_LINES, id) ? SPIRIT_LINES[id] : '');
-import { startableWeapons, grantStarter, starterPool } from './meta/starter.js';
+import { startableWeapons, grantStarter, starterPool, resolveStart } from './meta/starter.js';
+import { retireOn, liveIds, kindredOf, isRetired } from './sim/retire.js'; // Companions v2 C7 retire switch
 import { isAwake, bondLevel, keepsakeEligible } from './save/chars.js';
 import { coverHeroId, titleHeroId } from './gfx/titlelogic.js'; // title cover (render only)
 import { validateCosmTree, resolveCosm, cleanCosm, compactCosm } from './meta/cosmetics.js';
@@ -97,7 +98,9 @@ export const app = {
   },
 
   // FIX4b: weapon ids this lantern can be offered (tree-gated ones need their heart); the pre-bake only makes art for these. Render-side, reads the save only.
-  ownedWeapons() { return startableWeapons(data, treeDef, this.save.data.tree); },
+  ownedWeapons() { return liveIds(data, startableWeapons(data, treeDef, this.save.data.tree), this.retireNow()); },
+  // Companions v2 C7: the retire switch for THIS session: the data flag, or ?retire=1 (a debug run). Never writes the save.
+  retireNow() { return retireOn(data.balance, this.params && this.params.retire === true ? true : undefined); },
 
   startRunNow(characterId, tier = 'normal', weaponId = null) {
     const p = this.params;
@@ -105,9 +108,8 @@ export const app = {
     const s0 = this.save.data;
     // CHARACTER SYSTEM v2: only an awake hero and a tree-unlocked starting spirit can be played (anything else falls back); the pick is remembered
     if (!(typeof characterId === 'string' && Object.hasOwn(data.characters, characterId) && (p.auto || isAwake(s0, characterId)))) characterId = (s0.notes.loadout || s0.notes.starter || { hero: 'wren' }).hero;
-    const startable = startableWeapons(data, treeDef, s0.tree);
     const want = [weaponId, s0.notes.loadout && s0.notes.loadout.hero === characterId ? s0.notes.loadout.weapon : null, s0.notes.loadout && s0.notes.loadout.weapon]; // never the hero's built-in (kindred) weapon: heroes are not tied to a spirit
-    const startWeapon = want.find((w) => typeof w === 'string' && startable.includes(w)) || startable[0] || data.characters[characterId].kindred;
+    const startWeapon = resolveStart(data, startableWeapons(data, treeDef, s0.tree), want, characterId, this.retireNow()); // C7: retired weapons are never a start (read-time fallback, the save is not rewritten)
     const lo0 = s0.notes.loadout, loNew = !lo0 || lo0.hero !== characterId || lo0.weapon !== startWeapon;
     if (!p.auto && !this.save.readOnly && !this.isDebugRun()) { s0.notes.loadout = { hero: characterId, weapon: startWeapon }; if (loNew) this.save.saveNow(); } // saved at once: a reload or closed tab mid-run still shows this hero on the title cover + Continue whisper
     this.characterId = characterId;
@@ -133,6 +135,7 @@ export const app = {
       bond: Number.isInteger(p.bond) ? p.bond : this.isDebugRun() ? 0 : bondLevel(s0, data, characterId), // Bond is banked between runs and read once here; ?bond=N (a debug run) tries a level
       keepsakes: this.isDebugRun() ? [] : keepsakeEligible(s0, data, treeDef),
       assist: p.assist === true || (!p.tier && this.save.data.settings.gentleLight === true), // EXTRAS v1 Gentle Light (the Sim keeps it on Twilight only; ?assist=1 is a debug run)
+      retire: p.retire === true ? true : undefined, // Companions v2 C7: ?retire=1 (a debug run); otherwise the data flag balance.retireSummons decides
       companion: p.companion === true ? true : undefined, // Companions v2 C2: ?companion=1 (a debug run); otherwise the data flag balance.companions decides
       sites: p.sites !== false, // map events v1 'Hollow Places': on in every real run (every night); ?sites=0 turns them off (a debug run)
     });
@@ -370,7 +373,8 @@ export const app = {
   spiritChoices(heroId) {
     const s = this.save.data;
     const open = startableWeapons(data, treeDef, s.tree);
-    return Object.keys(data.weapons).filter((id) => !data.weapons[id].unreleased).map((id) => {
+    const R = this.retireNow();
+    return Object.keys(data.weapons).filter((id) => !data.weapons[id].unreleased && !(R && isRetired(data, id))).map((id) => { // C7: retired spirits are not shown
       const heart = treeDef.hearts && treeDef.hearts[id];
       let note = '';
       if (!open.includes(id) && heart) { try { const st = nodeStatus(treeDef, s, heart, data); const L = st && st.cond && st.cond.lines && st.cond.lines[0]; note = L ? `Wake it in the Lantern Web · ${String(L.text).slice(0, 48)} ${L.cur}/${L.goal}` : 'Wake it in the Lantern Web'; } catch { note = ''; } }
@@ -388,7 +392,7 @@ export const app = {
     const s = this.save.data;
     if (s.notes && s.notes.starter) return;
     if (this.save.readOnly || this.isDebugRun()) return;
-    if (grantStarter(s, data, treeInfo, treeDef, 'wren', data.characters.wren.kindred)) this.save.saveNow();
+    if (grantStarter(s, data, treeInfo, treeDef, 'wren', kindredOf(data, data.characters.wren, retireOn(data.balance)))) this.save.saveNow(); // C7: the data flag only (this writes the save)
   },
 
   treeApi() {
@@ -475,6 +479,7 @@ export const app = {
     for (const part of spec.split(';')) {
       const [id, stats, evo] = part.split(':');
       if (!id || !Object.hasOwn(data.weapons, id)) continue;
+      if (sim.retireOn && (isRetired(data, id) || (evo && isRetired(data, evo)))) { console.warn(`?grant=: ${evo && !isRetired(data, id) ? evo : id} is retired (Companions C7 retire switch on); ignored`); continue; }
       const ranks = {};
       if (stats) for (const kv of stats.split(',')) { const [k, v] = kv.split('='); ranks[k] = Number(v); }
       sim.debugGrant(id, ranks, evo || null);
@@ -904,7 +909,7 @@ export const app = {
 
   isDebugRun() {
     const p = this.params;
-    return !!(p.auto || p.meta || p.god || p.startTime || p.rerolls || p.banishes || p.grant || p.bless || p.debug || p.tier !== null || p.seed !== null || p.assist || p.sites === false || p.companion || Number.isInteger(p.bond));
+    return !!(p.auto || p.meta || p.god || p.startTime || p.rerolls || p.banishes || p.grant || p.bless || p.debug || p.tier !== null || p.seed !== null || p.assist || p.sites === false || p.companion || p.retire || Number.isInteger(p.bond));
   },
 
   bankRun(sim) {

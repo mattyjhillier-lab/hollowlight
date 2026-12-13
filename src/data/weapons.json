@@ -1,5 +1,6 @@
 {
   "ghost_wolves": {
+    "retired": true,
     "name": "Ghost Wolves",
     "treeGate": true,
     "type": "summon",
@@ -16,6 +17,7 @@
     }
   },
   "raven_flock": {
+    "retired": true,
     "name": "Raven Flock",
     "treeGate": true,
     "type": "summon",

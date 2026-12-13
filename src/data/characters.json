@@ -4,6 +4,7 @@
     "blurb": "Quick on her feet. Darts out of trouble with her ghost pup.",
     "color": "#e8b86d",
     "kindred": "ghost_wolves",
+    "kindredAfterRetire": "spirit_bolts",
     "keepsake": {
       "id": "scarf_thread",
       "name": "Scarf Thread",

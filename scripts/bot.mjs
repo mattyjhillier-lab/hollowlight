@@ -12,6 +12,8 @@ import { loadTree } from '../src/meta/treefs.mjs';
 import { tellHits } from '../src/sim/boss.js';
 import { starterNodes } from '../src/meta/starter.js';
 import { siteGoal, SITES_BOT } from './sitebot.mjs';
+import { retireOn, kindredOf, isRetiredWeapon, liveIds } from '../src/sim/retire.js';
+import { LAUNCH_POOL } from './starts.mjs';
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'data');
 const load = (n) => JSON.parse(readFileSync(join(dir, `${n}.json`), 'utf8'));
@@ -60,11 +62,15 @@ const SB_GEMDAMP = Number.isFinite(Number(process.env.SB_GEMDAMP)) && process.en
 export { SITES_BOT };
 export const COMPANION = process.env.COMPANION === '1' ? true : process.env.COMPANION === '0' ? false : undefined; // Companions v2 C2: COMPANION=1 on, 0 off, unset = the data flag
 export const BOND = Math.max(0, Math.min(25, Math.floor(Number(process.env.BOND) || 0)));
-export const startOf = (charId) => WEAPON || data.characters[charId].kindred;
+// Companions v2 C7: RETIRE=1 turns the retire switch on, 0 off, unset = the data flag (balance.retireSummons). With it on a retired start
+// (e.g. WEAPON=ghost_wolves or a wren:ghost_wolves combo) resolves to the hero's new kindred, exactly as the game does, and the tree grant follows it.
+export const RETIRE = process.env.RETIRE === '1' ? true : process.env.RETIRE === '0' ? false : undefined;
+export const RETIRED = retireOn(data.balance, RETIRE);
+export const startOf = (charId, ret = RETIRED) => { const w = WEAPON || kindredOf(data, data.characters[charId], ret); return ret && isRetiredWeapon(data, w) ? kindredOf(data, data.characters[charId], true) : w; };
 const treeDef = compileTree(data.tree, data);
 // The starter grant of a weapon (or, for GATES=launch, of Wolves + Orbit) as owned tree nodes; GATES=all/preset add nothing here.
 export function starterOwned(weaponId) {
-  const ws = GATES === 'launch' ? ['ghost_wolves', 'holy_orbit'] : GATES === 'starter' ? [weaponId] : [];
+  const ws = GATES === 'launch' ? liveIds(data, LAUNCH_POOL, RETIRED) : GATES === 'starter' ? [weaponId] : []; // C7: an explicit constant, retired ids dropped
   return Object.fromEntries(ws.flatMap((w) => starterNodes(composed.info, w)).map((id) => [id, 1]));
 }
 export function metaTree(name = process.env.META || 'none', weaponId = null) {
@@ -274,9 +280,11 @@ function pick(sim, rng) {
 }
 
 export function playRun(charId, seed, opts = {}) {
-  const sw = opts.weapon || startOf(charId);
+  const ret = retireOn(data.balance, opts.retire ?? RETIRE);
+  let sw = opts.weapon || startOf(charId, ret);
+  if (ret && isRetiredWeapon(data, sw)) sw = kindredOf(data, data.characters[charId], true); // C7: as the game resolves a retired start
   const sd = opts.noCompanion ? { ...data, characters: { ...data.characters, [charId]: { ...data.characters[charId], companion: undefined } } } : data; // C6 budget baseline: companions ON (Bond rewired, no damage row) but no companion
-  const sim = new Sim({ data: sd, characterId: charId, seed, meta: opts.meta || {}, tree: withGates(opts.tree !== undefined ? opts.tree : metaTree(undefined, sw)), tier: TIER, startWeapon: sw, bond: opts.bond ?? BOND, assist: opts.assist ?? ASSIST, sites: opts.sites ?? SITES, companion: opts.companion ?? COMPANION });
+  const sim = new Sim({ data: sd, characterId: charId, seed, meta: opts.meta || {}, tree: withGates(opts.tree !== undefined ? opts.tree : metaTree(undefined, sw)), tier: TIER, startWeapon: sw, bond: opts.bond ?? BOND, assist: opts.assist ?? ASSIST, sites: opts.sites ?? SITES, companion: opts.companion ?? COMPANION, retire: opts.retire ?? RETIRE });
   let s = seed * 9301 + 49297;
   const rng = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
   const DT = 1 / 60;

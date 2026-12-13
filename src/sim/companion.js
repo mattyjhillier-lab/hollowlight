@@ -122,6 +122,10 @@ export function companionPawMul(sim) {
   return Math.max(1, Math.min(1 + P.speed, cap / Math.max(0.01, now)));
 }
 
+// Companions v2 C7: Kindled Spirits (Blessing effect 'damage', 2%/rank x3) is re-pointed to companions under the retire switch (LOCKED RELEASE
+// SPLIT + REVIEW FIXES (2)): x bite / ember / spark damage, x Flambe relight speed. Switch off = exactly 1 (the getter is never read).
+export const kindled = (sim) => (sim.retireOn && sim.blessDef ? sim.bless.damage : 1);
+
 export function biteDamage(def, level) {
   return def.bite * (1 + def.perLevel * Math.max(0, level - 1));
 }
@@ -156,7 +160,7 @@ export function pickWounded(sim, x, y, r) {
 function bite(sim, C, e, amt) {
   const prev = sim._src;
   sim._src = C.id;
-  sim.hurt(e, amt);
+  sim.hurt(e, amt * kindled(sim));
   sim._src = prev;
   if (C.def.mark && !e.dead) { e.cmarkT = C.def.mark.time; C.marks += 1; } // Bond 15 Mark (refresh only, no stacking)
   C.bites += 1;
@@ -207,7 +211,7 @@ function wardPush(sim, C) {
 function updateWick(sim, dt) {
   const C = sim.companion, D = C.def, p = sim.player;
   if (C.charges < D.charges) {
-    C.relT -= dt;
+    C.relT -= dt * kindled(sim);
     if (C.relT <= 0) {
       C.charges += 1; C.relights += 1;
       C.relT = C.charges < D.charges ? D.relight : 0;
@@ -250,7 +254,7 @@ export function emberDps(def, level) {
 
 // Bond 25 sparks: fixed angles (evenly round from straight up, no RNG), one hit each on the foes within r.
 function sparkBurst(sim, C, x, y) {
-  const S = C.def.sparks, amt = emberDps(C.def, sim.level) * S.hit;
+  const S = C.def.sparks, amt = emberDps(C.def, sim.level) * S.hit * kindled(sim);
   const prev = sim._src;
   sim._src = C.id;
   for (let i = 0; i < S.n; i++) {
@@ -307,7 +311,7 @@ function updateEmber(sim, dt) {
     m.t -= dt;
     if (m.t <= 0) { C.embers.splice(i, 1); landPatch(sim, C, m.x, m.y); }
   }
-  const tickAmt = emberDps(D, sim.level) * EMBER_HARD.tick;
+  const tickAmt = emberDps(D, sim.level) * EMBER_HARD.tick * kindled(sim);
   for (const q of C.patches) {
     if (!q.live) continue;
     q.ttl -= dt;

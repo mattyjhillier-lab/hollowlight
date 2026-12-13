@@ -27,6 +27,7 @@ import { BossFight, validateFight } from './boss.js';
 import { bondDef, bondBonus, keepsakeDef } from '../meta/bond.js';
 import { validateSites, Sites, siteSeed } from './sites.js';
 import { startRise, updateRise } from './rise.js'; // DM7 Lucinda's Ophimber's Rise (ability)
+import { retireOn, retireView, kindredOf } from './retire.js'; // Companions v2 C7 retire switch (flag off by default)
 import { companionOn, createCompanion, updateCompanion, companionAbsorb, companionRingFeed, companionPawMul } from './companion.js'; // Companions v2 C2/C3 (flag off by default)
 
 const FIGHT_OK = new WeakSet(); // boss fight blocks already validated (shipped data: validated once per object, not per run)
@@ -65,7 +66,12 @@ export function endlessDef(b) {
 }
 
 export class Sim {
-  constructor({ data, characterId = 'wren', chapterId = 'cursed_forest', seed = 1, meta = {}, tree = null, startTime = 0, godMode = false, tier = 'normal', autoRule = null, startWeapon = null, bond = 0, keepsakes = null, assist = false, sites = false, companion = undefined }) {
+  constructor({ data, characterId = 'wren', chapterId = 'cursed_forest', seed = 1, meta = {}, tree = null, startTime = 0, godMode = false, tier = 'normal', autoRule = null, startWeapon = null, bond = 0, keepsakes = null, assist = false, sites = false, companion = undefined, retire = undefined }) {
+    // Companions v2 C7: retire switch ON (data flag balance.retireSummons or ?retire=1) = this run sees its data without the retired weapons and
+    // evolutions (never offered, granted or started). OFF = the same data object (byte-identical runs).
+    this.retireOn = retireOn(data.balance, retire);
+    const fullData = data; // the unfiltered tables (kindredOf needs to see what is retired)
+    data = this.retireOn ? retireView(data) : data;
     this.data = data;
     this.balance = data.balance;
     this.chapterId = chapterId;
@@ -78,7 +84,7 @@ export class Sim {
     this.characterId = characterId;
     // CHARACTER SYSTEM v2: one shared body (balance.body); the starting spirit is any weapon id (the app only offers tree-unlocked ones; a bad id
     // falls back to the character's kindred spirit); Bond level is read ONCE here (banked between runs, never changes mid-run).
-    this.startWeapon = typeof startWeapon === 'string' && Object.hasOwn(data.weapons, startWeapon) ? startWeapon : this.character.kindred;
+    this.startWeapon = typeof startWeapon === 'string' && Object.hasOwn(data.weapons, startWeapon) ? startWeapon : kindredOf(fullData, this.character, this.retireOn);
     this.bondLevel = Number.isInteger(bond) && bond > 0 ? bond : 0;
     this.compOn = companionOn(this, companion); // Companions v2 C6: ON rewires the Bond cycle (damage slot -> companion notches, docs/design/companions-v2.md 3)
     this.bondFx = bondBonus(bondDef(data.balance, { companions: this.compOn }), this.bondLevel);
@@ -174,6 +180,8 @@ export class Sim {
     }
     // Blessings (run-only). Validated here so absent/tampered data fails closed to "none".
     const bdef = validateBlessings(data.blessings);
+    // C7 Kindled Spirits (effect 'damage') re-pointed to companions under the retire switch; with no companion either it would boost nothing, so it leaves the pool
+    if (this.retireOn && !this.compOn) for (const id of Object.keys(bdef.items)) if (bdef.items[id].effect === 'damage') delete bdef.items[id];
     this.blessDef = blessingCount(bdef) ? bdef : null;
     this.blessRanks = Object.create(null);
     this.baseFx = { area: this.mods.area, abilityCd: this.mods.abilityCd, heartHeal: this.tfx.heartHeal }; // before Blessings; setBlessRank re-derives from these

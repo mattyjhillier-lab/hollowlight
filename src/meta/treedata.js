@@ -15,6 +15,7 @@
 //   v2   = the FULL tree (live + inert nodes) used by the budget, layout and reachability checks.
 //   info = validated structures for tools (cores, clusters, emblems, heroes, chapters, positions).
 import { STATUSES } from './status.js';
+import { retireOn, kindredOf, isRetiredWeapon } from '../sim/retire.js'; // Companions v2 C7: the hero landmark follows the kindred (review S9)
 import { tierOf } from './treetier.js';
 import { placeRegions, gardenLayout, gardenFoot, roadPoints, relaxGrid, crossLinks, ringBands, ringOf, tierRadius } from './treeatlas.js';
 
@@ -648,8 +649,9 @@ export function composeTree(files, data = null, opts = null) {
   }
   const heroIds = data && isObj(data.characters) ? Object.keys(data.characters) : [];
   for (const h of heroIds) {
-    const kin = data.characters[h].kindred;
-    placeList.push({ id: `h:${h}`, foot: 80, orbit: AT.heroes && own(AT.heroes, h) ? AT.heroes[h] : undefined, near: typeof kin === 'string' && own(clusterInfo, kin) ? `c:${kin}` : undefined, minTier: 2 });
+    const RS = retireOn(data.balance), kin = kindredOf(data, data.characters[h], RS);
+    const moved = RS && isRetiredWeapon(data, data.characters[h].kindred); // C7 (review S9): switch on = Wren's landmark leaves its atlas orbit (by the wolves) and sits by c:<new kindred>
+    placeList.push({ id: `h:${h}`, foot: 80, orbit: !moved && AT.heroes && own(AT.heroes, h) ? AT.heroes[h] : undefined, near: typeof kin === 'string' && own(clusterInfo, kin) ? `c:${kin}` : undefined, minTier: 2 });
   }
   // a reserved slot held for a weapon gives way to that weapon's constellation once it is composed (its cluster carries the same orbit)
   const atlasRegions = AT.regions.filter((r) => !(r.kind === 'reserved' && typeof r.weapon === 'string' && own(clusterInfo, r.weapon)));
