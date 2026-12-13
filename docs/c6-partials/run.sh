@@ -14,3 +14,7 @@ for b in 10 25; do
   node scripts/c6-budget.mjs "lucinda-b$b-$V" $b "$S" "$L" 9
 done
 for h in wren elias lucinda; do for b in 10 25; do node scripts/c6-budget.mjs --sum "$h-b$b-$V" > "docs/c6-partials/SUMMARY-$h-b$b-$V.txt"; done; done
+# Wren trim (v2 = Pawprints count prints >= 0.6 s old): C only, A/B reused from v1 (they never read companion data); Bond 10 extended to 600.
+# AB_FROM=wren-b25-v1 node scripts/c6-budget.mjs wren-b25-v2 25 75 "$W" 9
+# AB_FROM=wren-b10-v1 node scripts/c6-budget.mjs wren-b10-v2 10 75 "$W" 9 ; node scripts/c6-budget.mjs wren-b10-v2 10 150 "$W" 9
+# Ablations (Bond 25, v1 data + COMP_PATCH): wren-b25-nopaw / nohowl / nofetch / nonotch
