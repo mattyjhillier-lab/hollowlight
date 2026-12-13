@@ -54,8 +54,7 @@ if (!isMainThread) {
     const A = prev ? prev.A : one(playRun(workerData.hero, sd, { ...o, companion: false }));
     const B = prev ? prev.B : one(playRun(workerData.hero, sd, { ...o, companion: true, noCompanion: true }));
     const C = one(playRun(workerData.hero, sd, { ...o, companion: true }));
-    appendFileSync(workerData.file, JSON.stringify({ combo: workerData.combo, focus: workerData.focus, bond: workerData.bond, seed: sd, A, B, C }) + '
-');
+    appendFileSync(workerData.file, JSON.stringify({ combo: workerData.combo, focus: workerData.focus, bond: workerData.bond, seed: sd, A, B, C }) + '\n');
     parentPort.postMessage(sd);
   }
 } else if (process.argv[2] === '--sum') {
