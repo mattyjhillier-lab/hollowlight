@@ -34,7 +34,7 @@ import { charsView, CHARS, bondCelebration, mergeBond } from './ui/charcopy.js';
 // the title whisper under Characters: the nearest keepsake, else the default line
 function charsLine(s, d) { try { const v = charsView(s, d, treeDef).find((x) => !x.awake && x.keep && x.keep.n > 0); return v ? v.keep.line : CHARS.openWhisper; } catch { return CHARS.openWhisper; } }
 const SPIRIT_LINE_OF = (id) => (Object.hasOwn(SPIRIT_LINES, id) ? SPIRIT_LINES[id] : '');
-import { startableWeapons, grantStarter, starterPool, resolveStart } from './meta/starter.js';
+import { startableWeapons, grantStarter, starterPool, resolveStart, respiritPending, grantRespirit } from './meta/starter.js';
 import { retireOn, liveIds, kindredOf, isRetired, isAfterRetire } from './sim/retire.js'; // Companions v2 C7 retire switch
 import { isAwake, bondLevel, keepsakeEligible } from './save/chars.js';
 import { coverHeroId, titleHeroId } from './gfx/titlelogic.js'; // title cover (render only)
@@ -369,6 +369,36 @@ export const app = {
     this.save.saveNow();
     return true;
   },
+  // Companions v2 C9: the choose-your-new-spirit screen (blocking, per lantern) for a profile whose starter spirit was retired (notes.respirit,
+  // set by the C8 tree step). Retire DATA flag only (this writes the save); never on debug runs or read-only lanterns.
+  needsRespirit() {
+    return !this.isDebugRun() && !this.save.readOnly && !!respiritPending(this.save.data, data);
+  },
+  // The live starters (balance.starter, retired ones gone; + Whirlwinds when the switch brings it), each saying whether its heart is already lit.
+  respiritView() {
+    const p = respiritPending(this.save.data, data);
+    if (!p) return null;
+    const open = startableWeapons(data, treeDef, this.save.data.tree);
+    const spirits = starterPool(data).weapons.map((id) => ({ id, name: String(data.weapons[id].name || id), line: SPIRIT_LINE_OF(id), open: true, owned: open.includes(id) }));
+    return { from: p.from, hero: p.hero || Object.keys(data.characters)[0], spirits };
+  },
+  // Grant-once: the flag is the ticket (grantRespirit refuses without it). Saved at once; if another tab saved first, the store adopts that copy
+  // (this tab's grant is dropped with it) and the flag is gone there too, so the screen simply closes.
+  chooseRespirit(weaponId) {
+    if (!this.needsRespirit()) return false;
+    const r = grantRespirit(this.save.data, data, treeInfo, treeDef, weaponId);
+    if (!r.ok) return false;
+    this.save.saveNow();
+    return true;
+  },
+  summonsNoticeData() {
+    if (this.save.readOnly || !retireOn(data.balance)) return null;
+    const n = this.save.data.notes && this.save.data.notes.summonsNotice;
+    return n && typeof n === 'object' ? n : null;
+  },
+  clearSummonsNotice() {
+    if (this.save.data.notes && this.save.data.notes.summonsNotice) { delete this.save.data.notes.summonsNotice; this.save.saveNow(); }
+  },
   // The starting-spirit step: every weapon, awake (heart owned) or asleep (dim, with its heart's unlock line).
   spiritChoices(heroId) {
     const s = this.save.data;
@@ -443,6 +473,8 @@ export const app = {
       clearResetNotice: () => {
         if (this.save.data.notes && this.save.data.notes.treeResetNotice) { delete this.save.data.notes.treeResetNotice; this.save.saveNow(); }
       },
+      summonsNotice: () => this.summonsNoticeData(), // C9
+      clearSummonsNotice: () => this.clearSummonsNotice(),
       onClose: () => this.showMenu(),
     };
   },
@@ -461,6 +493,7 @@ export const app = {
     this.ui.hideAll();
     // Q5a: a new profile picks its starter (1 hero + 1 of the offered spirits, nothing preselected) before the home screen; the pick comes back here
     if (this.needsStarter() && this.ui.showStarterHero) { this.ui.starterAfter = () => this.openTree(focusId, back, opts); this.ui.showStarterHero(); return; }
+    if (this.needsRespirit() && this.ui.showRespirit) { this.ui.starterAfter = () => this.openTree(focusId, back, opts); this.ui.showRespirit(); return; } // C9: a retired starter picks its new spirit first
     const api = this.treeApi();
     if (typeof focusId === 'string' && Object.hasOwn(treeDef.nodes, focusId)) api.focusId = focusId;
     if (typeof back === 'function') api.onClose = back;
@@ -1028,6 +1061,9 @@ export const app = {
       nightView: (heroId, tier) => this.nightView(heroId, tier),
       heroUnlocked: (id) => this.heroUnlocked(id),
       needsStarter: () => this.needsStarter(),
+      needsRespirit: () => this.needsRespirit(), // C9
+      respiritView: () => this.respiritView(),
+      chooseRespirit: (w) => this.chooseRespirit(w),
       chooseStarter: (h, w) => this.chooseStarter(h, w),
       starterPool: () => starterPool(data),
       spiritChoices: (h) => this.spiritChoices(h),

@@ -173,8 +173,10 @@ export function buildHeroSelect({ heroes = [], portraits = {}, selected, onStart
 /** CHARACTER SYSTEM v2 loadout step 3 (and the starter pick's second step): the starting spirit. spirits: [{id, name, line, open, note}]
  *  (open = awake in the Lantern Web; a sleeping one is shown dim with its note and can never be chosen). heroName: for the start label.
  *  copy: {kicker, title, whisper, walk(hero, spirit)}. Same radio semantics, keys and Lantern Glass cards as the hero step. Text only via textContent. */
-export function buildSpiritSelect({ spirits = [], heroName = '', selected, onStart, onBack, copy = null } = {}) {
-  const C = { choose: LOADOUT.chooseSpirit, kicker: LOADOUT.spiritKicker, title: LOADOUT.spiritTitle, whisper: LOADOUT.spiritWhisper, walk: LOADOUT.walk, ...(copy || {}) };
+// C9: copy.back overrides the Back label; spaceStarts (the respirit screen) lets Space on a card work like Enter; a spirit's `badge` adds a short
+// line under its own (e.g. 'You have this one already').
+export function buildSpiritSelect({ spirits = [], heroName = '', selected, onStart, onBack, copy = null, spaceStarts = false } = {}) {
+  const C = { choose: LOADOUT.chooseSpirit, kicker: LOADOUT.spiritKicker, title: LOADOUT.spiritTitle, whisper: LOADOUT.spiritWhisper, walk: LOADOUT.walk, back: HERO.back, ...(copy || {}) };
   const root = cls(kitRoot(), 'u3-wrap');
   root.classList.add('u3-hero-screen', 'ld-spirit-screen');
   const head = el('header', 'u3-head');
@@ -193,12 +195,13 @@ export function buildSpiritSelect({ spirits = [], heroName = '', selected, onSta
     add(emb, weaponEmblem(s.id));
     const txt = el('span', 'ld-spirit__txt');
     add(txt, el('span', 'ld-spirit__name ty-label', s.name), el('span', 'ld-spirit__line ty-small', s.open ? (s.line || '') : (s.note || LOADOUT.locked)));
+    if (s.badge) add(txt, el('span', 'ld-spirit__badge ty-small', String(s.badge)));
     add(c, emb, txt);
     add(group, c);
     cards.push({ el: c, spirit: s });
   });
   const bar = el('div', 'u3-bar');
-  const back = button({ label: HERO.back, hint: 'Esc', variant: 'secondary', onClick: () => { if (onBack) onBack(); } });
+  const back = button({ label: String(C.back), hint: 'Esc', variant: 'secondary', onClick: () => { if (onBack) onBack(); } });
   const start = button({ label: label(), hint: 'Enter', variant: 'primary', onClick: () => { if (spirits[cur] && spirits[cur].open && onStart) onStart(spirits[cur].id); } });
   if (cur < 0) { start.disabled = true; start.setAttribute('aria-disabled', 'true'); }
   add(bar, back, start);
@@ -228,7 +231,7 @@ export function buildSpiritSelect({ spirits = [], heroName = '', selected, onSta
     if (/^[1-9]$/.test(k)) { const i = Number(k) - 1; if (spirits[i] && spirits[i].open) { e.preventDefault(); choose(i, true); return true; } return false; }
     if (!onBtn && (k === 'ArrowRight' || k === 'ArrowDown')) { e.preventDefault(); step(1); return true; }
     if (!onBtn && (k === 'ArrowLeft' || k === 'ArrowUp')) { e.preventDefault(); step(-1); return true; }
-    if (!onBtn && k === ' ') { e.preventDefault(); return true; }
+    if (!onBtn && k === ' ') { e.preventDefault(); if (spaceStarts && spirits[cur] && spirits[cur].open && onStart) onStart(spirits[cur].id); return true; }
     if (!onBtn && k === 'Enter') { e.preventDefault(); if (spirits[cur] && spirits[cur].open && onStart) onStart(spirits[cur].id); return true; }
     return false;
   };

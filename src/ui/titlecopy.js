@@ -44,6 +44,20 @@ export const LOADOUT = {
   starterSpiritWhisper: 'The other spirits wake in the Lantern Web as you play.',
   starterBegin: (hero, spirit) => `Begin with ${hero} · ${spirit}`,
 };
+// Companions v2 C9: the choose-your-new-spirit screen (a lantern whose first spirit was Ghost Wolves or Raven Flock) and the one-time refund line.
+// Young-reader words (short, plain). Every string is set with textContent.
+export const RESPIRIT = {
+  kicker: 'A new spirit',
+  title: (from) => (from === 'raven_flock' ? 'Your ravens are resting now' : 'Your wolves are resting now'),
+  whisper: 'Pick a new spirit to walk with you. It is yours to keep.',
+  owned: 'You have this one already',
+  choose: 'Pick a spirit',
+  walk: (hero, spirit) => `Walk with ${spirit}`,
+  later: 'Later',
+  notice: (gold, shards) => `Your old spirits are resting now. The lanterns you lit for them came back as ${gold} gold${shards ? ` and ${shards} shards` : ''}.`,
+  noticeHead: 'Your old spirits rest',
+  ok: 'Got it',
+};
 // One line per launch weapon for the spirit cards (verb + look); unknown weapons fall back to the data desc.
 export const SPIRIT_LINES = {
   ghost_wolves: 'The pack hunts the crowd',

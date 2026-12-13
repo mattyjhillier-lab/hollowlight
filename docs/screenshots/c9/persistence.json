@@ -1,0 +1,401 @@
+[
+ {
+  "view": "desk",
+  "fx": "f1",
+  "boot": {
+   "retire": true,
+   "respirit": {
+    "from": "ghost_wolves"
+   },
+   "starter": {
+    "hero": "wren",
+    "weapon": "ghost_wolves"
+   },
+   "notice": null,
+   "needs": true,
+   "screen": "title",
+   "cls": null,
+   "treeV": 7
+  }
+ },
+ {
+  "view": "desk",
+  "fx": "f1",
+  "open": {
+   "retire": true,
+   "respirit": {
+    "from": "ghost_wolves"
+   },
+   "starter": {
+    "hero": "wren",
+    "weapon": "ghost_wolves"
+   },
+   "notice": null,
+   "needs": true,
+   "screen": "hero",
+   "cls": "overlay layer-hero u3 ld-step-spirit ld-starter ld-respirit",
+   "treeV": 7
+  }
+ },
+ {
+  "view": "desk",
+  "fx": "f1",
+  "afterPick": {
+   "retire": true,
+   "respirit": null,
+   "starter": {
+    "hero": "wren",
+    "weapon": "chain_lightning"
+   },
+   "notice": null,
+   "needs": false,
+   "screen": "hero",
+   "cls": "overlay layer-hero u3 ld-step-spirit ld-starter ld-respirit",
+   "treeV": 7
+  }
+ },
+ {
+  "view": "desk",
+  "fx": "f1",
+  "afterReload": {
+   "retire": true,
+   "respirit": null,
+   "starter": {
+    "hero": "wren",
+    "weapon": "chain_lightning"
+   },
+   "notice": null,
+   "needs": false,
+   "screen": "title",
+   "cls": null,
+   "treeV": 7
+  }
+ },
+ {
+  "view": "desk",
+  "fx": "f3b",
+  "boot": {
+   "retire": true,
+   "respirit": {
+    "from": "ghost_wolves"
+   },
+   "starter": {
+    "hero": "wren",
+    "weapon": "ghost_wolves"
+   },
+   "notice": {
+    "gold": 26280,
+    "shards": 5,
+    "nodes": 35
+   },
+   "needs": true,
+   "screen": "title",
+   "cls": null,
+   "treeV": 7
+  }
+ },
+ {
+  "view": "desk",
+  "fx": "f3b",
+  "afterPick": {
+   "retire": true,
+   "respirit": null,
+   "starter": {
+    "hero": "wren",
+    "weapon": "spirit_bolts"
+   },
+   "notice": {
+    "gold": 26280,
+    "shards": 5,
+    "nodes": 35
+   },
+   "needs": false,
+   "screen": "hero",
+   "cls": "overlay layer-hero u3 ld-step-spirit ld-starter ld-respirit",
+   "treeV": 7
+  }
+ },
+ {
+  "view": "desk",
+  "fx": "f3b",
+  "afterReload": {
+   "retire": true,
+   "respirit": null,
+   "starter": {
+    "hero": "wren",
+    "weapon": "spirit_bolts"
+   },
+   "notice": null,
+   "needs": false,
+   "screen": "title",
+   "cls": null,
+   "treeV": 7
+  }
+ },
+ {
+  "view": "phone",
+  "fx": "f1",
+  "boot": {
+   "retire": true,
+   "respirit": {
+    "from": "ghost_wolves"
+   },
+   "starter": {
+    "hero": "wren",
+    "weapon": "ghost_wolves"
+   },
+   "notice": null,
+   "needs": true,
+   "screen": "title",
+   "cls": null,
+   "treeV": 7
+  }
+ },
+ {
+  "view": "phone",
+  "fx": "f1",
+  "open": {
+   "retire": true,
+   "respirit": {
+    "from": "ghost_wolves"
+   },
+   "starter": {
+    "hero": "wren",
+    "weapon": "ghost_wolves"
+   },
+   "notice": null,
+   "needs": true,
+   "screen": "hero",
+   "cls": "overlay layer-hero u3 ld-step-spirit ld-starter ld-respirit",
+   "treeV": 7
+  }
+ },
+ {
+  "view": "phone",
+  "fx": "f1",
+  "afterPick": {
+   "retire": true,
+   "respirit": null,
+   "starter": {
+    "hero": "wren",
+    "weapon": "chain_lightning"
+   },
+   "notice": null,
+   "needs": false,
+   "screen": "hero",
+   "cls": "overlay layer-hero u3 ld-step-spirit ld-starter ld-respirit",
+   "treeV": 7
+  }
+ },
+ {
+  "view": "phone",
+  "fx": "f1",
+  "afterReload": {
+   "retire": true,
+   "respirit": null,
+   "starter": {
+    "hero": "wren",
+    "weapon": "chain_lightning"
+   },
+   "notice": null,
+   "needs": false,
+   "screen": "title",
+   "cls": null,
+   "treeV": 7
+  }
+ },
+ {
+  "view": "phone",
+  "fx": "f3b",
+  "boot": {
+   "retire": true,
+   "respirit": {
+    "from": "ghost_wolves"
+   },
+   "starter": {
+    "hero": "wren",
+    "weapon": "ghost_wolves"
+   },
+   "notice": {
+    "gold": 26280,
+    "shards": 5,
+    "nodes": 35
+   },
+   "needs": true,
+   "screen": "title",
+   "cls": null,
+   "treeV": 7
+  }
+ },
+ {
+  "view": "phone",
+  "fx": "f3b",
+  "afterPick": {
+   "retire": true,
+   "respirit": null,
+   "starter": {
+    "hero": "wren",
+    "weapon": "spirit_bolts"
+   },
+   "notice": {
+    "gold": 26280,
+    "shards": 5,
+    "nodes": 35
+   },
+   "needs": false,
+   "screen": "hero",
+   "cls": "overlay layer-hero u3 ld-step-spirit ld-starter ld-respirit",
+   "treeV": 7
+  }
+ },
+ {
+  "view": "phone",
+  "fx": "f3b",
+  "afterReload": {
+   "retire": true,
+   "respirit": null,
+   "starter": {
+    "hero": "wren",
+    "weapon": "spirit_bolts"
+   },
+   "notice": null,
+   "needs": false,
+   "screen": "title",
+   "cls": null,
+   "treeV": 7
+  }
+ },
+ {
+  "view": "phoneland",
+  "fx": "f1",
+  "boot": {
+   "retire": true,
+   "respirit": {
+    "from": "ghost_wolves"
+   },
+   "starter": {
+    "hero": "wren",
+    "weapon": "ghost_wolves"
+   },
+   "notice": null,
+   "needs": true,
+   "screen": "title",
+   "cls": null,
+   "treeV": 7
+  }
+ },
+ {
+  "view": "phoneland",
+  "fx": "f1",
+  "open": {
+   "retire": true,
+   "respirit": {
+    "from": "ghost_wolves"
+   },
+   "starter": {
+    "hero": "wren",
+    "weapon": "ghost_wolves"
+   },
+   "notice": null,
+   "needs": true,
+   "screen": "hero",
+   "cls": "overlay layer-hero u3 ld-step-spirit ld-starter ld-respirit",
+   "treeV": 7
+  }
+ },
+ {
+  "view": "phoneland",
+  "fx": "f1",
+  "afterPick": {
+   "retire": true,
+   "respirit": null,
+   "starter": {
+    "hero": "wren",
+    "weapon": "chain_lightning"
+   },
+   "notice": null,
+   "needs": false,
+   "screen": "hero",
+   "cls": "overlay layer-hero u3 ld-step-spirit ld-starter ld-respirit",
+   "treeV": 7
+  }
+ },
+ {
+  "view": "phoneland",
+  "fx": "f1",
+  "afterReload": {
+   "retire": true,
+   "respirit": null,
+   "starter": {
+    "hero": "wren",
+    "weapon": "chain_lightning"
+   },
+   "notice": null,
+   "needs": false,
+   "screen": "title",
+   "cls": null,
+   "treeV": 7
+  }
+ },
+ {
+  "view": "phoneland",
+  "fx": "f3b",
+  "boot": {
+   "retire": true,
+   "respirit": {
+    "from": "ghost_wolves"
+   },
+   "starter": {
+    "hero": "wren",
+    "weapon": "ghost_wolves"
+   },
+   "notice": {
+    "gold": 26280,
+    "shards": 5,
+    "nodes": 35
+   },
+   "needs": true,
+   "screen": "title",
+   "cls": null,
+   "treeV": 7
+  }
+ },
+ {
+  "view": "phoneland",
+  "fx": "f3b",
+  "afterPick": {
+   "retire": true,
+   "respirit": null,
+   "starter": {
+    "hero": "wren",
+    "weapon": "spirit_bolts"
+   },
+   "notice": {
+    "gold": 26280,
+    "shards": 5,
+    "nodes": 35
+   },
+   "needs": false,
+   "screen": "hero",
+   "cls": "overlay layer-hero u3 ld-step-spirit ld-starter ld-respirit",
+   "treeV": 7
+  }
+ },
+ {
+  "view": "phoneland",
+  "fx": "f3b",
+  "afterReload": {
+   "retire": true,
+   "respirit": null,
+   "starter": {
+    "hero": "wren",
+    "weapon": "spirit_bolts"
+   },
+   "notice": null,
+   "needs": false,
+   "screen": "title",
+   "cls": null,
+   "treeV": 7
+  }
+ }
+]

@@ -64,3 +64,32 @@ export function resolveStart(data, startable, want, heroId, on) {
   const kin = kindredOf(data, data.characters[heroId], on);
   return on ? w || kin : w || ok[0] || kin;
 }
+
+// Companions v2 C9: the choose-your-new-spirit hand-off (docs/design/companions-v2.md s7). Only with the retire switch on (the data flag: this
+// writes saves) and only while the profile carries `notes.respirit` (the C8 step set it because its starter weapon was retired). Grants the
+// picked live starter's heart + first seal (only what is missing, never lowers a rank), records it as the new starter + loadout (same hero),
+// and deletes the flag, all on the given save object. The caller saves at once. GRANT-ONCE by construction: the flag is the ticket; once it is
+// gone every further call refuses (a double tap, a reload: the schema drops the flag for good once the starter is live, a second tab: the
+// store adopts the newer copy instead of overwriting it). Returns { ok, granted: [node ids newly lit] }.
+export function respiritPending(save, data) {
+  if (!retireOn(data && data.balance)) return null;
+  const n = save && save.notes;
+  const r = n && n.respirit;
+  if (!r || typeof r !== 'object' || typeof r.from !== 'string' || !isRetiredWeapon(data, r.from)) return null;
+  if (!n.starter || n.starter.weapon !== r.from) return null;
+  return { from: r.from, hero: own(data.characters, n.starter.hero) ? n.starter.hero : null };
+}
+
+export function grantRespirit(save, data, info, def, weaponId) {
+  const p = respiritPending(save, data);
+  if (!p || typeof weaponId !== 'string' || !starterPool(data).weapons.includes(weaponId) || isRetiredWeapon(data, weaponId)) return { ok: false, granted: [] };
+  const heroId = p.hero || Object.keys(data.characters)[0];
+  const ids = starterNodes(info, weaponId).filter((id) => def && own(def.nodes, id));
+  if (!save.tree || typeof save.tree !== 'object') save.tree = {};
+  const granted = [];
+  for (const id of ids) if (!(own(save.tree, id) && save.tree[id] >= 1)) { save.tree[id] = 1; granted.push(id); }
+  const notes = { ...(save.notes || {}), starter: { hero: heroId, weapon: weaponId }, loadout: { hero: heroId, weapon: weaponId } };
+  delete notes.respirit;
+  save.notes = notes;
+  return { ok: true, granted };
+}

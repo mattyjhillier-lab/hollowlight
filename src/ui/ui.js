@@ -32,7 +32,7 @@ import './darkui.css';
 import { WEAR } from './wearcopy.js';
 import './wear.css';
 import './nights.css';
-import { heroView, LOADOUT, SPIRIT_LINES } from './titlecopy.js';
+import { heroView, LOADOUT, SPIRIT_LINES, RESPIRIT } from './titlecopy.js';
 import { buildPause } from './pause.js';
 import { buildSettings } from './settings.js';
 import { pauseView } from './u4copy.js';
@@ -365,6 +365,7 @@ export class UI {
     const h = this.handlers;
     this.pickTier = null;
     if (h.needsStarter && h.needsStarter()) { this.showStarterHero(); return; }
+    if (h.needsRespirit && h.needsRespirit()) { this.showRespirit(); return; } // C9
     if (h.nightChoice && h.nightChoice()) this.showNights(this.lastHero); else this.showHeroSelect();
   }
 
@@ -472,6 +473,31 @@ export class UI {
       onBack: () => this.showStarterHero(),
     });
     this.mountLoadout(vs, 'ld-step-spirit ld-starter');
+  }
+
+  // Companions v2 C9: choose-your-new-spirit (blocking, per lantern): the lantern's first spirit was retired (Ghost Wolves / Raven Flock). Same
+  // cards as the starter step (code-drawn medallions), every live starter open; one already lit says so. 1-4 pick, Enter / Space / tap again
+  // confirm; Later (Esc) leaves with the flag kept, so the screen returns next time. The pick is granted once (app.chooseRespirit).
+  showRespirit() {
+    const h = this.handlers;
+    const v = h.respiritView ? h.respiritView() : null;
+    if (!v) { this.leaveLoadout(); return; }
+    let done = false;
+    const vs = buildSpiritSelect({
+      spirits: v.spirits.map((s) => ({ id: s.id, name: s.name, line: s.line, open: true, badge: s.owned ? RESPIRIT.owned : '' })),
+      heroName: '', selected: null, spaceStarts: true,
+      copy: { kicker: RESPIRIT.kicker, title: RESPIRIT.title(v.from), whisper: RESPIRIT.whisper, choose: RESPIRIT.choose, walk: RESPIRIT.walk, back: RESPIRIT.later },
+      onStart: (wid) => {
+        if (done) return; // a double tap / held key: the first pick wins
+        done = true;
+        const ok = h.chooseRespirit(wid);
+        if (!ok && h.needsRespirit && h.needsRespirit()) { done = false; return; } // refused (not a live starter): nothing changed, pick again
+        const after = this.starterAfter; this.starterAfter = null; // ok, or another tab already chose (the flag is gone): walk on
+        if (after) after(); else this.beginLoadout();
+      },
+      onBack: () => this.leaveLoadout(),
+    });
+    this.mountLoadout(vs, 'ld-step-spirit ld-starter ld-respirit');
   }
 
   // Step 1 (FD4 = DT7): "Choose your night" (only once there is a night choice). Next goes on to the character step.

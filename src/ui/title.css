@@ -177,6 +177,8 @@ html.touch .overlay.u3 .u3-keys { display: none; }
 .overlay.u3 .ld-spirit__txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .overlay.u3 .ld-spirit__name { color: var(--lg-text); font-size: clamp(17px, 2.4vh, 21px); }
 .overlay.u3 .ld-spirit__line { color: var(--lg-dim); }
+/* C9: the choose-your-new-spirit screen: 'You have this one already' under the verb line (amber, quiet) */
+.overlay.u3 .ld-spirit__badge { color: #ffd890; opacity: .9; }
 @media (orientation: portrait) {
   .overlay.u3 .ld-spirits { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .overlay.u3 .ld-spirit { min-height: 60px; padding: 8px 14px; }

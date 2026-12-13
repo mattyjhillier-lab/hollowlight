@@ -92,6 +92,7 @@ Fixtures (tests/fixtures/saves/, one test each): 1 v5 Wren wolves starter, only 
 - v6 step sets `notes.respirit = { from: 'ghost_wolves' | 'raven_flock' }` when the profile's `notes.starter.weapon` is a retired weapon (also for legacy pre-v2 saves, fixture 10). One flag per profile (lantern).
 - schema.js: `notesOf()` whitelists `respirit` only if `from` is in the frozen RETIRED_STARTERS set AND `notes.starter.weapon` is that retired id (so an imported/forged flag on a normal profile is dropped, N5); `mergeNotes()` keeps an existing respirit and never duplicates it. Same for `summonsNotice = {gold, shards, nodes}` (bounded ints, merged like treeResetNotice). Tests for both.
 - Screen: blocking, on the front door for that profile before the hero step. Shows the live magic starters (4, + wind if released) with the existing spirit-step cards; a weapon whose heart the player already owns says so. Pick -> existing grantStarter path grants that heart + its first seal (whatever is missing) exactly once, sets `notes.starter.weapon`, deletes `respirit`, saves at once. Closing before choosing = the flag stays and the screen returns. Never grants twice (test).
+- **BUILT C9 (2026-12-13)**: LOCKED rows C9 SCREEN CHOICES + COMPANIONS C9 BUILT (notice on the tree home only; Later keeps the flag; grantRespirit fills only what is missing).
 - Notice: `summonsNotice` shown once on title/tree ("Your old spirits rest now. The lights you lit come back as N gold."; final copy C9), then cleared.
 
 ## 8. Codex, titles, characters page (C10)
