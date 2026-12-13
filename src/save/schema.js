@@ -2,7 +2,7 @@
 import { sanitizeTree, sanitizeSeen, sanitizeCreep } from '../meta/tree.js';
 import { encodeTree, decodeTree, decodeTreeRaw, encodeSeen, decodeSeen, isCompact } from '../meta/treecodec.js';
 import { OLD_TREE_VERSION, runTreeSteps } from '../meta/migrations/index.js';
-import { RETIRED_STARTERS } from '../meta/migrations/tree-v7.js'; // Companions v2 C8
+import { RETIRED_STARTERS, legacySeeded } from '../meta/migrations/tree-v7.js'; // Companions v2 C8
 import { retireOn, isRetiredWeapon } from '../sim/retire.js'; // C8: the data flag only (these write saves)
 import { BRIGHTNESS_STORED } from '../gfx/arc.js';
 import { tierRecords, MAX_GLASS } from './tiers.js';
@@ -106,7 +106,7 @@ export const MIGRATIONS = {
   1: (o) => ({ ...o, version: 2, tree: {}, seen: {} }),
   2: (o) => {
     const to = TREE ? TREE.treeVersion : 3;
-    const r = runTreeSteps(isObj(o.tree) && !isCompact(o.tree) ? o.tree : {}, OLD_TREE_VERSION, to, undefined, { creep: o.creep, def: TREE, starter: starterWeaponOf(o) });
+    const r = runTreeSteps(isObj(o.tree) && !isCompact(o.tree) ? o.tree : {}, OLD_TREE_VERSION, to, undefined, { creep: o.creep, def: TREE, starter: starterWeaponOf(o), legacy: legacySeeded(o.chars, o.createdAt) });
     return {
       ...o,
       version: 3,
@@ -375,7 +375,7 @@ export function parseSave(text) {
       if (dec.v !== null && dec.v > TREE.treeVersion) return { ok: false, code: 'future', error: 'This save is from a newer version of the game. Update the game to use it.' };
       const from = dec.v === null ? TREE.treeVersion : Math.max(3, dec.v); // a forged low version can never replay the Regrowth refund
       if (from < TREE.treeVersion) {
-        const r = runTreeSteps(dec.tree, from, TREE.treeVersion, undefined, { creep: cur.creep, def: TREE, starter: starterWeaponOf(cur) });
+        const r = runTreeSteps(dec.tree, from, TREE.treeVersion, undefined, { creep: cur.creep, def: TREE, starter: starterWeaponOf(cur), legacy: legacySeeded(cur.chars, cur.createdAt) });
         cur = { ...cur, tree: r.tree, creep: r.creep, gold: Math.min(MAX_NUM, int(cur.gold, 0) + r.gold), shards: Math.min(MAX_NUM, int(cur.shards, 0) + r.shards), ...(r.glass ? { dawnglass: Math.min(MAX_GLASS, int(cur.dawnglass, 0, 0, MAX_GLASS) + r.glass) } : {}), notes: mergeNotes(cur.notes, r.notes) };
       }
     }
