@@ -27,7 +27,7 @@ import { BossFight, validateFight } from './boss.js';
 import { bondDef, bondBonus, keepsakeDef } from '../meta/bond.js';
 import { validateSites, Sites, siteSeed } from './sites.js';
 import { startRise, updateRise } from './rise.js'; // DM7 Lucinda's Ophimber's Rise (ability)
-import { retireOn, retireView, kindredOf } from './retire.js'; // Companions v2 C7 retire switch (flag off by default)
+import { retireOn, switchView, kindredOf } from './retire.js'; // Companions v2 C7 retire switch (flag off by default)
 import { companionOn, createCompanion, updateCompanion, companionAbsorb, companionRingFeed, companionPawMul } from './companion.js'; // Companions v2 C2/C3 (flag off by default)
 
 const FIGHT_OK = new WeakSet(); // boss fight blocks already validated (shipped data: validated once per object, not per run)
@@ -71,7 +71,7 @@ export class Sim {
     // evolutions (never offered, granted or started). OFF = the same data object (byte-identical runs).
     this.retireOn = retireOn(data.balance, retire);
     const fullData = data; // the unfiltered tables (kindredOf needs to see what is retired)
-    data = this.retireOn ? retireView(data) : data;
+    data = switchView(data, this.retireOn); // W: switch OFF also leaves out the after-retire content (Whirlwinds), so OFF runs stay byte-identical
     this.data = data;
     this.balance = data.balance;
     this.chapterId = chapterId;
@@ -756,9 +756,13 @@ export class Sim {
       let vx = 0;
       let vy = 0;
 
-      if (e.ai && (e.ai.immune === e.state || e.ai.immune === 'all')) { e.heldT = 0; e.fearT = 0; } // control-immune state (Bramble Hart charge) / always (Branch-Mane): fear/pin do nothing
-      if (e.fight) { e.heldT = 0; e.fearT = 0; } // bosses ignore fear / pin (locked status ruleset)
-      if (e.heldT > 0) {
+      if (e.ai && (e.ai.immune === e.state || e.ai.immune === 'all')) { e.heldT = 0; e.fearT = 0; if (e.carryT) e.carryT = 0; } // control-immune state (Bramble Hart charge) / always (Branch-Mane): fear/pin/carry do nothing
+      if (e.fight) { e.heldT = 0; e.fearT = 0; if (e.carryT) e.carryT = 0; } // bosses ignore fear / pin / carry (locked status ruleset)
+      if (e.carryT > 0) { // W Whirlwinds: carried by a whirl (the weapon moves it; never toward the hero); its own move waits. Undefined for every foe a whirl never touched
+        e.carryT -= dt;
+        e.tele = false;
+        if (e.ai) aiInterrupt(e);
+      } else if (e.heldT > 0) {
         e.heldT -= dt;
         e.tele = false;
         if (e.ai) aiInterrupt(e);

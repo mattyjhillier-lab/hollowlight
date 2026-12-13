@@ -4,6 +4,7 @@
 // Evolution flow v2: there are no recipes. An entry is found once the evolution was taken (stats.evolved); a riddle about its nature shows only when the Full Almanac lantern is owned.
 import { conditionProgress, describeNode } from './tree.js';
 import { evoTrigger } from '../sim/cards.js';
+import { retireOn } from '../sim/retire.js'; // W: Whirlwinds lands with the retire switch
 import { TIER_IDS, MARK_IDS, resolveTier } from '../sim/tiers.js';
 import { CX, PLACE, PLACE_IDS, FOE, PAGE, PAGE_LABEL, MARK_LINE, LORE, RIDDLE, TITLES, UNMET } from '../ui/codexcopy.js';
 
@@ -185,7 +186,7 @@ export function almanac(save, data, def, opts = {}) {
   const spirits = [];
   for (const wid of Object.keys(data.weapons || {})) {
     const w = data.weapons[wid];
-    if (w.unreleased) continue; // staged weapon (not yet in players' hands): no Almanac page
+    if (w.unreleased || (w.afterRetire === true && !retireOn(data.balance))) continue; // staged weapon (not yet in players' hands; W: or landing with the retire switch): no Almanac page
     const wg = w.treeGate ? gateFor(def, 'weapon', wid) : null;
     const wKnown = !w.treeGate || gateOwned(wg) || n0(used[wid]) > 0;
     const evos = [];

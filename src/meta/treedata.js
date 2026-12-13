@@ -293,9 +293,15 @@ export function composeTree(files, data = null, opts = null) {
   }
   ensure(core, 'core.json missing');
   // STAGED constellations (see opts.unreleased above): dropped before anything reads them, so the composed tree is byte-identical to one without the file
+  // Chunk W: a weapon that lands WITH the Companions retire switch (weapons.json `afterRetire: true`, Whirlwinds) is staged the same way unless
+  // opts.retire === true (the data flag balance.retireSummons, passed by src/data/index.js and the bots) or the full view (opts.unreleased).
+  const withRetire = !!(opts && opts.retire === true);
   const hiddenClusters = [];
   if (!withUnreleased && data && isObj(data.weapons)) {
-    for (const wid of Object.keys(clusters)) if (own(data.weapons, wid) && isObj(data.weapons[wid]) && data.weapons[wid].unreleased === true) { hiddenClusters.push(wid); delete clusters[wid]; }
+    for (const wid of Object.keys(clusters)) {
+      const w = own(data.weapons, wid) && isObj(data.weapons[wid]) ? data.weapons[wid] : null;
+      if (w && (w.unreleased === true || (w.afterRetire === true && !withRetire))) { hiddenClusters.push(wid); delete clusters[wid]; }
+    }
   }
   for (const [id, e] of Object.entries(emblems)) checkEmblem(e, `emblems/${id}`);
   // namespaces: core.json registers the core / ring / tool / chapter prefixes; a weapon or hero fragment's own prefix registers itself (TREE-GEN1:

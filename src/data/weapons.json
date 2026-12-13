@@ -90,5 +90,23 @@
       "area":     { "name": "Blast radius", "base": 34, "perRank": 5, "fmt": "int", "hint": "The crash reaches {old} → {new} out from where it lands; the fire fills most of it", "unit": "reach" },
       "duration": { "name": "Burn time", "base": 2.5, "perRank": 0.5, "fmt": "sec", "hint": "The burning ground keeps hurting foes for {old} → {new}" }
     }
+    },
+  "whirlwinds": {
+    "afterRetire": true,
+    "name": "Whirlwinds",
+    "treeGate": true,
+    "type": "magic",
+    "tags": [],
+    "color": "#bff2d6",
+    "desc": "Little spirit whirlwinds wander out from you, carry small foes away and grind them.",
+    "boss": 2.5,
+    "cd": 3.2,
+    "first": 0.6,
+    "stats": {
+      "count": { "name": "Whirls", "base": 1, "perRank": 0.6, "fmt": "int", "hint": "More whirlwinds each breath ({old} → {new})", "unit": "whirls", "sameDmg": 0.04, "hintSame": "No new whirlwind yet: every spin hits {sameUp} harder ({crashOld} → {crashNew} damage); whirlwind {soon} comes next pick" },
+      "power": { "name": "Gust", "base": 4.2, "perRank": 1.5, "fmt": "int", "hint": "Each spin hits for {old} → {new}", "unit": "damage" },
+      "area":  { "name": "Width", "base": 14, "perRank": 3, "fmt": "int", "hint": "Whirlwinds are {old} → {new} wide and carry more", "unit": "width" },
+      "speed": { "name": "Wind speed", "base": 55, "perRank": 8, "fmt": "int", "rate": 0.03, "hint": "Whirlwinds travel {old} → {new} and come {rate} sooner", "unit": "speed" }
+    }
   }
 }

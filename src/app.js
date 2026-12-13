@@ -35,7 +35,7 @@ import { charsView, CHARS, bondCelebration, mergeBond } from './ui/charcopy.js';
 function charsLine(s, d) { try { const v = charsView(s, d, treeDef).find((x) => !x.awake && x.keep && x.keep.n > 0); return v ? v.keep.line : CHARS.openWhisper; } catch { return CHARS.openWhisper; } }
 const SPIRIT_LINE_OF = (id) => (Object.hasOwn(SPIRIT_LINES, id) ? SPIRIT_LINES[id] : '');
 import { startableWeapons, grantStarter, starterPool, resolveStart } from './meta/starter.js';
-import { retireOn, liveIds, kindredOf, isRetired } from './sim/retire.js'; // Companions v2 C7 retire switch
+import { retireOn, liveIds, kindredOf, isRetired, isAfterRetire } from './sim/retire.js'; // Companions v2 C7 retire switch
 import { isAwake, bondLevel, keepsakeEligible } from './save/chars.js';
 import { coverHeroId, titleHeroId } from './gfx/titlelogic.js'; // title cover (render only)
 import { validateCosmTree, resolveCosm, cleanCosm, compactCosm } from './meta/cosmetics.js';
@@ -374,7 +374,7 @@ export const app = {
     const s = this.save.data;
     const open = startableWeapons(data, treeDef, s.tree);
     const R = this.retireNow();
-    return Object.keys(data.weapons).filter((id) => !data.weapons[id].unreleased && !(R && isRetired(data, id))).map((id) => { // C7: retired spirits are not shown
+    return liveIds(data, Object.keys(data.weapons).filter((id) => !data.weapons[id].unreleased), R).map((id) => { // W: after-retire spirits (Whirlwinds) only with the switch on // C7: retired spirits are not shown
       const heart = treeDef.hearts && treeDef.hearts[id];
       let note = '';
       if (!open.includes(id) && heart) { try { const st = nodeStatus(treeDef, s, heart, data); const L = st && st.cond && st.cond.lines && st.cond.lines[0]; note = L ? `Wake it in the Lantern Web · ${String(L.text).slice(0, 48)} ${L.cur}/${L.goal}` : 'Wake it in the Lantern Web'; } catch { note = ''; } }
@@ -479,6 +479,7 @@ export const app = {
     for (const part of spec.split(';')) {
       const [id, stats, evo] = part.split(':');
       if (!id || !Object.hasOwn(data.weapons, id)) continue;
+      if (!sim.retireOn && (isAfterRetire(data, id) || (evo && isAfterRetire(data, evo)))) { console.warn(`?grant=: ${id} lands with the retire switch (add &retire=1); ignored`); continue; } // W
       if (sim.retireOn && (isRetired(data, id) || (evo && isRetired(data, evo)))) { console.warn(`?grant=: ${evo && !isRetired(data, id) ? evo : id} is retired (Companions C7 retire switch on); ignored`); continue; }
       const ranks = {};
       if (stats) for (const kv of stats.split(',')) { const [k, v] = kv.split('='); ranks[k] = Number(v); }

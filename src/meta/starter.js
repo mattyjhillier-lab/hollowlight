@@ -51,7 +51,7 @@ export function starterPool(data) {
     const ok = all.filter((id) => list.includes(id));
     return ok.length ? ok : all;
   };
-  return { heroes: pick(S && S.heroes, Object.keys(data.characters)), weapons: pick(S && S.weapons, Object.keys(data.weapons).filter((id) => !data.weapons[id].unreleased && !(retireOn(data.balance) && isRetiredWeapon(data, id)))) }; // C7: no retired starter
+  return { heroes: pick(S && S.heroes, Object.keys(data.characters)), weapons: pick(S && S.weapons, liveIds(data, Object.keys(data.weapons).filter((id) => !data.weapons[id].unreleased), retireOn(data.balance))) }; // C7: no retired starter
 }
 
 // The run's starting spirit (app.startRunNow). want = [picked, this hero's last loadout, any last loadout]; startable = startableWeapons(...).

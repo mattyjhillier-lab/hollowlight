@@ -15,6 +15,14 @@ export const isRetiredWeapon = (data, id) => own(data && data.weapons, id) && da
 export const isRetiredEvo = (data, id) => own(data && data.evolutions, id) && (data.evolutions[id].retired === true || isRetiredWeapon(data, data.evolutions[id].weapon));
 export const isRetired = (data, id) => isRetiredWeapon(data, id) || isRetiredEvo(data, id);
 
+// Chunk W (wind weapon): content that lands WITH the retire switch (weapons.json `afterRetire: true`, Whirlwinds, and its evolutions). Switch OFF:
+// left out everywhere (the run's data, offers, starts, the tree cluster, the Almanac), so the game stays byte-identical to before W. ON: live.
+export const isAfterRetireWeapon = (data, id) => own(data && data.weapons, id) && data.weapons[id].afterRetire === true;
+export const isAfterRetireEvo = (data, id) => own(data && data.evolutions, id) && (data.evolutions[id].afterRetire === true || isAfterRetireWeapon(data, data.evolutions[id].weapon));
+export const isAfterRetire = (data, id) => isAfterRetireWeapon(data, id) || isAfterRetireEvo(data, id);
+// Hidden for this switch state: retired content when ON, after-retire content when OFF.
+export const isOffForSwitch = (data, id, on) => (on ? isRetired(data, id) : isAfterRetire(data, id));
+
 // Every retired id (weapons + evolutions), data order.
 export function retiredIds(data) {
   const w = Object.keys((data && data.weapons) || {}).filter((id) => isRetiredWeapon(data, id));
@@ -33,9 +41,23 @@ export function retireView(data) {
   return v;
 }
 
-// Weapon ids with the retired ones dropped when on (a copy; unchanged order).
+// The run's data with the after-retire content left out (switch OFF). No such content = the same object (byte-identical runs). Cached per data object.
+const PRE = new WeakMap();
+export function preRetireView(data) {
+  if (!data || typeof data !== 'object') return data;
+  if (PRE.has(data)) return PRE.get(data);
+  const has = Object.keys(data.weapons || {}).some((id) => isAfterRetireWeapon(data, id)) || Object.keys(data.evolutions || {}).some((id) => isAfterRetireEvo(data, id));
+  const keep = (tbl, bad) => Object.fromEntries(Object.entries(tbl || {}).filter(([id]) => !bad(data, id)));
+  const v = has ? { ...data, weapons: keep(data.weapons, isAfterRetireWeapon), evolutions: keep(data.evolutions, isAfterRetireEvo) } : data;
+  PRE.set(data, v);
+  return v;
+}
+// The run's data for a switch state.
+export const switchView = (data, on) => (on ? retireView(data) : preRetireView(data));
+
+// Weapon ids with the retired ones dropped when on, the after-retire ones dropped when off (a copy; unchanged order).
 export function liveIds(data, ids, on) {
-  return on ? ids.filter((id) => !isRetired(data, id)) : ids;
+  return on ? ids.filter((id) => !isRetired(data, id)) : ids.filter((id) => !isAfterRetire(data, id));
 }
 
 // A hero's kindred (built-in default) spirit. OFF: `kindred` as today. ON and the kindred is retired: `kindredAfterRetire` (if live), else the
@@ -46,5 +68,5 @@ export function kindredOf(data, c, on) {
   const a = c.kindredAfterRetire;
   if (typeof a === 'string' && own(data.weapons, a) && !isRetiredWeapon(data, a)) return a;
   const S = data.balance && data.balance.starter && Array.isArray(data.balance.starter.weapons) ? data.balance.starter.weapons : Object.keys(data.weapons);
-  return S.find((id) => own(data.weapons, id) && !isRetiredWeapon(data, id) && !data.weapons[id].unreleased) || k;
+  return S.find((id) => own(data.weapons, id) && !isRetiredWeapon(data, id) && !data.weapons[id].unreleased) || k; // (an after-retire weapon is live when ON)
 }

@@ -19,7 +19,7 @@ export const data = {
   enemies: load('enemies'),
   chapters: load('chapters'),
 };
-data.tree = loadTree(data).live; // fragments in src/data/tree/
+data.tree = loadTree(data, undefined, { retire: data.balance.retireSummons === true }).live; // fragments in src/data/tree/ (W: the wind cluster composes with the retire switch, as src/data/index.js)
 data.blessings = load('blessings');
 data.tiers = load('tiers');
 data.cosmetics = load('cosmetics'); // EXTRAS v1
