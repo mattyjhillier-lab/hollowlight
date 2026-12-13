@@ -4,9 +4,10 @@
 // Tiers: Med/High = the '_g' frames (baked glow + motes), patch glow (additive) and flame tongues; Low / Battery saver = plain frames, one flat patch
 // sprite each (normal blend), no glow, no tongues. Calm motion: no flicker cycles (static idle frames, steady patches). No allocation per frame.
 import { buildRigAtlas, DU, TEX, FEET, shape, S, glowAt, mix } from './wrenart.js';
-import { HOWIE_FRAMES, HOWIE_ATLAS } from './howieart.js';
+import { HOWIE_FRAMES, HOWIE_ATLAS, HOWIE_PAL } from './howieart.js';
 import { FLAMBE_FRAMES, FLAMBE_ATLAS } from './flambeart.js';
-import { newHowie, howieStep, howieHowl, newFlambe, flambeStep, spitting, emberAt, patchAlpha, EMBER_LOOK } from './companionlook.js';
+import { newHowie, howieStep, howieHowl, newFlambe, flambeStep, spitting, emberAt, patchAlpha, EMBER_LOOK, pawAlpha, pawShown, PAW_LOOK, newCarry, carryStart, carryStep, carriedGem, howlRing } from './companionlook.js';
+import { PAW_HARD } from '../sim/companion.js';
 import { EMBER_HARD } from '../sim/companion.js';
 
 const K = DU / TEX; // world units per atlas texel (same density as the hero rigs)
@@ -16,6 +17,7 @@ const FX = { ember: [0, 0, 24, 24], eglow: [24, 0, 48, 48], patch: [72, 0, 112, 
 const FXW = 384, FXH = 112;
 const COL = { core: '#fff1c2', amber: '#ffb35c', rose: '#e07a6b' }; // the Dragonfire ramp (meteorfx.js): warm lantern light, never scorch or smoke
 
+const fin0 = (v) => (Number.isFinite(v) ? v : -1);
 const mk = (w, h) => { const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(w)); cv.height = Math.max(1, Math.round(h)); return cv; };
 const put = (scene, key, cv) => { if (scene.textures.exists(key)) scene.textures.remove(key); return scene.textures.addCanvas(key, cv); };
 function addFrames(tex, frames) {
@@ -34,6 +36,7 @@ function tongue(c, f) {
 export function bakeCompanionArt(scene, which = 'all') {
   const all = which === 'all';
   if ((all || which === 'tracker') && !scene.textures.exists(HOWIE_ATLAS)) { const a = buildRigAtlas(mk, HOWIE_FRAMES, 1024); addFrames(put(scene, HOWIE_ATLAS, a.cv), a.frames); }
+  if (all || which === 'tracker') bakeHowieFx(scene);
   if ((all || which === 'wick') && !scene.textures.exists(FLAMBE_ATLAS)) { const a = buildRigAtlas(mk, FLAMBE_FRAMES, 1024); addFrames(put(scene, FLAMBE_ATLAS, a.cv), a.frames); }
   if ((all || which === 'ember') && !scene.textures.exists(FX_ATLAS)) {
     const cv = mk(FXW, FXH), c = cv.getContext('2d');
@@ -52,7 +55,31 @@ export function bakeCompanionArt(scene, which = 'all') {
     for (const [n, r] of Object.entries(FX)) tex.add(n, 0, r[0], r[1], r[2], r[3]);
   }
 }
-export const companionArtReady = (scene, job) => scene.textures.exists(job === 'tracker' ? HOWIE_ATLAS : job === 'wick' ? FLAMBE_ATLAS : FX_ATLAS);
+// C10b Howie fx (pawprint + howl ring), baked with his atlas. Print: four toe beans + a heel pad in his moon-blue with a tinted outline (L2)
+// and a tiny Wren-amber glint; toes point to -y (rotated to Wren's heading per print). Ring: one soft moon-blue band with a thin amber edge.
+export const HFX_ATLAS = 'howie_fx';
+const HFX = { paw: [0, 0, 32, 32], wave: [32, 0, 128, 128] }; // paw 32 px = 8 world units at FXK (the pad itself ~4.5 u across)
+const WAVE_R = 58; // ring radius in px inside the wave frame
+function bakeHowieFx(scene) {
+  if (scene.textures.exists(HFX_ATLAS)) return;
+  const cv = mk(160, 128), c = cv.getContext('2d');
+  const at = (r, fn) => { c.save(); c.beginPath(); c.rect(r[0], r[1], r[2], r[3]); c.clip(); c.translate(r[0] + r[2] / 2, r[1] + r[3] / 2); fn(); c.restore(); };
+  at(HFX.paw, () => {
+    const ink = mix(HOWIE_PAL.saddle, '#2a0f30', 0.35), fill = mix(HOWIE_PAL.fur, HOWIE_PAL.light, 0.4);
+    const pads = [[0, 4, 6, 5], [-6.2, -2.6, 2.3, 2.9], [-2.2, -6.4, 2.3, 2.9], [2.2, -6.4, 2.3, 2.9], [6.2, -2.6, 2.3, 2.9]];
+    c.fillStyle = ink; for (const [x, y, rx, ry] of pads) { c.beginPath(); c.ellipse(x, y, rx + 1.3, ry + 1.3, 0, 0, 7); c.fill(); }
+    for (const [x, y, rx, ry] of pads) { const g = c.createLinearGradient(x - rx, y - ry, x + rx, y + ry); g.addColorStop(0, HOWIE_PAL.light); g.addColorStop(1, fill); c.fillStyle = g; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7); c.fill(); }
+    c.fillStyle = HOWIE_PAL.tip; c.globalAlpha = 0.85; c.beginPath(); c.ellipse(0, 4.6, 2.2, 1.7, 0, 0, 7); c.fill(); c.globalAlpha = 1;
+  });
+  at(HFX.wave, () => {
+    c.strokeStyle = 'rgba(159,216,255,0.35)'; c.lineWidth = 7; c.beginPath(); c.arc(0, 0, WAVE_R - 1, 0, 7); c.stroke();
+    c.strokeStyle = 'rgba(238,248,255,0.9)'; c.lineWidth = 2.5; c.beginPath(); c.arc(0, 0, WAVE_R, 0, 7); c.stroke();
+    c.strokeStyle = 'rgba(255,184,74,0.7)'; c.lineWidth = 1.2; c.beginPath(); c.arc(0, 0, WAVE_R - 3.2, 0, 7); c.stroke();
+  });
+  const tex = put(scene, HFX_ATLAS, cv);
+  for (const [n, r] of Object.entries(HFX)) tex.add(n, 0, r[0], r[1], r[2], r[3]);
+}
+export const companionArtReady = (scene, job) => (job === 'tracker' ? scene.textures.exists(HOWIE_ATLAS) && scene.textures.exists(HFX_ATLAS) : scene.textures.exists(job === 'wick' ? FLAMBE_ATLAS : FX_ATLAS));
 
 const TONGUES = { high: 3, med: 2, low: 0 };
 const SPARK_T = 0.25; // seconds a Bond 25 spark flies out
@@ -65,6 +92,7 @@ export class CompanionView {
     this.img = null; this.imgs = {}; this.st = null; this.px = 0; this.py = 0; this.pInit = false; this._spitSeen = -1; this.lx = 0; this.ly = 0; this.light = 0;
     this.embers = []; this.eglow = []; this.sparks = []; this.patch = []; this.pglow = []; this.ring = []; this.tongues = [];
     this.starts = new WeakMap(); this.landSeen = []; this.eo = { x: 0, y: 0, h: 0, u: 0 };
+    this.prints = []; this.pRot = []; this.pBorn = []; this.waves = []; this.cs = newCarry(); this.carry = null; this.carryDepth = 0; this.howlSeen = -1; this.howlX = 0; this.howlY = 0; this.ho = { r: 0, a: 0 }; // C10b Howie fx (pooled)
     this.sounds = { bite: 0, ward: 0, relight: 0, spit: 0 }; // counts of beats seen (tests / probe; the cues themselves come from sim events + AudioEngine.watchSim)
   }
 
@@ -76,7 +104,15 @@ export class CompanionView {
     if (!this.on) return;
     if (!companionArtReady(this.scene, this.job)) bakeCompanionArt(this.scene, this.job); // the lazy path (pre-bake skipped or the flag turned on late)
     const a = this.scene.add;
-    if (this.job === 'tracker') { this.img = this.imgs.tracker || (this.imgs.tracker = a.image(0, 0, HOWIE_ATLAS, 'h_idle')); this.st = newHowie(); } // one pooled image per companion, reused run to run
+    if (this.job === 'tracker') {
+      this.img = this.imgs.tracker || (this.imgs.tracker = a.image(0, 0, HOWIE_ATLAS, 'h_idle')); this.st = newHowie(); // one pooled image per companion, reused run to run
+      if (!this.prints.length) { // C10b: the print pool mirrors the sim's (PAW_HARD), two howl rings
+        for (let i = 0; i < PAW_HARD.prints; i++) { this.prints.push(a.image(0, 0, HFX_ATLAS, 'paw').setVisible(false)); this.pRot.push(0); this.pBorn.push(-1); }
+        for (let i = 0; i < 2; i++) this.waves.push(a.image(0, 0, HFX_ATLAS, 'wave').setVisible(false));
+      }
+      for (let i = 0; i < this.pBorn.length; i++) this.pBorn[i] = -1;
+      this.cs = newCarry(); this.cs.seen = fin0(C.fetchAt); this.carry = null; this.howlSeen = fin0(C.howlAt);
+    } // one pooled image per companion, reused run to run
     else if (this.job === 'wick') { this.img = this.imgs.wick || (this.imgs.wick = a.image(0, 0, FLAMBE_ATLAS, 'f_idle0')); this.st = newFlambe(); }
     else {
       this.st = null; this.img = null;
@@ -98,8 +134,8 @@ export class CompanionView {
 
   hide() {
     for (const k in this.imgs) this.imgs[k].setVisible(false);
-    for (const L of [this.embers, this.eglow, this.sparks, this.patch, this.pglow, this.ring, this.tongues]) for (const q of L) q.setVisible(false);
-    this.light = 0;
+    for (const L of [this.embers, this.eglow, this.sparks, this.patch, this.pglow, this.ring, this.tongues, this.prints, this.waves]) for (const q of L) q.setVisible(false);
+    this.light = 0; this.carry = null;
   }
 
   /** Debug / screenshots / the C6 Bond 25 Howl: Howie howls. */
@@ -117,8 +153,19 @@ export class CompanionView {
       let fr = st.frame;
       if (reduced && (st.pose === 'trot' || st.pose === 'dart')) fr = 'h_trot0'; else if (reduced && st.pose === 'idle') fr = 'h_idle';
       const bite = st.pose === 'bite'; // snaps from just short of the foe and draws over it, so the bite reads inside a pack
-      this.img.setFrame(fr + g).setPosition(bite ? st.x - st.dir * 9 : st.x, st.y).setScale(K).setFlipX(st.dir < 0).setDepth(this.o.depth + st.y - FEET + (bite ? 14 : 0)).setVisible(sim.state !== 'defeat');
-      this.lx = st.x; this.ly = st.y - 6; this.light = g ? 0.45 : 0;
+      let x = bite ? st.x - st.dir * 9 : st.x, y = st.y, dir = st.dir;
+      // C10b Fetch carry: he darts out to the fetched gem and carries it home in his mouth (the gem flies on the sim's own path; read only)
+      const cs = this.cs;
+      if (C.def.fetch) { carryStart(cs, C, sim.gems, st.x, st.y); if (cs.phase) carryStep(cs, sim.gems, st.x, st.y, d); }
+      if (cs.phase && st.pose !== 'howl') {
+        x = cs.x; y = cs.y;
+        if (cs.phase < 3) { dir = cs.dir; fr = cs.phase === 1 ? ((st.t * 8) % 1 < 0.5 ? 'h_dart0' : 'h_dart1') : `h_trot${Math.floor(st.t * 9) & 3}`; if (reduced) fr = 'h_trot0'; }
+      }
+      this.carry = carriedGem(cs);
+      this.img.setFrame(fr + g).setPosition(x, y).setScale(K).setFlipX(dir < 0).setDepth(this.o.depth + y - FEET + (bite ? 14 : 0)).setVisible(sim.state !== 'defeat');
+      this.carryDepth = this.o.depth + y - FEET + 0.5; // the carried gem draws over his muzzle
+      this.lx = x; this.ly = y - 6; this.light = g ? 0.45 : 0;
+      this.updateTrack(sim, C, tier, reduced);
       return;
     }
     if (this.job === 'wick') {
@@ -134,6 +181,28 @@ export class CompanionView {
       return;
     }
     this.updateEmber(sim, C, tier, reduced, rig);
+  }
+
+  // C10b: Howie's pawprints (the sim's pooled prints; Low / Battery saver every other one, no tint warmth) and the Howl rings
+  updateTrack(sim, C, tier, reduced) {
+    const now = sim.time, low = tier === 'low', P = C.def.paw, p = sim.player, o = this.o;
+    for (let i = 0; i < this.prints.length; i++) {
+      const q = P ? C.prints[i] : null, im = this.prints[i];
+      const a = q ? pawAlpha(q, now, P) : 0;
+      if (!(a > 0) || !pawShown(q, low)) { im.setVisible(false); continue; }
+      if (q.born !== this.pBorn[i]) { this.pBorn[i] = q.born; this.pRot[i] = Math.atan2(p.hy || 0, p.hx || 1); } // heading when laid (render-side)
+      const r = this.pRot[i], sd = (q.side ? 1 : -1) * PAW_LOOK.side;
+      im.setPosition(q.x - Math.sin(r) * sd, q.y + Math.cos(r) * sd).setRotation(r + Math.PI / 2).setScale(0.95 / FXK).setAlpha(a * (low ? 0.65 : 0.8)).setDepth(o.ground + 0.03).setVisible(true);
+    }
+    const H = C.def.howl, at = fin0(C.howlAt);
+    if (H && at >= 0 && at !== this.howlSeen) { this.howlSeen = at; this.howlX = p.x; this.howlY = p.y; }
+    for (let k = 0; k < this.waves.length; k++) {
+      const w = this.waves[k];
+      if (!H || at < 0 || (low && k > 0)) { w.setVisible(false); continue; }
+      const h = howlRing(now - at, k, reduced, this.ho);
+      if (!(h.a > 0)) { w.setVisible(false); continue; }
+      w.setPosition(this.howlX, this.howlY).setScale((h.r * H.r) / WAVE_R).setAlpha(h.a * (low ? 0.8 : 1)).setDepth(o.fx - 0.02).setVisible(true);
+    }
   }
 
   updateEmber(sim, C, tier, reduced, rig) {

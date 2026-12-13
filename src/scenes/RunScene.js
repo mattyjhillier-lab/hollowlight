@@ -1499,7 +1499,8 @@ export class RunScene extends Phaser.Scene {
       const gdx = gem.x - p.x, gdy = gem.y - p.y;
       if (gdx * gdx + gdy * gdy < 26 * 26) { let r = gN.get(gem.id); if (!r) { r = { x: 0, y: 0, st: 0, b: 1 }; gN.set(gem.id, r); } r.x = gem.x; r.y = gem.y; r.st = gemSt; r.b = big; } // FM4: about to be taken
       const pulse = 1 + 0.1 * Math.sin(sim.time * 5 + gem.id);
-      pl.gem.get(gem.id).setPosition(gem.x, gem.y).setDepth(D_LIT - 100).setScale(big * pulse * pl.gem.inv);
+      const held = gem === this.compView.carry; // C10b: the gem Howie carries home draws over his muzzle (render only)
+      pl.gem.get(gem.id).setPosition(gem.x, gem.y).setDepth(held ? this.compView.carryDepth : D_LIT - 100).setScale((held ? 0.85 : big * pulse) * pl.gem.inv);
       if (gemGlow < caps.gemGlow) {
         gemGlow++;
         pl.haloG.get(gem.id).setPosition(gem.x, gem.y).setTint(ROLE.pickup).setScale(0.7 * big * pulse * pl.haloG.inv).setAlpha(0.5 + 0.15 * Math.sin(sim.time * 5 + gem.id));

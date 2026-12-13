@@ -53,7 +53,7 @@ function domScan(w) {
 }
 async function measure(w, win) {
   const app = w.__app, g = w.__game, sc = app.scene, gl = sc.renderer.gl;
-  app.save.setSettings({ quality: win.tier, batterySaver: false });
+  app.save.setSettings({ quality: win.tier === 'saver' ? 'low' : win.tier, batterySaver: win.tier === 'saver' }); // C10b: 'saver' = Low + Battery saver
   await sleep(300);
   app.startRun('${HERO}');
   for (let i = 0; i < 8000; i++) { if (app.sim && app.sim.time > win.t + 0.02) break; await sleep(25); }

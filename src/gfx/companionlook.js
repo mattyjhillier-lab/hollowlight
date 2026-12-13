@@ -85,3 +85,73 @@ export function patchAlpha(q, now) {
   const age = now - q.born;
   return clamp(age / EMBER_LOOK.fadeIn, 0, 1) * clamp(q.ttl / EMBER_LOOK.fadeOut, 0, 1);
 }
+
+// ---- C10b: Howie's pawprints, the Fetch carry and the Howl ring (render only; pure, no allocation per call) ----------------------------
+// Prints: the sim's pooled C.prints (live, x, y, ttl, born, side). A print warms in until it is [age] s old (the age the speed rule counts),
+// then fades over the last 40% of its life. Low / Battery saver draw every other print (half the sprites); Med/High all of them.
+export const PAW_LOOK = { side: 2.4, fadeIn: 0.15, tail: 0.4, warm: 0.55, low: 2 };
+/** Alpha of one pooled print (0 = hidden). P = C.def.paw. */
+export function pawAlpha(q, now, P) {
+  if (!q || !q.live || !P) return 0;
+  const age = now - q.born; if (!(age >= 0)) return 0;
+  const life = P.life > 0 ? P.life : 1;
+  const inA = clamp(age / PAW_LOOK.fadeIn, 0, 1) * (age < P.age ? PAW_LOOK.warm : 1); // dimmer until it counts for the +speed rule
+  return inA * clamp(q.ttl / (life * PAW_LOOK.tail), 0, 1);
+}
+/** Does this print draw on this tier? (Low / Battery saver: every other one, by its side bit, so the trail stays one readable line.) */
+export const pawShown = (q, low) => !low || (q.side | 0) === 0;
+
+// Fetch carry: when C.fetchAt moves, Howie darts to meet the gem in flight (it flies in on the sim's own magnet path) and carries it the
+// rest of the way, his mouth on the gem. The gem object is only read. Ends when the gem is taken (gone from sim.gems) or after [max] s.
+export const CARRY_LOOK = { dart: 520, mouthX: 7.2, mouthY: -4.2, max: 1.6, grab: 3, back: 0.12 };
+export function newCarry() { return { seen: -1, gem: null, t: 0, phase: 0, x: 0, y: 0, dir: 1, blend: 0 }; } // phase 0 none, 1 out, 2 carry, 3 back
+/** Start a carry if a new fetch happened (gems = sim.gems; picks the magnet gem nearest the fetch point, ties by id). Returns true on a new carry. */
+export function carryStart(cs, C, gems, hx, hy) {
+  const at = fin(C.fetchAt, -1);
+  if (at < 0 || at === cs.seen) return false;
+  cs.seen = at;
+  let best = null, bd = 30 * 30;
+  for (const g of gems) { if (!g.mag) continue; const dx = g.x - C.fx, dy = g.y - C.fy, d2 = dx * dx + dy * dy; if (d2 < bd || (d2 === bd && best && g.id < best.id)) { best = g; bd = d2; } }
+  if (!best) return false;
+  cs.gem = best; cs.t = 0; cs.phase = 1; cs.x = hx; cs.y = hy; cs.blend = 0;
+  return true;
+}
+/** One render step. hx, hy = Howie's own (sim render) point; gems = sim.gems. Sets cs.x/y = where Howie is drawn, cs.dir his facing. */
+export function carryStep(cs, gems, hx, hy, dt) {
+  if (!cs.phase) return cs;
+  const d = dt > 0 ? Math.min(dt, 0.1) : 0;
+  cs.t += d;
+  const g = cs.gem, alive = !!g && gems.includes(g);
+  if (cs.phase < 3 && (!alive || cs.t > CARRY_LOOK.max)) { cs.phase = 3; cs.gem = null; cs.blend = 0; }
+  if (cs.phase === 1) {
+    const tx = g.x - CARRY_LOOK.mouthX * cs.dir, ty = g.y - CARRY_LOOK.mouthY;
+    const dx = tx - cs.x, dy = ty - cs.y, l = Math.hypot(dx, dy), step = CARRY_LOOK.dart * d;
+    if (Math.abs(dx) > 0.5) cs.dir = dx < 0 ? -1 : 1;
+    if (l <= Math.max(CARRY_LOOK.grab, step)) { cs.phase = 2; cs.x = tx; cs.y = ty; }
+    else { cs.x += (dx / l) * step; cs.y += (dy / l) * step; }
+  } else if (cs.phase === 2) {
+    const px = cs.x;
+    cs.x = g.x - CARRY_LOOK.mouthX * cs.dir; cs.y = g.y - CARRY_LOOK.mouthY;
+    const mv = cs.x - px; if (Math.abs(mv) > 0.3) { const nd = mv < 0 ? -1 : 1; if (nd !== cs.dir) { cs.dir = nd; cs.x = g.x - CARRY_LOOK.mouthX * cs.dir; } } // faces the way he carries it (home to Wren)
+  } else if (cs.phase === 3) {
+    cs.blend += d / CARRY_LOOK.back;
+    if (cs.blend >= 1) { cs.phase = 0; cs.x = hx; cs.y = hy; return cs; }
+    cs.x += (hx - cs.x) * cs.blend; cs.y += (hy - cs.y) * cs.blend;
+  }
+  return cs;
+}
+/** The gem Howie holds right now (drawn over his muzzle), or null. */
+export const carriedGem = (cs) => (cs && cs.phase === 2 ? cs.gem : null);
+
+// Howl ring (Bond 25, once per run): two soft moon-blue rings swell out to the sim's howl radius over [t] s, the second a beat behind.
+export const HOWL_LOOK = { t: 0.7, lag: 0.16, a: 0.75 };
+/** Ring k (0 or 1) at age s since C.howlAt: { r (fraction of the howl radius), a }; a = 0 when not showing. reduced = one still ring fading. */
+export function howlRing(age, k, reduced, o) {
+  o.r = 0; o.a = 0;
+  if (!(age >= 0)) return o;
+  if (reduced) { if (k === 0 && age < HOWL_LOOK.t) { o.r = 1; o.a = HOWL_LOOK.a * 0.6 * (1 - age / HOWL_LOOK.t); } return o; }
+  const u = (age - k * HOWL_LOOK.lag) / HOWL_LOOK.t;
+  if (u < 0 || u >= 1) return o;
+  o.r = 0.25 + 0.75 * (1 - (1 - u) * (1 - u)); o.a = HOWL_LOOK.a * (k ? 0.6 : 1) * (1 - u);
+  return o;
+}

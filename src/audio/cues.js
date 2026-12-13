@@ -29,6 +29,7 @@ export const MORE_CUES = {
   results_win: { cap: 1, gap: 1, pri: 0 }, results_lose: { cap: 1, gap: 1, pri: 0 },
   site_lamp: { cap: 1, gap: 0.2, pri: 1 }, road_note: { cap: 1, gap: 0.2, pri: 0 }, site_done: { cap: 1, gap: 1, pri: 0 }, knot_wake: { cap: 1, gap: 1, pri: 0 }, knot_pulse: { cap: 1, gap: 0.5, pri: 1 }, // map events v1
   howie_snap: { cap: 1, gap: 0.35, pri: 2 }, ward_chime: { cap: 1, gap: 0.5, pri: 1 }, wick_relight: { cap: 1, gap: 1, pri: 1 }, ember_spit: { cap: 1, gap: 0.8, pri: 2 }, // Companions v2 C5: quiet, rate-limited (hit priority 2 = first dropped)
+  howie_howl: { cap: 1, gap: 3, pri: 0 }, ember_sparks: { cap: 1, gap: 0.9, pri: 2 }, // C10b: Howie's once-a-run howl (a moment, never dropped) and Ophimber's landing sparks (quiet, first dropped)
   tree_light: { cap: 1, gap: 0.2, pri: 0 }, bond_level: { cap: 1, gap: 1, pri: 0 }, keepsake: { cap: 1, gap: 1, pri: 0 }, tree_whole: { cap: 1, gap: 1, pri: 0 }, ui_step: { cap: 1, gap: 0.15, pri: 1 },
 };
 export const EVO_IDS = ['phantom_stampede', 'howling_legion', 'dire_alpha', 'murder_storm', 'dive_bombers', 'spearhead', 'spirit_tempest', 'soul_lance', 'returning_pages', 'thunder_judgment', 'static_storm', 'storm_tether', 'vesper_tide', 'sanctum_halo', 'judgement_wheel', 'wildfire', 'cinder_wyrm', 'cinder_brand', 'eye_of_the_gale', 'gale_toss', 'dust_devils'];
@@ -40,7 +41,7 @@ export const EVENT_CUE = {
   bossTell: 'treant_creak', bossHit: 'treant_slam', slam: 'treant_slam', bossPhase: 'boss_phase', bossDead: 'boss_fall', bossSoon: 'boss_tremor',
   thorn: 'thorn_spit', burst: 'toad_puff', charge: 'hart_charge', mini: 'mane_call', howl: 'mane_howl', miniPhase: 'mane_growl', miniDead: 'mane_fall',
   chestDrop: 'chest_drop', chest: 'chest_open',
-  wardFlash: 'ward_chime', wardRelight: 'wick_relight', emberSpit: 'ember_spit', // Companions v2 C5 (Howie's bite has no sim event: AudioEngine.watchSim reads sim.companion.bites)
+  wardFlash: 'ward_chime', wardRelight: 'wick_relight', emberSpit: 'ember_spit', howieHowl: 'howie_howl', emberSparks: 'ember_sparks', // C10b // Companions v2 C5 (Howie's bite has no sim event: AudioEngine.watchSim reads sim.companion.bites)
   whirl: 'whirl_breath', whirlCarry: 'whirl_flutter', whirlToss: 'whirl_whup', whirlLand: 'whirl_thud', whirlGale: 'gale_rise', // W Whirlwinds
   lampLit: 'site_lamp', roadLit: 'road_note', siteDone: 'site_done', knotWake: 'knot_wake', knotPulse: 'knot_pulse', // map events v1
 };
@@ -174,6 +175,10 @@ export function moreCue(e, id, t, v) {
     case 'ward_chime': e.tone(t, 'sine', e.hz(31), 0.002, 0.45, 0.05 * v, 0, true); e.tone(t, 'sine', e.hz(31) * 2.76, 0.002, 0.18, 0.015 * v, 0, true); return 0.5;
     case 'wick_relight': e.noise(t, 'bandpass', 900, 1.5, 0.03, 0.12, 0.05 * v, 2600); e.tone(t + 0.1, 'triangle', e.hz(24), 0.005, 0.35, 0.03 * v, 0, true); return 0.5;
     case 'ember_spit': e.noise(t, 'lowpass', 900, 1, 0.004, 0.09, 0.07 * v, 300); e.tone(t, 'sine', 260, 0.003, 0.08, 0.04 * v, 160); e.noise(t + 0.06, 'highpass', 4200, 1, 0.002, 0.008, 0.03 * v); return 0.2;
+    // C10b: Howie's howl = a small pup howl (higher and shorter than the Branch-Mane's, one voice pair, soft breath); sparks = three tiny
+    // crackle ticks with a faint warm glint, quieter than the spit
+    case 'howie_howl': howl(e, t, 0.75 * v, 1.0, false, 9); return 1.2;
+    case 'ember_sparks': for (let i = 0; i < 3; i++) e.noise(t + i * 0.035, 'highpass', 3600, 1, 0.001, 0.012, 0.035 * v); e.tone(t + 0.02, 'sine', e.hz(36), 0.002, 0.12, 0.012 * v, 0, true); return 0.2;
     case 'tree_light': e.noise(t, 'bandpass', 900, 0.8, 0.08, 0.25, 0.05 * v, 2600); for (let i = 0; i < 2; i++) e.tone(t + 0.08 + i * 0.07, 'triangle', e.hz([12, 19][i] + 12), 0.005, 0.5, 0.1 * v, 0, true); e.tone(t + 0.22, 'sine', e.hz(36), 0.003, 0.4, 0.03 * v); return 0.8;
     case 'tree_whole': motif(e, t, v, 12, 0.12); chord(e, t + 0.4, [24, 28, 31, 36], 0.08, 0.003, 1.6, 0.05 * v, null, 'sine'); return 2.2;
     // CHARACTER SYSTEM v2: Bond level-up at results (the level-up motif, lower and softer, with a warm fifth) and a keepsake found in a run (glass chime)
