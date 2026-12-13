@@ -26,9 +26,10 @@ const ok = (m) => console.log(`ok   ${m}`);
 
 // --extra <dir>: also load test-only fragments + <dir>-data.json (TREE-GEN1 synthetic third hero / weapon proof)
 const EXTRA = val('--extra');
-const { files: FILES, data } = addExtra(readTreeFiles(), loadRealData(), EXTRA);
+const { files: FILES, data: DATA } = addExtra(readTreeFiles(), loadRealData(), EXTRA);
+const data = DATA;
 
-function check(opts, label) {
+function check(opts, label, data = DATA) {
   const P = label ? `[${label}] ` : '';
   let composed;
   try { composed = composeTree(FILES, data, opts); ok(`${P}fragments compose (${composed.info.nodes.length} nodes in ${new Set(composed.info.nodes.map((n) => n.frag)).size} fragments)`); } catch (e) { bad(`${P}${e.message}`); return null; }
@@ -67,6 +68,9 @@ if (!players) process.exit(1);
 const staged = players.composed.info.hiddenClusters || [];
 const full = staged.length ? check({ unreleased: true }, `full tree incl. staged ${staged.join(', ')}`) : players;
 if (!full) process.exit(1);
+// Companions v2 C8: the tree the retire switch composes (content version 7: wolf / raven constellations + summons ring retired, roads re-rooted, wind heart
+// on the retired roads). Checked always, so the switch can be flipped by data alone.
+if (!check({ retire: true }, 'retire switch on (tree v7)', { ...DATA, balance: { ...DATA.balance, retireSummons: true } })) process.exit(1);
 const composed = full.composed, v2 = full.v2;
 try {
   const snap = JSON.parse(readFileSync(join(root, 'tests', 'fixtures', 'tree-ids.json'), 'utf8'));

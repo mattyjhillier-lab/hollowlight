@@ -11,6 +11,7 @@ import { regrow } from './tree-v3.js';
 import { retireHeroLanterns } from './tree-v4.js';
 import { restartTree } from './tree-v5.js';
 import { repairStarter } from './tree-v6.js';
+import { retireSummons } from './tree-v7.js';
 
 export const OLD_TREE_VERSION = 2; // object-form trees written before the compact form existed
 
@@ -35,6 +36,15 @@ export const TREE_STEPS = {
   6: (tree, ctx) => {
     const r = repairStarter(tree, ctx);
     return { tree: r.tree, gold: 0, shards: 0 };
+  },
+  // Companions v2 C8 (only when the retire switch composes tree version 7): wolf + raven constellations and the summons ring retire, refunded at the
+  // price paid (tree-v7.js). Notes: summonsNotice (shown once, C9) when something was refunded; respirit when the starter weapon is retired.
+  7: (tree, ctx) => {
+    const r = retireSummons(tree, ctx);
+    const note = {};
+    if (r.refunded > 0) note.summonsNotice = { gold: r.gold, shards: r.shards, nodes: r.refunded };
+    if (r.respirit) note.respirit = { from: r.respirit };
+    return { tree: r.tree, gold: r.gold, shards: r.shards, glass: r.glass, note: Object.keys(note).length ? note : undefined };
   },
 };
 

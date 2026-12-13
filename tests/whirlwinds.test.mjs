@@ -47,14 +47,17 @@ test('W switch off: Whirlwinds is not live, not offered, not startable; the data
   assert.ok(kindredOf(data, data.characters.wren, true));
 });
 
-test('W tree: the wind constellation composes only with the retire switch; existing nodes keep their fingerprints exactly', () => {
+test('W tree: the wind constellation composes only with the retire switch; existing nodes keep their fingerprints exactly (C8: except the tree v7 step changes)', () => {
   const off = composeTree(clone(readTreeFiles()), data);
   const on = composeTree(clone(readTreeFiles()), data, { retire: true });
   assert.ok(off.info.hiddenClusters.includes(W) && !on.info.hiddenClusters.includes(W));
   const dOff = compileTree(off.live, data), dOn = compileTree(on.live, ON);
   assert.deepEqual(dOff.list, treeDef.list);
   const fOff = fingerprints(dOff), fOn = fingerprints(dOn);
-  for (const id of dOff.list) assert.equal(fOn[id], fOff[id], `${id}: zero fingerprint change`);
+  const C8 = new Set(['or_way1', 'df_way1', 'tz_marsh', 'ma_key']); // C8 tree v7: re-rooted / rewritten released ids (covered by the version bump + step 7)
+  for (const id of dOff.list) { if (dOn.retiredIds[id] || C8.has(id)) continue; assert.equal(fOn[id], fOff[id], `${id}: zero fingerprint change`); }
+  for (const id of C8) assert.notEqual(fOn[id], fOff[id], id);
+  assert.equal(Object.keys(dOn.retiredIds).length - Object.keys(dOff.retiredIds).length, 36);
   const added = dOn.list.filter((id) => !dOff.nodes[id]);
   assert.ok(added.length >= 30 && added.every((id) => /^(ww_|gt_)/.test(id)), added.join(','));
   const gate = (kind, id) => dOn.list.filter((n) => dOn.nodes[n].permanent && dOn.nodes[n].effects.some((f) => f.unlock === kind && f.id === id));

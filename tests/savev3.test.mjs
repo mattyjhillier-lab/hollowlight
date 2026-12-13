@@ -369,7 +369,7 @@ test('T2 migration registry: ordered steps, missing steps skipped, forged low ve
   assert.deepEqual(log, [4, 6]);
   assert.equal(r.gold, 15); assert.equal(r.shards, 1); assert.deepEqual(r.notes, { four: 1 }); assert.deepEqual(r.tree, { a: 1, four: 1 });
   assert.deepEqual(runTreeSteps({ a: 1 }, 6, 6, steps).tree, { a: 1 });
-  assert.deepEqual(Object.keys(TREE_STEPS), ['3', '4', '5', '6']);
+  assert.deepEqual(Object.keys(TREE_STEPS), ['3', '4', '5', '6', '7']); // 7 = Companions v2 C8 retireSummons (composed only with the retire switch)
   // parseSave runs a registered newer step once for a compact save written at the older tree version
   const raw = JSON.parse(JSON.stringify(readTreeFiles().find((f) => f.path === 'core.json').json));
   assert.ok(raw.version >= 3);

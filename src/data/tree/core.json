@@ -1917,5 +1917,269 @@
     }
    }
   ]
+ },
+ "retireSummons": {
+  "_note": "Companions v2 C8 tree step (docs/design/companions-v2.md s6). Read ONLY when the retire switch is on (balance.retireSummons, composeTree opts.retire): tree content version 7 = migration step 7 retireSummons (src/meta/migrations/tree-v7.js). Switch off = this block is never read (tree version 6, byte-identical).",
+  "version": 7,
+  "clusters": [
+   "ghost_wolves",
+   "raven_flock"
+  ],
+  "retired": [
+   {
+    "id": "gt_phantom_stampede",
+    "frag": "wf",
+    "idx": 0
+   },
+   {
+    "id": "gt_dire_alpha",
+    "frag": "wf",
+    "idx": 1
+   },
+   {
+    "id": "su_call",
+    "frag": "wf",
+    "idx": 2
+   },
+   {
+    "id": "wf_lope",
+    "frag": "wf",
+    "idx": 3
+   },
+   {
+    "id": "wf_bleed",
+    "frag": "wf",
+    "idx": 4
+   },
+   {
+    "id": "wf_scent",
+    "frag": "wf",
+    "idx": 5
+   },
+   {
+    "id": "wf_rend",
+    "frag": "wf",
+    "idx": 6
+   },
+   {
+    "id": "wf_third",
+    "frag": "wf",
+    "idx": 7
+   },
+   {
+    "id": "wf_hunt",
+    "frag": "wf",
+    "idx": 8
+   },
+   {
+    "id": "wf_maul",
+    "frag": "wf",
+    "idx": 9
+   },
+   {
+    "id": "wf_coat",
+    "frag": "wf",
+    "idx": 10
+   },
+   {
+    "id": "wf_bite",
+    "frag": "wf",
+    "idx": 11
+   },
+   {
+    "id": "wf_fang",
+    "frag": "wf",
+    "idx": 12
+   },
+   {
+    "id": "gt_ghost_wolves",
+    "frag": "wf",
+    "idx": 13
+   },
+   {
+    "id": "wf_kindling",
+    "frag": "wf",
+    "idx": 20
+   },
+   {
+    "id": "gt_raven_flock",
+    "frag": "rv",
+    "idx": 0
+   },
+   {
+    "id": "gt_dive_bombers",
+    "frag": "rv",
+    "idx": 1
+   },
+   {
+    "id": "gt_murder_storm",
+    "frag": "rv",
+    "idx": 2
+   },
+   {
+    "id": "gt_spearhead",
+    "frag": "rv",
+    "idx": 3
+   },
+   {
+    "id": "rv_talon",
+    "frag": "rv",
+    "idx": 4
+   },
+   {
+    "id": "rv_quill",
+    "frag": "rv",
+    "idx": 5
+   },
+   {
+    "id": "rv_wide",
+    "frag": "rv",
+    "idx": 6
+   },
+   {
+    "id": "rv_glide",
+    "frag": "rv",
+    "idx": 7
+   },
+   {
+    "id": "rv_eye",
+    "frag": "rv",
+    "idx": 8
+   },
+   {
+    "id": "rv_watch",
+    "frag": "rv",
+    "idx": 9
+   },
+   {
+    "id": "rv_oath",
+    "frag": "rv",
+    "idx": 10
+   },
+   {
+    "id": "rv_wing",
+    "frag": "rv",
+    "idx": 11
+   },
+   {
+    "id": "rv_kin",
+    "frag": "rv",
+    "idx": 12
+   },
+   {
+    "id": "rv_beat",
+    "frag": "rv",
+    "idx": 13
+   },
+   {
+    "id": "rv_peck",
+    "frag": "rv",
+    "idx": 14
+   },
+   {
+    "id": "rv_kindling",
+    "frag": "rv",
+    "idx": 20
+   },
+   {
+    "id": "su_bond",
+    "frag": "core",
+    "idx": 3
+   },
+   {
+    "id": "su_pot",
+    "frag": "core",
+    "idx": 28
+   },
+   {
+    "id": "su_swift",
+    "frag": "core",
+    "idx": 29
+   },
+   {
+    "id": "su_rush",
+    "frag": "core",
+    "idx": 30
+   },
+   {
+    "id": "su_key",
+    "frag": "core",
+    "idx": 36
+   }
+  ],
+  "legacyDrop": [
+   "su_call"
+  ],
+  "roads": {
+   "wf_way1": {
+    "to": "tz_wind"
+   },
+   "rv_way1": {
+    "to": "tz_wind"
+   },
+   "ww_way1": null,
+   "or_way1": {
+    "from": "li_hoard"
+   },
+   "df_way1": {
+    "from": "sp_dur"
+   }
+  },
+  "patch": {
+   "tz_marsh": {
+    "requires": [
+     "li_vow"
+    ]
+   },
+   "br_satchel": {
+    "requiresAny": [
+     "li_regen",
+     "li_coin"
+    ]
+   },
+   "br_almanac": {
+    "requiresAny": [
+     "ma_cast",
+     "li_hearts"
+    ]
+   },
+   "ma_key": {
+    "desc": "KEYSTONE: magic +3%",
+    "excludes": null,
+    "effects": [
+     {
+      "weapon": "@magic",
+      "stat": "power",
+      "pct": 3
+     }
+    ]
+   }
+  },
+  "orbits": {
+   "whirlwinds": {
+    "tier": 2,
+    "angle": 155
+   }
+  },
+  "teaser": {
+   "node": {
+    "id": "tz_wind",
+    "idx": 53,
+    "kind": "teaser",
+    "name": "Wind Spirit",
+    "desc": "The wind spirit waits where the old pack ran.",
+    "branch": "summoner",
+    "cost": {
+     "gold": 0
+    },
+    "effects": [],
+    "teaser": true
+   },
+   "orbit": {
+    "tier": 2,
+    "angle": 155
+   },
+   "givesWayTo": "gt_whirlwinds"
+  }
  }
 }

@@ -29,8 +29,8 @@ test('H3 guard logic: changing a released price / rank / requires fails; a bump 
   const gone = { ...now }; delete gone.sp_cd4;
   assert.match(releaseProblems(fx, gone, v, TREE_STEPS)[0], /missing now/);
   assert.deepEqual(releaseProblems(fx, gone, v, TREE_STEPS, new Set(['sp_cd4'])), [], 'a tombstoned id may go (its step refunds it)');
-  // bump above the release
-  assert.match(releaseProblems(fx, now, v + 1, TREE_STEPS).join('|'), /no migration step/);
+  // bump above the release (v + 2: step v + 1 = 7 exists since C8)
+  assert.match(releaseProblems(fx, now, v + 2, TREE_STEPS).join('|'), /no migration step/);
   assert.deepEqual(releaseProblems(fx, now, v + 1, { ...TREE_STEPS, [v + 1]: () => ({}) }), [], 'changed ids are fine once the version is bumped and a step exists');
   assert.match(releaseProblems(fx, now, v - 1, TREE_STEPS).join('|'), /below the released/);
 });
