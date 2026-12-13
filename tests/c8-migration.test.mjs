@@ -231,11 +231,12 @@ test('C8 fixture 8: hostile ranks / strings / arrays / prototype keys / creep: b
   });
 });
 
-test('C8 fixture 9: codex bits for the 6 evolutions + both c: keys + Friend titles are kept, not NEW again', () => {
+test('C8 fixture 9: codex bits for the 6 evolutions + both c: keys are kept, not NEW again; C10: the Friend titles are retired (LOCKED Q3)', () => {
   const v6 = load(FX.f9_codex);
   const s = withOn(() => load(FX.f9_codex));
   assert.deepEqual(s.codex, v6.codex);
-  assert.deepEqual(s.titles, v6.titles);
+  assert.deepEqual(v6.titles, { got: ['friend_wolves', 'friend_ravens'], pick: 'friend_wolves' }, 'switch off: titles untouched');
+  assert.deepEqual(s.titles, { got: [], pick: '' }, 'switch on: Friend of Wolves / Ravens dropped for everyone (COMPANIONS Q1-Q3 (3))');
   assert.deepEqual(s.stats.evolved, v6.stats.evolved);
   assert.ok(s.codex.read.length > 0 && s.codex.read === s.codex.told);
 });

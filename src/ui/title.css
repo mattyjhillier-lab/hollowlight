@@ -210,3 +210,6 @@ html.touch .overlay.u3 .u3-bar .lg-btn__key { display: none; }
   .overlay.u3.ld-respirit .u3-hero-screen .u3-bar > :first-child { flex: 0 0 34%; }
   .overlay.u3.ld-respirit .u3-hero-screen .u3-bar > :last-child { flex: 1 1 auto; }
 }
+/* Companions v2 C10: the companion row on a hero card (tiny code-drawn portrait + 'with Howie, her Tracker') */
+.overlay.u3 .u3-kit__petimg { flex: none; width: 28px; height: 28px; object-fit: contain; pointer-events: none; }
+.overlay.u3 .u3-kit__pet { color: #d6ecff; }

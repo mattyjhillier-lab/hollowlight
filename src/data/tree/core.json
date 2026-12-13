@@ -2184,6 +2184,11 @@
     "angle": 155
    },
    "givesWayTo": "gt_whirlwinds"
+  },
+  "branches": {
+   "summoner": {
+    "blurb": "The old pack's roads. The wind spirit lives here now: little whirlwinds that sweep foes away."
+   }
   }
  }
 }

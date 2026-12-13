@@ -9,7 +9,7 @@ import { tierRecords, MAX_GLASS } from './tiers.js';
 import { TIER_IDS } from '../sim/tiers.js';
 import { cleanHints } from '../ui/whispers.js';
 import { cleanIntros, withIntro, VETERAN_SEEN } from '../ui/introcopy.js';
-import { cleanCodex, cleanTitles, defaultCodex, defaultTitles, registerHeroBits } from '../meta/codex.js';
+import { cleanCodex, cleanTitles, defaultCodex, defaultTitles, registerHeroBits, liveTitles, retiredTitleIds } from '../meta/codex.js';
 import { cleanUiScale } from '../ui/uiscale.js';
 import { cleanChars, cleanPick, legacySeed } from './chars.js';
 import { cleanCosm, compactCosm } from '../meta/cosmetics.js';
@@ -187,7 +187,7 @@ function mergeNotes(old, add) {
   for (const [k, v] of Object.entries(add || {})) {
     if (k === 'regrowth' && isObj(o.regrowth)) o[k] = { gold: int(o.regrowth.gold, 0) + v.gold, shards: int(o.regrowth.shards, 0) + v.shards, nodes: int(o.regrowth.nodes, 0, 0, 1e4) + v.nodes };
     else if (k === 'treeResetNotice' && isObj(o.treeResetNotice)) { const t = o.treeResetNotice; o[k] = { gold: int(t.gold, 0) + v.gold, shards: int(t.shards, 0) + v.shards, glass: int(t.glass, 0) + v.glass, nodes: int(t.nodes, 0, 0, 1e4) + v.nodes }; }
-    else if (k === 'summonsNotice' && isObj(o.summonsNotice)) { const t = o.summonsNotice; o[k] = { gold: int(t.gold, 0) + v.gold, shards: int(t.shards, 0) + v.shards, nodes: int(t.nodes, 0, 0, 1e4) + v.nodes }; } // C8
+    else if (k === 'summonsNotice' && isObj(o.summonsNotice)) { const t = o.summonsNotice; o[k] = { gold: int(t.gold, 0) + v.gold, shards: int(t.shards, 0) + v.shards, nodes: int(t.nodes, 0, 0, 1e4) + v.nodes, ...(int(t.titles, 0, 0, 3) ? { titles: int(t.titles, 0, 0, 3) } : {}) }; } // C8 (C10: a waiting titles line is kept)
     else if (k === 'respirit' && isObj(o.respirit)) continue; // C8: one flag per profile, never duplicated
     else o[k] = v;
   }
@@ -229,9 +229,18 @@ function notesOf(o) {
   if (isObj(o) && TREE_DATA && retireOn(TREE_DATA.balance)) {
     const r = o.respirit;
     if (isObj(r) && typeof r.from === 'string' && RETIRED_STARTERS.includes(r.from) && out.starter && out.starter.weapon === r.from) out.respirit = { from: r.from };
-    if (isObj(o.summonsNotice)) { const t = o.summonsNotice; out.summonsNotice = { gold: int(t.gold, 0), shards: int(t.shards, 0), nodes: int(t.nodes, 0, 0, 1e4) }; }
+    if (isObj(o.summonsNotice)) { const t = o.summonsNotice; out.summonsNotice = { gold: int(t.gold, 0), shards: int(t.shards, 0), nodes: int(t.nodes, 0, 0, 1e4), ...(int(t.titles, 0, 0, 3) ? { titles: int(t.titles, 0, 0, 3) } : {}) }; } // C10: titles = bitmask of retired titles the save held (1 wolves, 2 ravens)
   }
   return out;
+}
+
+// C10: a retired title dropped on this load joins a waiting summons notice (bit i = retiredTitleIds()[i]). No notice waiting = nothing to add.
+function titleNote(notes, gone) {
+  if (!gone.length || !isObj(notes.summonsNotice)) return notes;
+  const ids = retiredTitleIds(TREE_DATA);
+  let m = int(notes.summonsNotice.titles, 0, 0, 3);
+  for (const id of gone) { const i = ids.indexOf(id); if (i >= 0 && i < 2) m |= 1 << i; }
+  return { ...notes, summonsNotice: { ...notes.summonsNotice, titles: m } };
 }
 
 // Free-form id->value map (unlocks): short safe ids, bounded numbers/bools only.
@@ -297,6 +306,10 @@ export function sanitize(raw, now = Date.now()) {
   }
   const seenIn = isCompact(raw.seen) ? decodeSeen(raw.seen, TREE) : raw.seen;
   const tree = TREE ? sanitizeTree(treeIn, stats, TREE, TREE_DATA, refund, raw.creep) : {};
+  // C10 (LOCKED COMPANIONS Q1-Q3 (3)): with the retire switch on (data flag), Friend of Wolves / Friend of Ravens are retired for everyone. A save
+  // that held one loses it here, and the once-only summons notice (if it is waiting) says so. Off = untouched.
+  const RET_T = !!(TREE_DATA && retireOn(TREE_DATA.balance));
+  const goneT = RET_T ? retiredTitleIds(TREE_DATA).filter((id) => cleanTitles(raw.titles).got.includes(id)) : [];
   return {
     version: SAVE_VERSION,
     createdAt: created,
@@ -309,12 +322,12 @@ export function sanitize(raw, now = Date.now()) {
     tree,
     creep: TREE ? sanitizeCreep(raw.creep, tree, TREE) : {},
     seen: TREE ? sanitizeSeen(seenIn, TREE) : {},
-    notes: legacy && legacy.starter && !(isObj(raw.notes) && isObj(raw.notes.starter)) ? notesOf({ ...(isObj(raw.notes) ? raw.notes : {}), ...legacyStarter(legacy.starter) }) : notesOf(raw.notes),
+    notes: titleNote(legacy && legacy.starter && !(isObj(raw.notes) && isObj(raw.notes.starter)) ? notesOf({ ...(isObj(raw.notes) ? raw.notes : {}), ...legacyStarter(legacy.starter) }) : notesOf(raw.notes), goneT),
     chars,
     hints: cleanHints(raw.hints),
     intros: cleanIntrosField(raw, stats),
     codex: cleanCodex(raw.codex), // CX1: hex bitsets only, unknown bits dropped, bad types -> empty (added inside v3: older saves read as v 0)
-    titles: cleanTitles(raw.titles), // CX6: ids from the fixed TITLES list only; pick must be an earned id
+    titles: RET_T ? liveTitles(raw.titles, TREE_DATA, true) : cleanTitles(raw.titles), // CX6: ids from the fixed TITLES list only; pick must be an earned id. C10: retire switch on = retired titles dropped
     cosm: compactCosm(cleanCosm(raw.cosm, TREE_DATA)), // EXTRAS v1: known cosmetic / hero / look ids only; anything else dropped
     settings: {
       masterVol: num(st.masterVol, ds.masterVol, 0, 1),

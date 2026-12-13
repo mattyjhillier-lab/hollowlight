@@ -8,6 +8,11 @@ import { buildChip, buildPurses } from './lanternsui.js';
 import { LANTERN } from './lanterncopy.js';
 import { CX } from './codexcopy.js';
 import { CHARS } from './charcopy.js';
+function petIcon(src) { // C10: a tiny code-drawn portrait of the companion (made by ui.js), else the flame icon
+  if (typeof src !== 'string' || !src.startsWith('data:image/png')) return icon('flame');
+  const i = el('img', 'u3-kit__petimg'); i.alt = ''; i.src = src; i.draggable = false;
+  return i;
+}
 
 const add = (p, ...kids) => { for (const k of kids) if (k) p.appendChild(k); return p; };
 const cls = (node, c) => { node.classList.add(c); return node; };
@@ -109,14 +114,15 @@ export function buildHeroSelect({ heroes = [], portraits = {}, selected, onStart
   };
   heroes.forEach((h) => {
     const c = el('div', 'u3-hero lg-card lg-frame', null, { role: 'radio', 'aria-label': `${h.name}${h.epithet ? `, ${h.epithet}` : ''}` });
-    const sr = el('span', 'u3-sr', `${h.badge ? `${h.badge}. ` : ''}${h.pips ? `${HERO.health} ${h.pips.health} of 5. ${HERO.speed} ${h.pips.speed} of 5. ` : ''}${h.weapon ? `${h.weapon}. ` : ''}${h.ability}. ${h.gift}`, { id: nid('d') });
+    const sr = el('span', 'u3-sr', `${h.badge ? `${h.badge}. ` : ''}${h.pips ? `${HERO.health} ${h.pips.health} of 5. ${HERO.speed} ${h.pips.speed} of 5. ` : ''}${h.weapon ? `${h.weapon}. ` : ''}${h.ability}. ${h.companion ? `${h.companion}. ` : ''}${h.gift}`, { id: nid('d') });
     c.setAttribute('aria-describedby', sr.getAttribute('id'));
     const por = el('div', 'u3-por', null, { 'aria-hidden': 'true' });
     if (portraits[h.id]) { const img = el('img', 'u3-por__img'); img.alt = ''; img.src = portraits[h.id]; img.draggable = false; add(por, img); }
     const st = el('div', 'u3-state');
     const stat = (label, n) => add(el('div', 'u3-stat'), el('span', 'u3-stat__l ty-kicker', label), pips({ total: 5, filled: n, label }));
     const kit = el('div', 'u3-kit');
-    add(kit, h.weapon && add(el('span', 'u3-kit__row ty-label'), weaponEmblem(h.weaponId), el('span', null, h.weapon)), add(el('span', 'u3-kit__row ty-label'), Object.hasOwn(EMBLEM_OF, h.abilityId) ? weaponEmblem(h.abilityId) : icon('flame'), el('span', null, h.ability)));
+    add(kit, h.weapon && add(el('span', 'u3-kit__row ty-label'), weaponEmblem(h.weaponId), el('span', null, h.weapon)), add(el('span', 'u3-kit__row ty-label'), Object.hasOwn(EMBLEM_OF, h.abilityId) ? weaponEmblem(h.abilityId) : icon('flame'), el('span', null, h.ability)),
+      h.companion && add(el('span', 'u3-kit__row u3-kit__pet ty-label'), petIcon(h.petImg), el('span', null, h.companion))); // C10
     const info = el('div', 'u3-info', null, { 'aria-hidden': 'true' });
     const name = h.badge ? add(el('span', 'u3-name u3-name--badge'), el('span', null, h.name), el('span', 'u3-badge ty-label', String(h.badge))) : el('span', 'u3-name', h.name);
     add(info, st, name, h.epithet && el('span', 'u3-epithet', h.epithet), h.line && el('p', 'u3-line ty-body', h.line),

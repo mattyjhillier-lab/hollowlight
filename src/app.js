@@ -26,7 +26,8 @@ import { buildTreeView } from './meta/treeview.js';
 import { compileTree, aggregateMods, presetTree, buy as buyNode, respec as respecTree, closestUnlocks, nodeStatus } from './meta/tree.js';
 import { cardFor, hasIntro, withIntro, introsForOffer, CARDS, INTRO_IDS, cleanIntros } from './ui/introcopy.js';
 import { Whispers, DUR as WHISPER_DUR, startBits, resultTeach, TIPS_AGAIN, tourDue, withBit } from './ui/whispers.js';
-import { almanac, adopt, markRead, markTold, withTitles } from './meta/codex.js';
+import { almanac, adopt, markRead, markTold, withTitles, liveTitles, retiredTitleIds } from './meta/codex.js';
+import { PETX } from './ui/companioncopy.js'; // C10: the retired-titles line of the summons notice
 import { queue as celQueue, ledgerLine } from './meta/celebrate.js';
 import { TITLES } from './ui/codexcopy.js';
 import { SPIRIT_LINES } from './ui/titlecopy.js';
@@ -101,6 +102,8 @@ export const app = {
   ownedWeapons() { return liveIds(data, startableWeapons(data, treeDef, this.save.data.tree), this.retireNow()); },
   // Companions v2 C7: the retire switch for THIS session: the data flag, or ?retire=1 (a debug run). Never writes the save.
   retireNow() { return retireOn(data.balance, this.params && this.params.retire === true ? true : undefined); },
+  // Companions v2 C10: the companions switch for THIS session (data flag balance.companions, or ?companion=1 = a debug run). Read-only screens only.
+  companionsNow() { return (this.params && this.params.companion === true) || data.balance.companions === true; },
 
   startRunNow(characterId, tier = 'normal', weaponId = null) {
     const p = this.params;
@@ -394,7 +397,10 @@ export const app = {
   summonsNoticeData() {
     if (this.save.readOnly || !retireOn(data.balance)) return null;
     const n = this.save.data.notes && this.save.data.notes.summonsNotice;
-    return n && typeof n === 'object' ? n : null;
+    if (!n || typeof n !== 'object') return null;
+    const m = Number.isInteger(n.titles) ? n.titles : 0; // C10: retired titles the save held (bitmask over retiredTitleIds)
+    const names = retiredTitleIds(data).filter((id, i) => i < 2 && (m & (1 << i))).map((id) => TITLES[id].name);
+    return names.length ? { ...n, titlesLine: PETX.titlesRest(names) } : n;
   },
   clearSummonsNotice() {
     if (this.save.data.notes && this.save.data.notes.summonsNotice) { delete this.save.data.notes.summonsNotice; this.save.saveNow(); }
@@ -561,10 +567,10 @@ export const app = {
     const heroName = heroId ? splitName(data.characters[heroId].name).name : '';
     const canNew = this.hasProgress() && !L.locked && !L.legacyMode;
     return {
-      lantern: { id: entry.id, name: entry.name, title: s.titles && s.titles.pick && TITLES[s.titles.pick] ? TITLES[s.titles.pick].name : '' },
+      lantern: (() => { const t = liveTitles(s.titles, data, this.retireNow()); return { id: entry.id, name: entry.name, title: t && t.pick && TITLES[t.pick] ? TITLES[t.pick].name : '' }; })(), // C10: a retired title never shows
       almanac: this.almanacEntry(),
       chars: s.chars && Object.values(s.chars).some((c) => c && c.woke) ? { line: charsLine(s, data) } : null, // CH5: the Characters page, once a hero is awake
-      bands: (s.titles && s.titles.got ? s.titles.got.length : 0),
+      bands: (() => { const t = liveTitles(s.titles, data, this.retireNow()); return t && t.got ? t.got.length : 0; })(),
       purses: purses(s, tiers),
       whisper: continueWhisper(heroName, { id: this.nextNightId(s), name: resolveTier(data.tiers, this.firstChapter(), this.nextNightId(s)).name }),
       treeDot: treeAffordable(treeDef, s, data),
@@ -875,7 +881,7 @@ export const app = {
   // ------------------------------------------------------------------ CX1-CX6 the Almanac + celebrations (derived from the save; two small fields)
   // Reads / tells / titles persist only for a writable lantern outside debug runs (screenshots and ?auto= runs never touch the save).
   canKeepCodex() { return !this.isDebugRun() && !this.save.readOnly; },
-  book(save = this.save.data) { return almanac(save, data, treeDef, { openTiers: this.openTiers(save) }); },
+  book(save = this.save.data) { return almanac(save, data, treeDef, { openTiers: this.openTiers(save), retire: this.retireNow(), companions: this.companionsNow() }); }, // C10: the session's switches
   // An old save (codex v 0): what it already holds is read + told, so the first visit is calm. Run before any banking.
   adoptCodex() {
     const s = this.save.data;
@@ -893,7 +899,7 @@ export const app = {
   almanacView() {
     this.adoptCodex();
     const s = this.save.data;
-    return { book: this.book(s), titles: s.titles, calm: !!s.settings.reducedMotion };
+    return { book: this.book(s), titles: liveTitles(s.titles, data, this.retireNow()), calm: !!s.settings.reducedMotion }; // C10: retired titles hidden
   },
   almanacRead(keys) {
     const c = markRead(this.save.data.codex, Array.isArray(keys) ? keys : []);
@@ -901,7 +907,7 @@ export const app = {
   },
   pickTitle(id) {
     const t = this.save.data.titles;
-    if (!t || !t.got.includes(id)) return;
+    if (!t || !t.got.includes(id) || !liveTitles(t, data, this.retireNow()).got.includes(id)) return; // C10: a retired title cannot be picked
     const n = { got: t.got, pick: id };
     if (this.canKeepCodex()) this.save.setTitles(n); else this.save.data.titles = n;
   },
@@ -959,7 +965,7 @@ export const app = {
     { const s = this.save.data; let ch = null; try { ch = sim.state === 'victory' ? null : this.cheapestLantern(); } catch { ch = null; } b.teach = resultTeach({ won: sim.state === 'victory', stats: s.stats, treeOwned: Object.keys(s.tree || {}).length > 0, cheapest: ch, gold: s.gold }); }
     b.cel = this.runCelebrations(sim.state === 'victory');
     // CH6: the Bond beat (Bond level, keepsake, a hero waking) joins the celebration queue at results
-    { const bc = b.bond ? bondCelebration(b.bond, data) : []; if (bc.length) { const c = b.cel || { cards: [], ledger: null, any: false }; b.cel = { ...c, cards: mergeBond(c.cards, bc) }; } }
+    { const bc = b.bond ? bondCelebration(b.bond, data, { companions: this.companionsNow() }) : []; if (bc.length) { const c = b.cel || { cards: [], ledger: null, any: false }; b.cel = { ...c, cards: mergeBond(c.cards, bc) }; } }
     if (!this.save.persistent) b.note = 'Browser storage unavailable: progress is kept only until you close this tab. Use Settings > Export save.';
     return b;
   },
@@ -1069,7 +1075,8 @@ export const app = {
       spiritChoices: (h) => this.spiritChoices(h),
       lastLoadout: (h) => this.lastLoadout(h),
       bondLevel: (h) => bondLevel(this.save.data, data, h),
-      charsView: () => charsView(this.save.data, data, treeDef),
+      charsView: () => charsView(this.save.data, data, treeDef, { companions: this.companionsNow() }), // C10: companion panel with the switch on
+      companionsOn: () => this.companionsNow(), // C10: hero-card companion line
       wearView: (h, sel) => { this.syncCostumes(); return wearView(this.save.data, data, treeDef, h, sel, treeInfo); }, // EXTRAS v1 Wear drawer (+ WARDROBE v2 ring shelf)
       setWear: (h, sel) => this.setWear(h, sel),
       closeSettings: () => { if (!this.sim) this.showMenu(); },

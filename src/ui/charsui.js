@@ -48,12 +48,19 @@ export function buildCharacters({ view = [], portraits = {}, selected = null, on
         const fill = el('span', 'ch-bar__fill'); fill.style.setProperty('--f', String(v.bond.frac)); add(bar, fill);
         add(info, add(el('div', 'ch-bondrow'), el('span', 'ch-badge ty-small', `Bond ${v.bond.lvl}`), bar), el('p', 'ch-bondline ty-small', v.bond.line));
       }
+      if (v.companion) { // C10: the companion panel beside the Bond bar: who walks with the hero, and the four Bond steps lit / dim like the gifts
+        const C = v.companion;
+        const pips = el('ol', 'ch-comp__steps', null, { 'aria-label': `${C.name}: ${C.count}` });
+        for (const x of C.steps) add(pips, add(el('li', `ch-comp__step${x.lit ? ' is-lit' : ''}`, null, { title: x.text }), el('span', 'ch-comp__lvl ty-small', `${x.lvl}`), el('span', 'ch-comp__sn ty-small', x.name)));
+        add(info, add(el('div', 'ch-comp'), add(el('div', 'ch-comp__head'), el('span', 'ch-comp__k ty-kicker', C.head), el('span', 'ch-comp__n ty-label', C.line), el('span', 'ch-comp__c ty-small', C.count)), pips));
+      }
       add(top, por, info);
       const skill = add(el('div', 'ch-skill'), el('div', 'ch-skill__k ty-kicker', `${CHARS.skill} · ${v.ability.cd}s`), el('div', 'ch-skill__n', v.ability.name), el('p', 'ch-skill__d ty-small', v.ability.desc));
       const stats = el('div', 'ch-stats');
       for (const s of v.stats) add(stats, stat(s));
       const perks = el('ol', 'ch-perks', null, { 'aria-label': CHARS.perks });
-      for (const p of v.perks) add(perks, add(el('li', `ch-perk${p.lit ? ' is-lit' : ''}`), el('span', 'ch-perk__l ty-small', `Bond ${p.lvl}`), el('span', 'ch-perk__n ty-label', p.name), el('span', 'ch-perk__t ty-small', p.text)));
+      for (const p of v.perks) add(perks, add(el('li', `ch-perk${p.lit ? ' is-lit' : ''}`), el('span', 'ch-perk__l ty-small', `Bond ${p.lvl}`), el('span', 'ch-perk__n ty-label', p.name), el('span', 'ch-perk__t ty-small', p.text),
+        p.also ? el('span', 'ch-perk__also ty-small', p.also, { title: p.alsoText }) : null)); // C10: the companion step on the same level, one gift per row
       add(page, top, skill, stats, el('div', 'ch-perkhead ty-kicker', CHARS.perks), perks, el('p', 'ch-note ty-small', CHARS.banked));
     } else {
       const k = v.keep || { line: CHARS.sleeping, hint: '', desc: '' };

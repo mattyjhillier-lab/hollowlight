@@ -107,7 +107,8 @@ export function heroPips(c) {
 }
 
 /** Everything a hero card shows, from the data row; strings only. */
-export function heroView(id, c, weaponName) {
+// opts.companion: Companions v2 C10 hero-card line ('with Howie, her Tracker'), passed only while the companions switch is on.
+export function heroView(id, c, weaponName, opts = {}) {
   const n = splitName(c && c.name);
   const copy = HERO_LINES[id] || null;
   const trait = typeof (c && c.traitText) === 'string' ? c.traitText : '';
@@ -120,5 +121,6 @@ export function heroView(id, c, weaponName) {
     ability: c && c.ability && typeof c.ability.name === 'string' ? `${c.ability.name}${cd}` : '',
     abilityId: c && c.ability && typeof c.ability.id === 'string' ? c.ability.id.slice(0, 40) : '',
     pips: heroPips(c),
+    ...(opts && typeof opts.companion === 'string' && opts.companion ? { companion: opts.companion, petImg: typeof opts.petImg === 'string' ? opts.petImg : '' } : {}),
   };
 }

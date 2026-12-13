@@ -2022,9 +2022,10 @@ export class TreeScreen {
     if (!gold && !shards && !q(n.nodes)) { if (this.api.clearSummonsNotice) this.api.clearSummonsNotice(); return; }
     const h = el('div', 'ts-noticeh', RESPIRIT.noticeHead);
     const p = el('p', 'ts-noticep', RESPIRIT.notice(fmtN(gold), shards ? fmtN(shards) : ''));
+    const t = typeof n.titlesLine === 'string' && n.titlesLine ? el('p', 'ts-noticep', n.titlesLine.slice(0, 160)) : null; // C10: retired titles (Friend of Wolves / Ravens)
     const b = btn('ts-btn', RESPIRIT.ok);
     b.addEventListener('click', () => this.dismissNotice());
-    this.noticeEl.replaceChildren(h, p, b);
+    this.noticeEl.replaceChildren(...[h, p, t, b].filter(Boolean));
     this.noticeEl.classList.add('open');
     this.noticeShown = true;
     this.noticeKind = 'summons';

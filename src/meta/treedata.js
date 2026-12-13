@@ -270,7 +270,7 @@ function specIdx(frag) {
 
 // C8 core.retireSummons (the tree v7 step's data, applied only with the retire switch): validated on every compose so a bad block fails the
 // build whichever way the switch stands. Returns the block or null (absent).
-const RS_KEYS = ['_note', 'version', 'clusters', 'retired', 'legacyDrop', 'roads', 'patch', 'orbits', 'teaser'];
+const RS_KEYS = ['_note', 'version', 'clusters', 'retired', 'legacyDrop', 'roads', 'patch', 'orbits', 'teaser', 'branches'];
 function checkRetireStep(core, clusters) {
   const R = core.retireSummons;
   if (R === undefined) return null;
@@ -295,6 +295,11 @@ function checkRetireStep(core, clusters) {
   const T = R.teaser;
   ensure(isObj(T) && Object.keys(T).every((k) => ['node', 'orbit', 'givesWayTo'].includes(k)) && isObj(T.node) && T.node.teaser === true && T.node.kind === 'teaser' && typeof T.node.id === 'string' && T.node.id.startsWith('tz_') && typeof T.givesWayTo === 'string' && ID_RE.test(T.givesWayTo), 'retireSummons.teaser {node: a tz_ teaser, orbit, givesWayTo}');
   checkOrbit(T.orbit, 'retireSummons.teaser');
+  // C10: switch-on branch copy (blurb only; e.g. the Summoner branch no longer says wolves and ravens)
+  if (R.branches !== undefined) {
+    ensure(isObj(R.branches) && Object.keys(R.branches).length <= 8, 'retireSummons.branches');
+    for (const [b, v] of Object.entries(R.branches)) ensure(own(core.branches, b) && isObj(v) && Object.keys(v).length === 1 && typeof v.blurb === 'string' && v.blurb.length >= 1 && v.blurb.length <= 160, `retireSummons.branches.${b} must be {blurb} of a known branch`);
+  }
   // the permanent teaser's id and core idx are reserved whichever way the switch stands: never a live lantern, never a tombstone
   ensure(!ids.has(T.node.id) && !core.nodes.some((s) => isObj(s) && (s.id === T.node.id || s.idx === T.node.idx)) && !slots.has(`core:${T.node.idx}`), `retireSummons.teaser: ${T.node.id} / core idx ${T.node.idx} is reserved`);
   return R;
@@ -363,7 +368,8 @@ export function composeTree(files, data = null, opts = null) {
       for (const [k, v] of Object.entries(RS.patch[s.id])) { if (v === null) delete o[k]; else o[k] = v; }
       return o;
     };
-    core = { ...core, version: RS.version, retired: [...core.retired, ...RS.retired], legacyIds: core.legacyIds.filter((id) => !RS.legacyDrop.includes(id)), nodes: core.nodes.filter((s) => !gone.has(s.id)).map(patchNode) };
+    const branches = RS.branches ? Object.fromEntries(Object.entries(core.branches).map(([b, v]) => [b, own(RS.branches, b) ? { ...v, blurb: RS.branches[b].blurb } : v])) : core.branches; // C10
+    core = { ...core, branches, version: RS.version, retired: [...core.retired, ...RS.retired], legacyIds: core.legacyIds.filter((id) => !RS.legacyDrop.includes(id)), nodes: core.nodes.filter((s) => !gone.has(s.id)).map(patchNode) };
     for (const id of Object.keys(RS.patch)) ensure(core.nodes.some((s) => s.id === id), `retireSummons.patch: ${id} is not a live core node`);
     for (const wid of RS.clusters) if (own(clusters, wid)) { ghost[wid] = clusters[wid]; delete clusters[wid]; }
     for (const [wid, o] of Object.entries(RS.orbits)) if (own(clusters, wid)) clusters[wid] = { ...clusters[wid], orbit: o };

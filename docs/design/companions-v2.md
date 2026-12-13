@@ -100,6 +100,7 @@ Fixtures (tests/fixtures/saves/, one test each): 1 v5 Wren wolves starter, only 
 - Completions count LIVE content only: `c:spirits` and the book count non-retired evolutions/pages, so a fresh save can still complete both (test).
 - Titles Friend of Wolves / Friend of Ravens: QUESTION 3 (default: owners keep them forever, hidden for everyone else).
 - Hero card companion line (e.g. "with Howie, her Tracker"), Characters page companion panel beside the Bond bar (steps lit/dim like the five Bond gifts), results Bond beat lines name the companion. Old Pack costume (zero power, append-only cosm id) for saves that evolved Ghost Wolves at least once: DEFAULT kept (N3).
+- **BUILT C10 (2026-12-13)**: LOCKED rows C10 CHOICES + COMPANIONS C10 BUILT. Titles follow LOCKED Q3 (retired for everyone), not the default above. Not built: Old Pack costume (art round), pawprint/fetch art, howl/spark sounds (queued).
 
 ## 9. Balance plan
 - C1 BASELINE (done in this chunk, before any companion change): docs/companions-baseline/ (commands in run.sh, numbers in SUMMARY.txt). Fresh Twilight per hero x starter, mid tree, max tree; 100 seeds per cell, random + focus bots.

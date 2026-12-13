@@ -9,6 +9,8 @@ import { INTRO } from './introcopy.js';
 import { glyph as introGlyph } from './introui.js';
 import { portraitUrl } from '../gfx/husk/portrait.js';
 import { MARKS } from '../sim/marks.js';
+import { PETX } from './companioncopy.js'; // C10 companion pages + resting spirits
+import { petPortraitUrl } from '../gfx/petportrait.js';
 
 const add = (p, ...kids) => { for (const k of kids) if (k) p.appendChild(k); return p; };
 const fmt = (n) => Math.max(0, Math.floor(Number(n) || 0)).toLocaleString('en-GB');
@@ -182,11 +184,17 @@ export function buildAlmanac({ book, from = 'title', tab = null, focus = null, h
 
   // ---- SPIRITS
   function spiritChip(w) {
+    if (w.resting) { // C10: a retired spirit, shown only to a lantern that walked with it; its found evolutions stay readable
+      const rd = el('i', 'cx-wdot', null, { 'aria-hidden': 'true' });
+      rd.style.background = '#5d6578';
+      return item('cx-wchip is-resting', w.evos.map((e) => e.key), `${w.name}, ${PETX.resting}`, [rd, el('span', 'cx-nm', w.name), el('span', 'cx-ct', PETX.resting.toLowerCase())], () => spiritEntry(w));
+    }
     const dot = el('i', 'cx-wdot', null, { 'aria-hidden': 'true' });
     dot.style.background = w.known && w.found ? w.color : '#5d6578';
     return item(w.known ? 'cx-wchip' : 'cx-wchip is-unk', w.evos.map((e) => e.key), `${w.known ? w.name : 'Unknown spirit'}, ${w.found} of ${w.evos.length} evolutions found`, [dot, el('span', 'cx-nm', w.known ? w.name : CX.unknown), el('span', 'cx-ct', w.known ? `${w.found}/${w.evos.length}` : CX.sleeping.toLowerCase())], () => spiritEntry(w));
   }
   function spiritEntry(w) {
+    if (w.resting) add(entry, add(el('div', 'cx-etxt'), el('div', 'cx-sub', PETX.resting), el('h2', 'cx-h2', w.name), el('p', 'cx-sub2', PETX.restingLine), w.found ? el('p', 'cx-sub', PETX.restingFound(w.found)) : null));
     const row = el('div', 'cx-socks');
     for (const e of w.evos) {
       const c = el('section', `cx-sockcard is-${e.state}`, null, { 'aria-label': e.state === 'found' ? `${e.name}, found` : e.state === 'sealed' ? `${e.verb}, not yet found` : 'Sleeping evolution' });
@@ -219,8 +227,31 @@ export function buildAlmanac({ book, from = 'title', tab = null, focus = null, h
     add(head, pic, add(el('div', 'cx-etxt'), h.weapon ? el('div', 'cx-sub', h.weapon) : null, el('h2', 'cx-h2', h.name), el('div', 'cx-sub', h.epithet)));
     add(entry, head);
     if (h.walked) {
-      add(entry, el('p', 'cx-quote', h.blurb), add(el('div', 'cx-page'), el('span', 'cx-k', CX.ability), el('div', 'cx-v', `${h.ability}: ${h.abilityText}`)), el('p', 'cx-sub', CX.heroWalked(h.runs, h.clears)));
+      add(entry, el('p', 'cx-quote', h.blurb), add(el('div', 'cx-page'), el('span', 'cx-k', CX.ability), el('div', 'cx-v', `${h.ability}: ${h.abilityText}`)), h.pet ? add(el('div', 'cx-page'), el('span', 'cx-k', PETX.panel), el('div', 'cx-v', h.pet)) : null, el('p', 'cx-sub', CX.heroWalked(h.runs, h.clears)));
     } else add(entry, el('p', 'cx-sub2', h.open ? CX.heroPick(h.name) : CX.heroLocked));
+  }
+
+  // ---- COMPANIONS (C10, companions switch on only): a card per hero's pet after the heroes; the page shows the job and the four Bond steps
+  function petPic(p, cls) {
+    const u = p.met ? petPortraitUrl(p.id) : null;
+    return u ? add(el('span', `${cls} cx-pic--pet`), img(u, 'cx-img')) : add(el('span', `${cls} cx-pic--sil`), silhouette());
+  }
+  function petCard(p) {
+    const label = p.met ? `${p.name}, ${p.kicker}, ${PETX.bond(p.heroName, p.bond)}` : `${PETX.unknown}, ${p.heroName}`;
+    return item(p.met ? 'cx-petcard' : 'cx-petcard is-unk', [p.key], label, [petPic(p, 'cx-pic'), el('span', 'cx-nm', p.met ? p.name : CX.unknown), el('span', 'cx-ct', p.met ? PETX.stepAt(p.bond) : CX.notMet)], () => petEntry(p));
+  }
+  function petEntry(p) {
+    const head = el('div', 'cx-ehead');
+    add(head, petPic(p, 'cx-epic'), add(el('div', 'cx-etxt'), el('div', 'cx-sub', p.met ? p.kicker : PETX.unknown), el('h2', 'cx-h2', p.met ? p.name : CX.unknown), el('div', 'cx-sub', p.met ? PETX.bond(p.heroName, p.bond) : PETX.unmet(p.heroName))));
+    add(entry, head);
+    if (!p.met) return;
+    add(entry, el('p', 'cx-quote', `“${p.quote}”`), el('p', 'cx-sub2', p.line), add(el('div', 'cx-page'), el('span', 'cx-k', PETX.job), el('div', 'cx-v', p.does)));
+    for (const st of p.steps) {
+      const row = el('div', `cx-page cx-petstep${st.lit ? ' is-lit' : ' is-lock'}`);
+      add(row, el('span', 'cx-k', PETX.stepAt(st.lvl)), add(el('div', 'cx-v'), el('b', 'cx-lt', st.name), el('div', st.lit ? 'cx-lx' : 'cx-lx is-dim', st.lit ? st.text : `${st.text} ${PETX.stepLocked(st.lvl)}.`)));
+      add(entry, row);
+    }
+    add(entry, el('p', 'cx-sub', PETX.growNote));
   }
 
   // ---- NIGHTS
@@ -287,10 +318,10 @@ export function buildAlmanac({ book, from = 'title', tab = null, focus = null, h
     items = [];
     list.replaceChildren();
     entry.replaceChildren();
-    list.className = `cx-list cx-list--${id}`;
+    list.className = `cx-list cx-list--${id}${id === 'heroes' && book.pets && book.pets.length ? ' cx-list--pets' : ''}`; // C10: companions on = 6 cards
     root.setAttribute('data-page', id);
     if (sheetOpen) { sheetOpen = false; root.classList.remove('cx-sheet'); }
-    const make = id === 'foes' ? book.foes.map(foeCard) : id === 'spirits' ? book.spirits.map(spiritChip) : id === 'heroes' ? book.heroes.map(heroCard) : id === 'places' ? book.places.map(placeCard) : book.nights.map(nightCard);
+    const make = id === 'foes' ? book.foes.map(foeCard) : id === 'spirits' ? book.spirits.map(spiritChip) : id === 'heroes' ? [...book.heroes.map(heroCard), ...(book.pets || []).map(petCard)] : id === 'places' ? book.places.map(placeCard) : book.nights.map(nightCard);
     for (const b of make) add(list, b);
     refreshDots();
     // open on the newest entry (a NEW one first), else the first known
@@ -300,7 +331,7 @@ export function buildAlmanac({ book, from = 'title', tab = null, focus = null, h
     else if (first) first.classList.add('is-sel');
     if (focusTab === 'item' && first) first.focus();
   }
-  function tabOf(k) { return k.startsWith('s:') || k.startsWith('sp:') || k === 'c:places' ? 'places' : k.startsWith('f') ? 'foes' : k.startsWith('e:') ? 'spirits' : k.startsWith('h:') ? 'heroes' : k.startsWith('n:') || k.startsWith('l:') ? 'nights' : ''; }
+  function tabOf(k) { return k.startsWith('s:') || k.startsWith('sp:') || k === 'c:places' ? 'places' : k.startsWith('f') ? 'foes' : k.startsWith('e:') ? 'spirits' : k.startsWith('h:') || k.startsWith('p:') ? 'heroes' : k.startsWith('n:') || k.startsWith('l:') ? 'nights' : ''; }
 
   function gridCols() {
     if (items.length < 2 || !items[0].offsetTop && !items[1].offsetTop) return cur === 'spirits' || cur === 'nights' ? 1 : 5;

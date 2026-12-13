@@ -1,0 +1,59 @@
+[
+ {
+  "view": "desk",
+  "state": {
+   "comp": true,
+   "retire": true,
+   "titles": {
+    "got": [
+     "friend_glyphs"
+    ],
+    "pick": ""
+   },
+   "notice": {
+    "gold": 26430,
+    "shards": 5,
+    "nodes": 36,
+    "titles": 1
+   }
+  }
+ },
+ {
+  "view": "phone",
+  "state": {
+   "comp": true,
+   "retire": true,
+   "titles": {
+    "got": [
+     "friend_glyphs"
+    ],
+    "pick": ""
+   },
+   "notice": {
+    "gold": 26430,
+    "shards": 5,
+    "nodes": 36,
+    "titles": 1
+   }
+  }
+ },
+ {
+  "view": "phoneland",
+  "state": {
+   "comp": true,
+   "retire": true,
+   "titles": {
+    "got": [
+     "friend_glyphs"
+    ],
+    "pick": ""
+   },
+   "notice": {
+    "gold": 26430,
+    "shards": 5,
+    "nodes": 36,
+    "titles": 1
+   }
+  }
+ }
+]

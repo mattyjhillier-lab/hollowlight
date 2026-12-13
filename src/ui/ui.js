@@ -33,6 +33,8 @@ import { WEAR } from './wearcopy.js';
 import './wear.css';
 import './nights.css';
 import { heroView, LOADOUT, SPIRIT_LINES, RESPIRIT } from './titlecopy.js';
+import { petOf } from './companioncopy.js'; // C10
+import { petPortraitUrl } from '../gfx/petportrait.js'; // C10: hero-card companion row
 import { buildPause } from './pause.js';
 import { buildSettings } from './settings.js';
 import { pauseView } from './u4copy.js';
@@ -374,7 +376,8 @@ export class UI {
     return ids.map((id) => {
       const c = this.data.characters[id];
       const lvl = h.bondLevel ? h.bondLevel(id) : 0;
-      return { ...heroView(id, c, ''), pips: null, badge: lvl > 0 ? LOADOUT.bond(lvl) : null };
+      const pet = h.companionsOn && h.companionsOn() ? petOf(c) : null; // C10: 'with Howie, her Tracker' while the companions switch is on
+      return { ...heroView(id, c, '', pet ? { companion: pet.with, petImg: petPortraitUrl(pet.id) || '' } : {}), pips: null, badge: lvl > 0 ? LOADOUT.bond(lvl) : null };
     });
   }
 

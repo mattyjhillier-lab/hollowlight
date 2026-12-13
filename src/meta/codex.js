@@ -4,7 +4,9 @@
 // Evolution flow v2: there are no recipes. An entry is found once the evolution was taken (stats.evolved); a riddle about its nature shows only when the Full Almanac lantern is owned.
 import { conditionProgress, describeNode } from './tree.js';
 import { evoTrigger } from '../sim/cards.js';
-import { retireOn } from '../sim/retire.js'; // W: Whirlwinds lands with the retire switch
+import { retireOn, isRetiredWeapon } from '../sim/retire.js'; // W: Whirlwinds lands with the retire switch; C10: retired spirits rest
+import { bondDef, levelOf } from './bond.js'; // C10: a companion page shows its hero's Bond
+import { petOf } from '../ui/companioncopy.js'; // C10 companion pages (p: keys)
 import { TIER_IDS, MARK_IDS, resolveTier } from '../sim/tiers.js';
 import { CX, PLACE, PLACE_IDS, FOE, PAGE, PAGE_LABEL, MARK_LINE, LORE, RIDDLE, TITLES, UNMET } from '../ui/codexcopy.js';
 
@@ -27,6 +29,7 @@ export const ENTRY_KEYS = Object.freeze([
   's:lamp', 's:road', 's:knot', 'sp:lamp:tells', 'sp:road:tells', 'sp:knot:tells', 'c:places', 'c:dragonfire_meteor', 'e:wildfire', 'e:cinder_wyrm', 'e:cinder_brand', // E7 Places (appended; s: a place, sp: its Tells page)
   'p:ophimber', // DM8: reserved slot for Ophimber (Lucinda's pet, she/her); p: a hero's pet. Nothing sets it until the release switch (DM10).
   'c:whirlwinds', 'e:eye_of_the_gale', 'e:gale_toss', 'e:dust_devils', // W Whirlwinds (appended after p:ophimber; its page shows only with the retire switch on)
+  'p:howie', 'p:flambe', // C10 companion pages (Wren's Howie, Elias's Flambé; p:ophimber above). Pages only with the companions switch on.
 ]);
 export const MAX_BITS_HEX = 64; // 256 entries before the field must grow (a save test checks the list fits)
 const KEY_INDEX = new Map(ENTRY_KEYS.map((k, i) => [k, i]));
@@ -149,6 +152,10 @@ export function almanac(save, data, def, opts = {}) {
   const cid = Object.keys(data.chapters || {})[0] || 'cursed_forest';
   const chName = data.chapters && data.chapters[cid] ? data.chapters[cid].name : '';
   const isNew = (k) => unlocked.has(k) && !read.has(k);
+  // C10: the switches this book is read with (true/false from the app session, incl. ?retire=1 / ?companion=1; else the data flags).
+  // Retire ON: retired spirits are RESTING pages (owners only), never counted, never a completion. Companions ON: the p: pages exist.
+  const RET = typeof opts.retire === 'boolean' ? opts.retire : retireOn(data.balance);
+  const COMP = typeof opts.companions === 'boolean' ? opts.companions : !!(data.balance && data.balance.companions === true);
   let gateOwned = (gid) => !gid || rank(s, gid) >= 1;
 
   // ---- foes
@@ -187,7 +194,20 @@ export function almanac(save, data, def, opts = {}) {
   const spirits = [];
   for (const wid of Object.keys(data.weapons || {})) {
     const w = data.weapons[wid];
-    if (w.unreleased || (w.afterRetire === true && !retireOn(data.balance))) continue; // staged weapon (not yet in players' hands; W: or landing with the retire switch): no Almanac page
+    if (w.unreleased || (w.afterRetire === true && !RET)) continue; // staged weapon (not yet in players' hands; W: or landing with the retire switch): no Almanac page
+    if (RET && isRetiredWeapon(data, wid)) { // C10: a resting spirit: shown only to a lantern that walked with it, found evolutions kept, nothing counted
+      const evos = [];
+      for (const eid of Object.keys(data.evolutions || {})) {
+        const ev = data.evolutions[eid];
+        const taken = ev.weapon === wid ? n0(evolved[eid]) : 0;
+        if (!taken) continue;
+        const key = `e:${eid}`;
+        unlocked.add(key); // its bit stays set (read / told), never in `live`
+        evos.push({ key, id: eid, state: 'found', verb: ev.verb, color: w.color || '#ffd27a', name: ev.name, codex: ev.codex, desc: typeof ev.desc === 'string' ? ev.desc : '', trigger: evoTrigger(data), taken });
+      }
+      if (evos.length || n0(used[wid]) > 0) spirits.push({ id: wid, known: true, resting: true, name: w.name, color: w.color || '#ffd27a', found: evos.length, evos });
+      continue;
+    }
     const wg = w.treeGate ? gateFor(def, 'weapon', wid) : null;
     const wKnown = !w.treeGate || gateOwned(wg) || n0(used[wid]) > 0;
     const evos = [];
@@ -222,7 +242,8 @@ export function almanac(save, data, def, opts = {}) {
     spirits.push({ id: wid, known: wKnown, name: wKnown ? w.name : '', color: w.color || '#ffd27a', found: evos.filter((x) => x.state === 'found').length, evos });
   }
 
-  spirits.sort((a, b) => Number(b.known) - Number(a.known)); // known spirits first (stable: data order inside each group)
+  const sOrd = (w) => (w.resting ? 2 : w.known ? 0 : 1);
+  spirits.sort((a, b) => sOrd(a) - sOrd(b)); // known spirits first, resting ones last (stable: data order inside each group)
 
   // ---- heroes
   const heroes = [];
@@ -237,7 +258,29 @@ export function almanac(save, data, def, opts = {}) {
     if (runs > 0) unlocked.add(key);
     const nm = split(c.name);
     const awake = isObj(s.chars) && isObj(s.chars[hid]) && s.chars[hid].woke === true; // CHARACTER SYSTEM v2: heroes wake by the starter pick / keepsakes
-    heroes.push({ key, id: hid, walked: runs > 0, open: awake || (!!c.treeGate && gateOwned(gid)), name: nm.name, epithet: nm.epithet, blurb: c.blurb || '', ability: c.ability ? c.ability.name : '', abilityText: c.ability ? c.ability.desc : '', runs, clears, weapon: '' }); // heroes are not tied to a spirit: no weapon line
+    const hv = { key, id: hid, walked: runs > 0, open: awake || (!!c.treeGate && gateOwned(gid)), name: nm.name, epithet: nm.epithet, blurb: c.blurb || '', ability: c.ability ? c.ability.name : '', abilityText: c.ability ? c.ability.desc : '', runs, clears, weapon: '' }; // heroes are not tied to a spirit: no weapon line
+    const pet = COMP ? petOf(c) : null;
+    if (pet && keyIndex(`p:${pet.id}`) !== undefined) hv.pet = pet.with;
+    heroes.push(hv);
+  }
+  // ---- companions (C10; companions switch on only): one page per hero's pet on the Wickbearers page. Met = its hero has walked a night.
+  const pets = [];
+  if (COMP) {
+    const BD = bondDef(data.balance, { companions: true });
+    for (const hid of Object.keys(data.characters || {})) {
+      const c = data.characters[hid];
+      const pet = petOf(c);
+      const key = pet ? `p:${pet.id}` : '';
+      if (!pet || keyIndex(key) === undefined) continue;
+      const hero = heroes.find((x) => x.id === hid);
+      const rec = isObj(s.chars) && isObj(s.chars[hid]) ? s.chars[hid] : null;
+      const lvl = BD && rec && hero && hero.walked ? levelOf(BD, n0(rec.xp)) : 0;
+      const met = !!(hero && hero.walked);
+      live.add(key);
+      if (met) unlocked.add(key);
+      pets.push({ key, id: pet.id, kind: 'pet', hero: hid, heroName: hero ? hero.name : '', met, name: pet.name, job: pet.job, kicker: pet.kicker(hero ? hero.name : ''), line: pet.line, quote: pet.quote, does: pet.does,
+        bond: lvl, steps: pet.steps.map((x) => ({ lvl: x.lvl, name: x.name, text: x.text, lit: lvl >= x.lvl })) });
+    }
   }
 
   // ---- nights + lore
@@ -275,17 +318,18 @@ export function almanac(save, data, def, opts = {}) {
 
   // ---- counts + completions
   const foesFound = foes.filter((f) => f.known).length;
-  const evoTotal = spirits.reduce((a, w) => a + w.evos.length, 0);
-  const evoFound = spirits.reduce((a, w) => a + w.found, 0);
+  const liveSp = spirits.filter((w) => !w.resting); // C10: resting spirits never count (a fresh lantern can still finish the book)
+  const evoTotal = liveSp.reduce((a, w) => a + w.evos.length, 0);
+  const evoFound = liveSp.reduce((a, w) => a + w.found, 0);
   const tabs = [
     { id: 'foes', found: foesFound, total: foes.length },
     { id: 'spirits', found: evoFound, total: evoTotal },
-    { id: 'heroes', found: heroes.filter((h) => h.walked).length, total: heroes.length },
+    { id: 'heroes', found: heroes.filter((h) => h.walked).length + pets.filter((p) => p.met).length, total: heroes.length + pets.length }, // C10: + companion pages
     { id: 'nights', found: nights.filter((n) => n.walked).length, total: nights.length },
     { id: 'places', found: places.filter((p) => p.known).length + places.filter((p) => p.tells.open).length, total: places.length * 2 }, // E7: 3 entries + 3 Tells
   ];
   const complete = new Set();
-  for (const w of spirits) if (w.evos.length && w.found === w.evos.length) complete.add(`c:${w.id}`);
+  for (const w of liveSp) if (w.evos.length && w.found === w.evos.length) complete.add(`c:${w.id}`);
   const foesWhole = foes.every((f) => f.known && f.pages.every((p) => p.open)) && foes.find((f) => f.kind === 'marks').seen.length === MARK_IDS.length;
   if (foesWhole) complete.add('c:foes');
   if (evoTotal > 0 && evoFound === evoTotal) complete.add('c:spirits');
@@ -297,7 +341,7 @@ export function almanac(save, data, def, opts = {}) {
   for (const c of complete) unlocked.add(c);
   for (const t of tabs) t.fresh = [...unlocked].some((k) => isNew(k) && tabOfKey(k) === t.id);
   const earned = TITLE_IDS.filter((t) => { const d = TITLES[t]; return d.weapon ? complete.has(`c:${d.weapon}`) : d.tab ? complete.has(`c:${d.tab}`) : d.book ? complete.has('c:book') : false; });
-  return { tabs, pages: { found: pagesFound, total: pageKeys.length }, foes, spirits, heroes, nights, places, lore, unlocked, complete, earned, riddles, read, isNew, chapter: chName };
+  return { tabs, pages: { found: pagesFound, total: pageKeys.length }, foes, spirits, heroes, ...(COMP ? { pets } : {}), nights, places, lore, unlocked, complete, earned, riddles, read, isNew, chapter: chName };
 }
 
 // 'm:ss' wake times for the Tells, read from the chapter's own sites data (null when the data is missing or malformed: the Tells then stay blank)
@@ -340,6 +384,17 @@ export function markTold(codex, keys) {
   let changed = false;
   for (const k of keys) if (keyIndex(k) !== undefined && !set.has(k)) { set.add(k); changed = true; }
   return changed ? { ...c, told: setToBits(set) } : c;
+}
+// C10 (LOCKED COMPANIONS Q1-Q3 (3)): with the retire switch on, titles of a retired spirit (Friend of Wolves, Friend of Ravens) are retired for
+// everyone: never earned, never shown, dropped from the save on load (schema.js). Off = the titles unchanged (same object).
+export const retiredTitleIds = (data) => TITLE_IDS.filter((t) => TITLES[t].weapon && isRetiredWeapon(data, TITLES[t].weapon));
+export function liveTitles(titles, data, retire) {
+  if (!retire) return titles;
+  const t = cleanTitles(titles);
+  const gone = retiredTitleIds(data);
+  if (!t.got.some((id) => gone.includes(id))) return t;
+  const got = t.got.filter((id) => !gone.includes(id));
+  return { got, pick: got.includes(t.pick) ? t.pick : '' };
 }
 // Titles: earned ids join `got` (never removed); the picked one defaults to the newest earned until the player picks.
 export function withTitles(titles, earned) {
