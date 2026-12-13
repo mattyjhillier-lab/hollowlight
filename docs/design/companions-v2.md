@@ -43,6 +43,7 @@ Ophimber (Lucinda, The Ember-spitter)
 - Bond 5 faster (~4 -> ~3.4 s); Bond 10 two embers per spit (second at the next-densest cell); Bond 15 embers apply Burn (section 4); Bond 25 each ember bursts into ~3 small sparks on landing (fixed angles, no RNG).
 - Ophimber's Rise (her ability) is unchanged; the ember job is the between-ability job.
 Bond `companion` notches (section 3) at levels 4/8/12/16/20/24 each add a small, capped potency step (Howie bite, Flambé relight speed, Ophimber ember damage), sized so the whole ladder fits the budget rule.
+C6 BUILT numbers (2026-12-13, LOCKED 'COMPANIONS C6 BUILT'; data characters.json <hero>.companion notch + steps): Howie notch +8% bite, Fetch every 8 s / 160 u, Pawprints +4% on a print >= 0.6 s old (overnight trim), Mark +6% 3 s, Howl < 30% HP, 120 u, 1 s. Flambé notch -3% relight, relight x0.85 (34 s), push 40 u / 24 u, heal 2% per relight, two charges. Ophimber notch +6% dps, spit 3.4 s, two embers, Burn 0.5 x patch dps 2 s, 3 sparks x1.5 at 30 u. Budget rule holds for all three at Bond 10 and 25.
 Hot path (review S8): target picks use the spatial grid on timers (no per-frame full scans, no O(n^2) cluster search); prints, patches, sparks and flashes pooled with caps; new rigs added to prebake; done-check = frame time at a 10:00 swarm under the 72/36/22 limiter.
 
 ## 3. Bond rewire + the budget rule (C6)
