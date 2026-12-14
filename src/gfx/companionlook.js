@@ -89,7 +89,7 @@ export function patchAlpha(q, now) {
 // ---- C10b: Howie's pawprints, the Fetch carry and the Howl ring (render only; pure, no allocation per call) ----------------------------
 // Prints: the sim's pooled C.prints (live, x, y, ttl, born, side). A print warms in until it is [age] s old (the age the speed rule counts),
 // then fades over the last 40% of its life. Low / Battery saver draw every other print (half the sprites); Med/High all of them.
-export const PAW_LOOK = { side: 2.4, fadeIn: 0.15, tail: 0.4, warm: 0.55, low: 2 };
+export const PAW_LOOK = { side: 2.4, fadeIn: 0.15, tail: 0.4, warm: 0.8, low: 2 };
 /** Alpha of one pooled print (0 = hidden). P = C.def.paw. */
 export function pawAlpha(q, now, P) {
   if (!q || !q.live || !P) return 0;

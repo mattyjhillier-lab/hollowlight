@@ -55,8 +55,8 @@ export function bakeCompanionArt(scene, which = 'all') {
     for (const [n, r] of Object.entries(FX)) tex.add(n, 0, r[0], r[1], r[2], r[3]);
   }
 }
-// C10b Howie fx (pawprint + howl ring), baked with his atlas. Print: four toe beans + a heel pad in his moon-blue with a tinted outline (L2)
-// and a tiny Wren-amber glint; toes point to -y (rotated to Wren's heading per print). Ring: one soft moon-blue band with a thin amber edge.
+// C10b Howie fx (pawprint + howl ring), baked with his atlas. Print: one big heel pad + four toe beans in his moon-blue with a tinted outline (L2)
+// (no glint); toes point to -y (rotated to Wren's heading per print). Ring: one soft moon-blue band with a thin amber edge.
 export const HFX_ATLAS = 'howie_fx';
 const HFX = { paw: [0, 0, 32, 32], wave: [32, 0, 128, 128] }; // paw 32 px = 8 world units at FXK (the pad itself ~4.5 u across)
 const WAVE_R = 58; // ring radius in px inside the wave frame
@@ -65,11 +65,11 @@ function bakeHowieFx(scene) {
   const cv = mk(160, 128), c = cv.getContext('2d');
   const at = (r, fn) => { c.save(); c.beginPath(); c.rect(r[0], r[1], r[2], r[3]); c.clip(); c.translate(r[0] + r[2] / 2, r[1] + r[3] / 2); fn(); c.restore(); };
   at(HFX.paw, () => {
-    const ink = mix(HOWIE_PAL.saddle, '#2a0f30', 0.35), fill = mix(HOWIE_PAL.fur, HOWIE_PAL.light, 0.4);
-    const pads = [[0, 4, 6, 5], [-6.2, -2.6, 2.3, 2.9], [-2.2, -6.4, 2.3, 2.9], [2.2, -6.4, 2.3, 2.9], [6.2, -2.6, 2.3, 2.9]];
-    c.fillStyle = ink; for (const [x, y, rx, ry] of pads) { c.beginPath(); c.ellipse(x, y, rx + 1.3, ry + 1.3, 0, 0, 7); c.fill(); }
-    for (const [x, y, rx, ry] of pads) { const g = c.createLinearGradient(x - rx, y - ry, x + rx, y + ry); g.addColorStop(0, HOWIE_PAL.light); g.addColorStop(1, fill); c.fillStyle = g; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7); c.fill(); }
-    c.fillStyle = HOWIE_PAL.tip; c.globalAlpha = 0.85; c.beginPath(); c.ellipse(0, 4.6, 2.2, 1.7, 0, 0, 7); c.fill(); c.globalAlpha = 1;
+    const ink = mix(HOWIE_PAL.saddle, '#2a0f30', 0.5), fill = mix(HOWIE_PAL.fur, HOWIE_PAL.light, 0.55);
+    // readability pass: one big rounded heel pad (wider than tall, flat top) and four smaller toe beans in an arc above it, a clear gap between
+    const pads = [[0, 5.2, 7.4, 5.8, 0], [-8.2, -1.2, 2.7, 3.7, -0.45], [-3, -6.8, 2.8, 3.9, -0.12], [3, -6.8, 2.8, 3.9, 0.12], [8.2, -1.2, 2.7, 3.7, 0.45]];
+    c.fillStyle = ink; for (const [x, y, rx, ry, rot] of pads) { c.beginPath(); c.ellipse(x, y, rx + 1.5, ry + 1.5, rot, 0, 7); c.fill(); }
+    for (const [x, y, rx, ry, rot] of pads) { const g = c.createLinearGradient(x - rx, y - ry, x + rx, y + ry); g.addColorStop(0, '#ffffff'); g.addColorStop(1, fill); c.fillStyle = g; c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, 7); c.fill(); }
   });
   at(HFX.wave, () => {
     c.strokeStyle = 'rgba(159,216,255,0.35)'; c.lineWidth = 7; c.beginPath(); c.arc(0, 0, WAVE_R - 1, 0, 7); c.stroke();
@@ -192,7 +192,7 @@ export class CompanionView {
       if (!(a > 0) || !pawShown(q, low)) { im.setVisible(false); continue; }
       if (q.born !== this.pBorn[i]) { this.pBorn[i] = q.born; this.pRot[i] = Math.atan2(p.hy || 0, p.hx || 1); } // heading when laid (render-side)
       const r = this.pRot[i], sd = (q.side ? 1 : -1) * PAW_LOOK.side;
-      im.setPosition(q.x - Math.sin(r) * sd, q.y + Math.cos(r) * sd).setRotation(r + Math.PI / 2).setScale(0.95 / FXK).setAlpha(a * (low ? 0.65 : 0.8)).setDepth(o.ground + 0.03).setVisible(true);
+      im.setPosition(q.x - Math.sin(r) * sd, q.y + Math.cos(r) * sd).setRotation(r + Math.PI / 2).setScale(1.3 / FXK).setAlpha(a * (low ? 0.9 : 1)).setDepth(o.ground + 0.03).setVisible(true);
     }
     const H = C.def.howl, at = fin0(C.howlAt);
     if (H && at >= 0 && at !== this.howlSeen) { this.howlSeen = at; this.howlX = p.x; this.howlY = p.y; }
