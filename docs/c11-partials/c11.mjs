@@ -6,7 +6,7 @@ import { appendFileSync, readFileSync, existsSync, mkdirSync } from 'node:fs';
 // OUT_DIR=docs/blessings-partials/after (relative to the repo root, one or two folders, letters/digits/-/_ only) writes elsewhere; default docs/companions-baseline.
 const OUT_SUB = /^docs(\/[A-Za-z0-9_-]{1,40}){1,2}$/.test(process.env.OUT_DIR || '') ? process.env.OUT_DIR : 'docs/c11-partials/out';
 const OUT = fileURLToPath(new URL(`../../${OUT_SUB}`, import.meta.url));
-const SETS = { fresh: { GATES: 'starter', META: 'none', BOND: '0', band: [15, 30] }, mid: { GATES: 'preset', META: 'half', BOND: '10', band: [30, 55] }, max: { GATES: 'preset', META: 'full', BOND: '25', band: [65, 90] } };
+const SETS = { fresh: { GATES: 'starter', META: 'none', BOND: '0', band: [15, 30] }, mid: { GATES: 'preset', META: 'half', BOND: /^\d{1,2}$/.test(process.env.MID_BOND || '') ? process.env.MID_BOND : '10', band: [30, 55] }, max: { GATES: 'preset', META: 'full', BOND: '25', band: [65, 90] } };
 const parse = (l) => { try { return JSON.parse(l); } catch { return null; } }; // a line cut by a shutdown is skipped (that seed re-runs)
 const rows = (f) => (existsSync(f) ? readFileSync(f, 'utf8').split('\n').filter(Boolean).map(parse).filter(Boolean) : []);
 function summary() {
@@ -37,7 +37,7 @@ if (!isMainThread) {
 else {
   const [set, N, combos, W = '9'] = process.argv.slice(2);
   if (!SETS[set]) throw new Error(`set must be one of ${Object.keys(SETS).join('/')}`);
-  const workers = Math.max(1, Math.min(9, Number(W) || 9)); // shared machine: never more than 9
+  const workers = Math.max(1, Math.min(12, Number(W) || 9)); // shared machine: never more than 9
   mkdirSync(OUT, { recursive: true });
   const file = `${OUT}/${set}.jsonl`, done = new Set(rows(file).map((r) => `${r.combo}/${r.focus}/${r.seed}`)), jobs = [];
   for (const combo of combos.split(',')) for (const focus of (process.env.BOTS === "0" ? [0] : process.env.BOTS === "1" ? [1] : [0, 1])) {

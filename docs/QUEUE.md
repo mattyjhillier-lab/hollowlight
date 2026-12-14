@@ -1,5 +1,9 @@
 ## SINGLE SOURCE OF TRUTH (rewritten 2026-11-13; everything below this block is older history and may be stale)
 
+C11 DONE 2026-12-14 on wip/companions-c11 -> dev (Update B retune, switch-on only; LOCKED C11 rows, docs/c11-partials/SUMMARY.md): fresh 27.4+-0.7, every starter within 4 of the median; mid Bond 0 63.0+-1.3 OPEN miss for Matt (over 55); max 96.6; Orbit road fix. Waiting on Matt: mid lever call; feel-test before the switches go default-on.
+
+QUEUED (C11 miss, needs a sim change): Gale Toss home kite ratio 1.22x max / 1.27x pair vs the 1.8-2.3x band; capped by its carry rate (splash hitK already at its clamp 3). Option: raise the carry cap / toss rate in the sim (code, not data), re-measure with scripts/wind-ablate.mjs. Also Eye of the Gale swarm 1.42x: more hit power breaks the 3x cap in stream40, so it needs a shape change (e.g. pull-only bonus) not a number.
+
 LIVE on main (2026-11-13): tree rework (Lantern Web), Kindling Start, Far Sight, Wardrobe v2 (ring costumes), title cover, hero step skipped with one awake hero. On dev, hidden: Dragonfire Meteor + Wildfire + Cinder Wyrm + Cinder Brand, Lucinda (final art) + Ophimber (she), Ophimber's Rise, DM8 tree cluster.
 
 DM9 DONE on wip/dm9 (re-check: META tiers need GATES=preset BOND=0/25; Lucinda mid 46% max 91%, same as Wren 45/87, Elias 41/96; docs/dm9-partials/P_*) (2026-11-14, not merged): Meteor boss 1.4 -> 2.2 (unreleased data only); Rise unchanged (hit 1.3, tickK 0.5): on-vs-off ~+4-5 win pts (+-3.6, 300 pairs), damage share 1.5-2%. Starter Meteor 26/31% vs median starter 23-32%. Evo bands OK. Raw data docs/dm9-partials. Next: DM10 release (Matt yes + phone heat check).

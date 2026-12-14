@@ -2119,7 +2119,7 @@
    },
    "ww_way1": null,
    "or_way1": {
-    "from": "li_hoard"
+    "from": "li_coin"
    },
    "df_way1": {
     "from": "sp_dur"

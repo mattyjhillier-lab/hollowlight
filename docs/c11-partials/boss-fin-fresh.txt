@@ -1,0 +1,8 @@
+boss-sweep c11-fresh GATES=starter META=none TIER=normal BLESS=on DODGE=on N=120
+cell           win%(+/-)  reach%  beat|reach(+/-)  fight med/p90 (wins)  fight med (all)  bossShareOfDefeats  deaths<5:00  death p10/p50/p90  addsDmg%  killedBy
+elias/focus     30% +/- 8    53%    56% +/-12 (n64)    115 /  118 s           108 s          33% (28/84)        1          7:06 12:20 15:37     6%   roots 16, wolf:contact 4, slam 2, wolf:lunge 2, contact 2, puffback_toad:burst 1, treant_sapling:contact 1
+elias/random    33% +/- 8    46%    73% +/-12 (n55)    115 /  148 s           114 s          19% (15/80)        4          5:54 11:17 15:03     7%   roots 6, wolf:lunge 3, sweep 3, lanes 1, slam 1, wolf:contact 1
+hearthwarden/focus  22% +/- 7    80%    27% +/- 9 (n96)    196 /  201 s           152 s          74% (70/94)        11          3:53 15:43 17:04     9%   roots 40, sweep 14, wolf:contact 6, lanes 6, wolf:lunge 2, treant_sapling:contact 1, puffback_toad:burst 1
+hearthwarden/random  28% +/- 8    84%    34% +/- 9 (n101)    196 /  200 s           164 s          78% (67/86)        6          11:59 15:53 17:04     9%   roots 40, sweep 9, wolf:contact 8, lanes 7, wolf:lunge 2, treant_sapling:contact 1
+wren/focus      16% +/- 7    31%    51% +/-16 (n37)    102 /  103 s           101 s          18% (18/101)        4          5:54 11:07 15:10     6%   roots 12, sweep 4, wolf:lunge 1, lanes 1
+wren/random     28% +/- 8    34%    80% +/-12 (n41)    102 /  103 s           102 s           9% (8/87)        3          5:47 8:17 13:56     6%   roots 5, lanes 2, wolf:lunge 1

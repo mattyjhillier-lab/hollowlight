@@ -109,6 +109,7 @@ Fixtures (tests/fixtures/saves/, one test each): 1 v5 Wren wolves starter, only 
 - C11 COMP: same matrix as C1 + ablations; compare distributions with +-SE, never seed by seed.
 - Targets (LOCKED FINAL RETUNE TARGETS + CLAUDE.md): fresh 15-30% per starter, within ~6 pts of the median starter; mid 30-55%; max 65-90% (accepted misses: Elias ~96, Wren focus ~95, LOCKED DM10); boss rules; no deaths before ~5:00; deaths spread 6-14 min; evolutions 1.8-2.3x (cap 3x); hero gap small; ability on/off +2-5 pts; companion shares as in section 0. Anything that moves a target needs Matt.
 - Expected (estimates, to be measured): fresh pooled down a few points (Ravens, the easiest start, leaves); mid Wren down (loses her kindred synergy); max flat. Starter retune (Chain/Orbit below band for some bots) only with Matt's sign-off in C11.
+- C11 RESULT (2026-12-14): numbers that differ with the retire switch on live in `balance.retireTune` (read only by retireView, bounded x0.25-4), after-retire-only content is tuned in its own json. Shipped: evoTriggerPerWeapon 1, Bolts power 6.8/2.15, Chain 15.4/7.7, Gust 8.8/3.1, Eye hitK 1.0, Orbit road fix. Fresh 27.4, mid (Bond 0) 63.0 open miss, max 96.6; full table docs/c11-partials/SUMMARY.md, LOCKED C11 rows.
 
 ## 10. Build chunks (Update B). Each: tests + build + security + fit; sweeps as listed; Matt reviews
 | # | Chunk | Done-check | Sweeps |
@@ -125,7 +126,7 @@ Fixtures (tests/fixtures/saves/, one test each): 1 v5 Wren wolves starter, only 
 | C8 | Tree v6 step (section 6) + respirit/summonsNotice whitelists | fixtures 1-12; reachability test; treerelease guard; tree-validate | pace-v2 before/after (dry stretches) |
 | C9 | Choose-your-new-spirit screen (blocking, per profile) + notice | grant-once test; desktop + phone shots | none |
 | C10 | Almanac/titles/Characters page/results lines (section 8) | codex append-only + live-only completion tests; brand test (Flambé accent, no bare "the pup"); shots | none |
-| C11 | COMP sweeps + retune (only levers Matt approves) | every band reported with +-SE; Elias max separately; companion shares | full C1 matrix + boss-sweep + bless-sweep + ablations |
+| C11 | COMP sweeps + retune (only levers Matt approves; DONE 2026-12-14, levers Matt-delegated: LOCKED C11 rows, balance.retireTune, docs/c11-partials/SUMMARY.md) | every band reported with +-SE; Elias max separately; companion shares | full C1 matrix + boss-sweep + bless-sweep + ablations |
 | C12 | Real-phone heat check, exploit pass, release snapshot at merge (`node scripts/tree-release.mjs --snapshot`, Matt's yes) | LAUNCH-CHECKLIST items | none |
 Merge gate: nothing of Update B reaches main until C12 and Matt's explicit yes.
 

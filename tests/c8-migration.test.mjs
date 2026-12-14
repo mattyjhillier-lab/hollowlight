@@ -60,7 +60,7 @@ test('C8 tree v7 data: version = core + 1, 36 tombstones = exactly the frozen ta
   assert.deepEqual(releaseProblems(readFixture(), fingerprints(defOn), 7, TREE_STEPS, new Set(Object.keys(defOn.retiredIds))), []);
   for (const id of Object.keys(readFixture().released['6'])) assert.ok(defOn.nodes[id] || defOn.retiredIds[id], id);
   // re-roots (B1/B4) + roads to the wind heart (S6)
-  assert.deepEqual(defOn.nodes.or_way1.requires, ['li_hoard']);
+  assert.deepEqual(defOn.nodes.or_way1.requires, ['li_coin']); // C11 bug fix: Holy Orbit's road hangs off li_coin (the old root su_swift's cost class), so a half tree still reaches Orbit as before C8
   assert.deepEqual(defOn.nodes.df_way1.requires, ['sp_dur']);
   assert.deepEqual(defOn.nodes.tz_marsh.requires, ['li_vow']);
   assert.deepEqual(defOn.nodes.ma_key.effects, [{ weapon: '@magic', stat: 'power', pct: 3 }]);

@@ -104,7 +104,7 @@
     "first": 0.6,
     "stats": {
       "count": { "name": "Whirls", "base": 1, "perRank": 0.6, "fmt": "int", "hint": "More whirlwinds each breath ({old} → {new})", "unit": "whirls", "sameDmg": 0.04, "hintSame": "No new whirlwind yet: every spin hits {sameUp} harder ({crashOld} → {crashNew} damage); whirlwind {soon} comes next pick" },
-      "power": { "name": "Gust", "base": 7.4, "perRank": 2.6, "fmt": "int", "hint": "Each spin hits for {old} → {new}", "unit": "damage" },
+      "power": { "name": "Gust", "base": 8.8, "perRank": 3.1, "fmt": "int", "hint": "Each spin hits for {old} → {new}", "unit": "damage" },
       "area":  { "name": "Width", "base": 14, "perRank": 3, "fmt": "int", "hint": "Whirlwinds are {old} → {new} wide and carry more", "unit": "width" },
       "speed": { "name": "Wind speed", "base": 55, "perRank": 8, "fmt": "int", "rate": 0.03, "hint": "Whirlwinds travel {old} → {new} and come {rate} sooner", "unit": "speed" }
     }

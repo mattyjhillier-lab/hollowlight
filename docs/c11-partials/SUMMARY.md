@@ -1,4 +1,20 @@
-# C11 COMP sweeps: STATUS = IN PROGRESS (measure only, no src/data change)
+# C11 COMP sweeps + retune: STATUS = DONE 2026-12-14 (decided by Claude, Matt delegated 2026-12-12, Matt can override)
+
+## RESULT (Twilight, both bots, 120 seeds per cell; arm docs/c11-partials/final unless named; read with summarize.mjs <arm>)
+| band | before (Update B on, no C11) | after (C11 shipped values) |
+|---|---|---|
+| fresh 15-30 (3 heroes x 5 starters) | 24.5+-0.7 n=3600 (arm on); starters Bolts 37.8 / Chain 16.7 / Orbit 27.9 / Meteor 27.9 / Wind 12.1 | 27.4+-0.7 n=3600; Bolts 28.6 / Chain 28.9 / Orbit 27.9 / Meteor 27.9 / Wind 23.9 (all within 4.0 of the median 27.9); heroes 25.1 / 28.5 / 28.7 |
+| mid 30-55, Bond 0 (kindred magic + Whirlwinds x 3 heroes) | 69.2+-2.4 n=360 (abl-on0, kindred only) | 63.0+-1.3 n=1440 (Orbit fix alone, kindred only: 63.6+-2.5 n=360, abl-orb0) |
+| mid, Bond 10 (info) | 81.6+-1.1 n=1187 (arm on) | 77.2+-1.1 n=1440 (fin-b10; Whirlwinds cells at hitK 1.5) |
+| max 65-90 | flag-off C1 baseline 93.5 n=800 | 96.6+-0.5 n=1440 (Whirlwinds cells at hitK 1.5) |
+| deaths before 5:00 | fresh 4.1% flag off (C1), 3.6% (arm on) | fresh 3.7%, mid 0, max 0 |
+
+Levers: or_way1 road -> li_coin (Orbit reach bug); balance.retireTune {evoTriggerPerWeapon 1, Bolts power 6.8/2.15, Chain power 15.4/7.7} (switch-on only); Whirlwinds Gust 7.4/2.6 -> 8.8/3.1 and Eye of the Gale hitK 0.95 -> 1.0 straight in data (after-retire only).
+Tried and dropped: hpScale (hurts fresh), evoTriggerPerWeapon 2 (random bot stops evolving), weaponCardWeight 6 (scr-d mid 63.5+-1.8 vs scr-c 61.9+-1.8 without: no gain), Eye hitK 1.5 (stream40 3.10x breaks the 3x hard cap, tests/whirlwinds.test.mjs; 1.0 = 2.23x).
+Boss (boss-fin-*.txt, 120 seeds, 3 heroes x 2 bots): mid reachers win 86-99%, boss share 2-24%, fights 58-70 s (easier than the band, same family as the accepted RT2 mid boss miss); max reachers ~100%; fresh Lucinda (Meteor kindred) reaches 80-84% but beats only 27-34%, fights ~196 s, boss share 74-78% (Wren/Elias beat 51-80%, shares 9-33%).
+Evolutions (evo-home-fin.txt at hitK 1.5; Eye rerun at 1.0, 12 seeds): Eye of the Gale swarm 1.42x max / 1.63x pair, Gale Toss kite 1.22x / 1.27x, Dust Devils boss 2.12x / 2.11x; nothing below 1.0x, nothing above 3x.
+
+# (history below) C11 COMP sweeps: STATUS was IN PROGRESS
 
 ## What exists
 - `docs/c11-partials/c11.mjs` = C1 baseline sweep with Update B state from env (`COMPANION=1 RETIRE=1`; Bond 0/10/25 = fresh/mid/max; Whirlwinds in the pool via RETIRE=1). Extra fields per run: hits, damage, companion block (share = comp.dmg/dmg).

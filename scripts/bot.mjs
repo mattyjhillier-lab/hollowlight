@@ -27,6 +27,8 @@ if (process.env.ENEMY_PATCH) {
 if (process.env.COMP_PATCH) { const P = JSON.parse(process.env.COMP_PATCH); for (const id of Object.keys(P)) if (Object.hasOwn(data.characters, id) && data.characters[id].companion) { const c = data.characters[id].companion, { steps, ...rest } = P[id]; for (const k of Object.keys(rest)) if (typeof rest[k] === 'number') c[k] = rest[k]; if (steps) for (const k of Object.keys(steps)) if (c.steps && Object.hasOwn(c.steps, k)) Object.assign(c.steps[k], steps[k]); } } // C6 tuning probe: COMP_PATCH='{"elias":{"notch":0.02,"steps":{"heal":{"pct":0.01}}}}'
 if (process.env.RISE_PATCH) { const P = JSON.parse(process.env.RISE_PATCH); const A = data.characters.hearthwarden && data.characters.hearthwarden.ability; if (A) for (const k of ['hit', 'tickK', 'tick', 'bossK', 'burnRate', 'burnTime', 'burnSecs', 'band']) if (typeof P[k] === 'number') A[k] = P[k]; } // RISE_PATCH='{"hit":1.0}' (DM9 probe)
 if (process.env.WEAPON_PATCH) { const P = JSON.parse(process.env.WEAPON_PATCH); for (const id of Object.keys(P)) if (Object.hasOwn(data.weapons, id) && (data.weapons[id].unreleased === true || data.weapons[id].afterRetire === true)) { const { stats, ...rest } = P[id]; Object.assign(data.weapons[id], rest); if (stats) for (const k of Object.keys(stats)) if (Object.hasOwn(data.weapons[id].stats, k)) Object.assign(data.weapons[id].stats[k], stats[k]); } } // WEAPON_PATCH='{"dragonfire_meteor":{"boss":2}}' (DM9 probe, staged weapons only)
+if (process.env.RETIRE_TUNE) data.balance = { ...data.balance, retireTune: JSON.parse(process.env.RETIRE_TUNE) }; // C11 probe: a balance.retireTune block (read only with the retire switch on)
+if (process.env.NO_WIND === '1' && data.weapons.whirlwinds) data.weapons.whirlwinds = { ...data.weapons.whirlwinds, retired: true }; // C11 ablation: Whirlwinds out of the pool (retire switch on)
 if (process.env.WIND_CARRY === '0' && data.weapons.whirlwinds) data.weapons.whirlwinds.carry = false; // W ablation: Whirlwinds without carry / pull / throw (the hidden-survival arm)
 if (process.env.WAVE_PATCH) { const P = JSON.parse(process.env.WAVE_PATCH); for (const ch of Object.values(data.chapters)) for (const w of ch.waves) if (Object.hasOwn(P, w.enemy)) Object.assign(w, P[w.enemy]); } // WAVE_PATCH='{"stoat_piper":{"maxAlive":4}}'
 if (process.env.NO_ENEMY) { const drop = process.env.NO_ENEMY.split(','); for (const ch of Object.values(data.chapters)) ch.waves = ch.waves.filter((w) => !drop.includes(w.enemy)); }
@@ -68,7 +70,7 @@ export const BOND = Math.max(0, Math.min(25, Math.floor(Number(process.env.BOND)
 export const RETIRE = process.env.RETIRE === '1' ? true : process.env.RETIRE === '0' ? false : undefined;
 export const RETIRED = retireOn(data.balance, RETIRE);
 export const startOf = (charId, ret = RETIRED) => { const w = WEAPON || kindredOf(data, data.characters[charId], ret); return ret && isRetiredWeapon(data, w) ? kindredOf(data, data.characters[charId], true) : w; };
-const treeDef = compileTree(data.tree, data);
+export const treeDef = compileTree(data.tree, data);
 // The starter grant of a weapon (or, for GATES=launch, of Wolves + Orbit) as owned tree nodes; GATES=all/preset add nothing here.
 export function starterOwned(weaponId) {
   const ws = GATES === 'launch' ? liveIds(data, LAUNCH_POOL, RETIRED) : GATES === 'starter' ? [weaponId] : []; // C7: an explicit constant, retired ids dropped

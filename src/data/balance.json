@@ -4,6 +4,8 @@
   "retireSummons": false,
   "_retireSummons": "Companions v2 C7 retire switch: false = today's game exactly; true = Ghost Wolves, Raven Flock and their 6 evolutions (weapons/evolutions.json retired: true) are never offered, granted or started, Wren's kindred = kindredAfterRetire. ?retire=1 turns it on for a debug run. Default-on only after Matt's companion feel-test (LOCKED C7 row).",
   "_companions": "Companions v2 flag (C2-C11): false = today's game exactly (no companion); ?companion=1 turns it on for a debug run. On for players only at C11 with Matt's yes.",
+  "retireTune": { "balance": { "evoTriggerPerWeapon": 1 }, "weapons": { "spirit_bolts": { "stats": { "power": { "base": 6.8, "perRank": 2.15 } } }, "chain_lightning": { "stats": { "power": { "base": 15.4, "perRank": 7.7 } } } } },
+  "_retireTune": "C11 (decided by Claude, Matt delegated 2026-12-12, Matt can override): number overrides read ONLY with the retire switch on (src/sim/retire.js retireTuned, each value within x0.25-4 of the base); switch off never reads it. evoTriggerPerWeapon 1 = one extra rank per weapon held beyond two before an evolution card shows; Bolts power 7.2/2.3 -> 6.8/2.15, Chain power 13.2/6.6 -> 15.4/7.7 (starter spread after Ravens/Wolves leave).",
   "endless": { "density": 0.06, "goldMul": 0.25, "goldCap": 0.5, "swarmEvery": 90, "swarmBase": 24, "swarmGrow": 4, "note": "EXTRAS v1 Endless Dusk (C1-A Stay in the dark): after a dawn the run may continue; waves at their last rate x (1 + density x minutes in the dark), foe HP keeps the run curve (~8%/min past 15:00), alternating wolf / crow swarms; gold x goldMul capped at +goldCap of the dawn gold; no shards, Dawnglass or keepsakes" },
   "worldSize": 4000,
   "view": {
