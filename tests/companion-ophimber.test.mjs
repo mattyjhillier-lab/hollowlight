@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { data } from './helpers.mjs';
+import { data, dataOff } from './helpers.mjs';
 import { Sim } from '../src/sim/Sim.js';
 import { companionDef, updateCompanion, pickDensest, emberDps, EMBER_HARD } from '../src/sim/companion.js';
 import { traceRun, TRACE_STARTERS, TRACE_SEEDS } from './companion-trace.mjs';
@@ -29,7 +29,8 @@ test('C4 data: Ophimber data is valid and bounded; fails closed on bad data', ()
   const n = companionDef({ id: 'o', job: 'ember', every: NaN, dps: 'x' });
   assert.equal(n.every, 4); assert.equal(n.dps, 4);
   assert.equal(companionDef({ id: 'O!', job: 'ember' }), null);
-  assert.equal(new Sim({ data, characterId: 'hearthwarden', seed: 1 }).companion, null, 'flag off: no Ophimber');
+  assert.equal(new Sim({ data: dataOff, characterId: 'hearthwarden', seed: 1 }).companion, null, 'flag off: no Ophimber'); // C12a: the data flag ships ON; pinned off here
+  assert.equal(new Sim({ data, characterId: 'hearthwarden', seed: 1 }).companion.id, 'ophimber', 'C12a: on by default');
   assert.equal(new Sim({ data, characterId: 'hearthwarden', seed: 1, companion: true }).companion.id, 'ophimber');
   assert.equal(data.characters.hearthwarden.ability.id, 'ophimbers_rise', 'her ability unchanged');
 });
@@ -46,11 +47,11 @@ test('C4 S7(a): Ophimber never draws from sim.rng or any stream', () => {
 });
 
 test('C4 S7(b): flag OFF = byte-identical Lucinda traces (every starter, explicit companion:false and the data flag)', () => {
-  assert.equal(data.balance.companions, false);
+  assert.equal(dataOff.balance.companions, false); assert.equal(data.balance.companions, true, 'C12a: ships ON');
   for (const w of TRACE_STARTERS) for (const s of TRACE_SEEDS) {
     const k = `hearthwarden:${w}:${s}`;
-    assert.equal(traceRun(data, 'hearthwarden', w, s).hash, FIX.hashes[k], k);
-    assert.equal(traceRun(data, 'hearthwarden', w, s, { companion: false }).hash, FIX.hashes[k], k + ' (explicit off)');
+    assert.equal(traceRun(dataOff, 'hearthwarden', w, s).hash, FIX.hashes[k], k); // C12a: both switches pinned OFF (data flags ship ON)
+    assert.equal(traceRun(dataOff, 'hearthwarden', w, s, { companion: false }).hash, FIX.hashes[k], k + ' (explicit off)');
   }
 });
 

@@ -36,7 +36,7 @@ const SCEN = {
 
 export function run(ranks, evo, scen, seed) {
   const sc = SCEN[scen];
-  const sim = new Sim({ data, characterId: 'wren', seed, godMode: true, retire: true });
+  const sim = new Sim({ data, characterId: 'wren', seed, godMode: true, retire: true, companion: false }); // C12a: no companion (one weapon in isolation)
   sim.weapons.length = 0; sim.patches = []; sim.ability.cdLeft = 1e9; sim.rollDrops = () => {};
   sim.debugGrant(W, ranks, evo);
   const boss = sc.setup(sim) || null;

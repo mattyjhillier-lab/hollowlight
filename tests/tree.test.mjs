@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { data, treeDef as def, ungated } from './helpers.mjs';
+import { pinOff, ungated as ungatedAny } from './helpers.mjs';
+// C12a: Update B ships ON (balance.companions / retireSummons); this file tests the switch-off game (the v6 tree content incl. the wolves/raven constellations), so data, tree and the save schema are pinned OFF here. The shipped (ON) game: tests/c12a-default-on.test.mjs
+const { data, treeDef: def } = pinOff();
+const ungated = (d = data) => ungatedAny(d); // the pinned data by default
 const udata = ungated(data); // synthetic trees compile against ungated data (shipped data requires a real gate node per gated item)
 import {
   compileTree, canBuy, buy, respec, spentOf, totalCost, costFor, nodeStatus, sanitizeTree, aggregateMods, presetTree,

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { data } from './helpers.mjs';
+import { data, dataOff } from './helpers.mjs';
 import { Sim } from '../src/sim/Sim.js';
 import { companionDef, companionOn, pickWounded, biteDamage, updateCompanion } from '../src/sim/companion.js';
 import { parseParams } from '../src/params.js';
@@ -22,8 +22,8 @@ function lab(foes, opts = {}) {
   return sim;
 }
 
-test('C2 data: the flag ships OFF; Howie data is valid and bounded', () => {
-  assert.equal(data.balance.companions, false, 'companions stay off for players until C11');
+test('C2 data: the flag ships ON (C12a, Update B default-on); Howie data is valid and bounded', () => {
+  assert.equal(data.balance.companions, true, 'C12a: companions are on for players (Matt delegated 2026-12-12)');
   const D = companionDef(data.characters.wren.companion);
   assert.ok(D && D.id === 'howie' && D.job === 'tracker');
   assert.equal(D.dashBites, 6); assert.equal(D.reach, 90); assert.equal(D.scan, 0.25);
@@ -32,7 +32,9 @@ test('C2 data: the flag ships OFF; Howie data is valid and bounded', () => {
   assert.equal(companionDef(null), null);
   const big = companionDef({ id: 'x', job: 'tracker', bite: 1e9, every: -5, dashBites: 1e9, perLevel: NaN });
   assert.equal(big.bite, 1000); assert.equal(big.every, 0.5); assert.equal(big.dashBites, 20); assert.equal(big.perLevel, 0.1);
-  assert.equal(fresh().companion, null, 'default (flag off) = no companion object');
+  assert.equal(fresh().companion.id, 'howie', 'default (flag on, C12a) = Howie');
+  assert.equal(fresh({ companion: false }).companion, null, 'switch off = no companion object');
+  assert.equal(new Sim({ data: dataOff, characterId: 'wren', seed: 3, startWeapon: 'spirit_bolts' }).companion, null, 'data flag off = no companion object');
   assert.equal(fresh({ companion: true }).companion.id, 'howie');
   assert.equal(new Sim({ data, characterId: 'hearthwarden', seed: 1, companion: true }).companion.id, 'ophimber', 'C4: Lucinda has Ophimber');
   assert.equal(new Sim({ data: { ...data, characters: { ...data.characters, hearthwarden: { ...data.characters.hearthwarden, companion: undefined } } }, characterId: 'hearthwarden', seed: 1, companion: true }).companion, null, 'a hero without companion data has none');
@@ -59,7 +61,7 @@ test('C2 S7(b): flag OFF = byte-identical traces to dev before companions, every
   let n = 0;
   for (const h of TRACE_HEROES) for (const w of TRACE_STARTERS) for (const s of TRACE_SEEDS) {
     const key = `${h}:${w}:${s}`;
-    assert.equal(traceRun(data, h, w, s).hash, FIX.hashes[key], key);
+    assert.equal(traceRun(dataOff, h, w, s).hash, FIX.hashes[key], key); // C12a: both switches pinned OFF (the data flags now ship ON)
     n++;
   }
   assert.equal(n, Object.keys(FIX.hashes).length);
@@ -150,10 +152,14 @@ test('Howie: a real run with ?companion=1-style option: damage share small, no e
   assert.equal(r.sim.result().weapons.some((w) => w.id === 'howie'), false, 'Howie is not a weapon');
 });
 
-test('?companion param: only =1 turns it on, and it makes the run a debug run', () => {
+test('?companion param: exactly =1 forces it on, exactly =0 forces it off (C12a), anything else = the data flag; either makes a debug run', () => {
   assert.equal(parseParams('?companion=1').companion, true);
-  for (const q of ['', '?companion=0', '?companion=true', '?companion=<b>', '?companion=11', '?companion=__proto__']) assert.equal(parseParams(q).companion, false, q);
+  assert.equal(parseParams('?companion=0').companion, false);
+  for (const q of ['', '?companion=', '?companion=true', '?companion=<b>', '?companion=11', '?companion=00', '?companion=__proto__']) assert.equal(parseParams(q).companion, null, q);
   const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
-  assert.ok(/companion: p\.companion === true \? true : undefined/.test(app), 'only a strict true reaches the Sim');
-  assert.ok(/p\.sites === false \|\| p\.companion( \|\||\))/.test(app), 'isDebugRun covers ?companion=1');
+  assert.ok(/companion: typeof p\.companion === 'boolean' \? p\.companion : undefined/.test(app), 'only a strict boolean reaches the Sim');
+  assert.ok(/typeof p\.companion === 'boolean' \|\| typeof p\.retire === 'boolean' \|\|/.test(app), 'isDebugRun covers ?companion=1 and =0');
+  // the Sim: an explicit false beats the (now ON) data flag
+  assert.equal(new Sim({ data, characterId: 'wren', seed: 3, companion: false }).companion, null);
+  assert.equal(new Sim({ data, characterId: 'wren', seed: 3 }).companion.id, 'howie');
 });

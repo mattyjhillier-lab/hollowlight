@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { data, treeDef } from './helpers.mjs';
+import { pinOff } from './helpers.mjs';
+// C12a: Update B ships ON (balance.companions / retireSummons); this file tests the switch-off game (every weapon/evolution incl. the retired wolves/ravens), so data, tree and the save schema are pinned OFF here. The shipped (ON) game: tests/c12a-default-on.test.mjs
+const { data, treeDef } = pinOff();
 import { aggregateMods } from '../src/meta/tree.js';
 import { Sim } from '../src/sim/Sim.js';
 import { xpForLevel } from '../src/sim/cards.js';

@@ -1,7 +1,7 @@
 // ELDER TREANT fight (B0 + moves): src/sim/boss.js + the Sim hooks. docs/design/boss-treant-v1.md, LOCKED 2026-10-20.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { data } from './helpers.mjs';
+import { dataOff as data } from './helpers.mjs'; // C12a: Update B is ON by default; this file tests the boss hits (Flambe would absorb a share of each hit), pinned to the game the numbers were written for, so both switches are pinned OFF here
 import { Sim } from '../src/sim/Sim.js';
 import { validateFight, tellHits, BOSS_MOVES, MOVE_KIND } from '../src/sim/boss.js';
 

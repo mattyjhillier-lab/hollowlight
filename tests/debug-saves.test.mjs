@@ -12,11 +12,12 @@ const isDebugRun = new Function('return {' + m[0] + '}.isDebugRun')();
 const dbg = (q) => isDebugRun.call({ params: parseParams(q) });
 
 // One URL per param that can change a run.
-const DEBUG_QUERIES = ['?auto=wren', '?god=1', '?seed=5', '?seed=0', '?t=540', '?rr=3', '?ban=2', '?grant=ghost_wolves:speed=5,power=5:phantom_stampede', '?bless=wider_glow:2', '?meta=full', '?meta=half', '?debug=1', '?tier=hard', '?tier=expert', '?assist=1', '?sites=0', '?companion=1', '?retire=1', '?retire=1&grant=whirlwinds:count=5,speed=5:dust_devils', '?grant=whirlwinds:count=5', '?bond=10', '?bond=0'];
+const DEBUG_QUERIES = ['?auto=wren', '?god=1', '?seed=5', '?seed=0', '?t=540', '?rr=3', '?ban=2', '?grant=ghost_wolves:speed=5,power=5:phantom_stampede', '?bless=wider_glow:2', '?meta=full', '?meta=half', '?debug=1', '?tier=hard', '?tier=expert', '?assist=1', '?sites=0', '?companion=1', '?retire=1', '?companion=0', '?retire=0', '?companion=0&retire=0', '?retire=1&grant=whirlwinds:count=5,speed=5:dust_devils', '?grant=whirlwinds:count=5', '?bond=10', '?bond=0'];
 
 test('every run-changing param makes the run a debug run', () => {
   for (const q of DEBUG_QUERIES) assert.equal(dbg(q), true, q);
   assert.equal(dbg(''), false);
+  for (const q of ['?companion=true', '?retire=yes', '?companion=2', '?retire=']) assert.equal(dbg(q), false, `${q}: not an exact 0/1, the data flag decides (normal run)`); // C12a
   assert.equal(dbg('?bright=clear&touch=1&trails=0&ground=flat&tips=1&life=1'), false, 'pure render/UI flags stay normal runs');
 });
 

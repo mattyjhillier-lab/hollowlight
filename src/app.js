@@ -101,9 +101,9 @@ export const app = {
   // FIX4b: weapon ids this lantern can be offered (tree-gated ones need their heart); the pre-bake only makes art for these. Render-side, reads the save only.
   ownedWeapons() { return liveIds(data, startableWeapons(data, treeDef, this.save.data.tree), this.retireNow()); },
   // Companions v2 C7: the retire switch for THIS session: the data flag, or ?retire=1 (a debug run). Never writes the save.
-  retireNow() { return retireOn(data.balance, this.params && this.params.retire === true ? true : undefined); },
+  retireNow() { return retireOn(data.balance, this.params && typeof this.params.retire === 'boolean' ? this.params.retire : undefined); }, // C12a: ?retire=0 forces it off too
   // Companions v2 C10: the companions switch for THIS session (data flag balance.companions, or ?companion=1 = a debug run). Read-only screens only.
-  companionsNow() { return (this.params && this.params.companion === true) || data.balance.companions === true; },
+  companionsNow() { return this.params && typeof this.params.companion === 'boolean' ? this.params.companion : data.balance.companions === true; }, // C12a: ?companion=0 forces it off
 
   startRunNow(characterId, tier = 'normal', weaponId = null) {
     const p = this.params;
@@ -138,8 +138,8 @@ export const app = {
       bond: Number.isInteger(p.bond) ? p.bond : this.isDebugRun() ? 0 : bondLevel(s0, data, characterId), // Bond is banked between runs and read once here; ?bond=N (a debug run) tries a level
       keepsakes: this.isDebugRun() ? [] : keepsakeEligible(s0, data, treeDef),
       assist: p.assist === true || (!p.tier && this.save.data.settings.gentleLight === true), // EXTRAS v1 Gentle Light (the Sim keeps it on Twilight only; ?assist=1 is a debug run)
-      retire: p.retire === true ? true : undefined, // Companions v2 C7: ?retire=1 (a debug run); otherwise the data flag balance.retireSummons decides
-      companion: p.companion === true ? true : undefined, // Companions v2 C2: ?companion=1 (a debug run); otherwise the data flag balance.companions decides
+      retire: typeof p.retire === 'boolean' ? p.retire : undefined, // Companions v2 C7 / C12a: ?retire=1 or ?retire=0 (a debug run); otherwise the data flag balance.retireSummons (ON) decides
+      companion: typeof p.companion === 'boolean' ? p.companion : undefined, // Companions v2 C2 / C12a: ?companion=1 or ?companion=0 (a debug run); otherwise the data flag balance.companions (ON) decides
       sites: p.sites !== false, // map events v1 'Hollow Places': on in every real run (every night); ?sites=0 turns them off (a debug run)
     });
     if (p.grant) this.applyGrants(sim, p.grant);
@@ -949,7 +949,7 @@ export const app = {
 
   isDebugRun() {
     const p = this.params;
-    return !!(p.auto || p.meta || p.god || p.startTime || p.rerolls || p.banishes || p.grant || p.bless || p.debug || p.tier !== null || p.seed !== null || p.assist || p.sites === false || p.companion || p.retire || Number.isInteger(p.bond));
+    return !!(p.auto || p.meta || p.god || p.startTime || p.rerolls || p.banishes || p.grant || p.bless || p.debug || p.tier !== null || p.seed !== null || p.assist || p.sites === false || typeof p.companion === 'boolean' || typeof p.retire === 'boolean' || Number.isInteger(p.bond));
   },
 
   bankRun(sim) {

@@ -1,7 +1,9 @@
 // Evolution explanation text: one source (data.evolutions[id].desc) shown on the pick card, the Almanac entry (found only) and the tree lantern.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { data, treeDef } from './helpers.mjs';
+import { pinOff } from './helpers.mjs';
+// C12a: Update B ships ON (balance.companions / retireSummons); this file tests the switch-off game (its content is the v6 tree / the old spirits), so data, tree and the save schema are pinned OFF here. The shipped (ON) game: tests/c12a-default-on.test.mjs
+const { data, treeDef } = pinOff();
 import { cardModel, CLAMP } from '../src/ui/cardview.js';
 import { goldCards } from '../src/sim/cards.js';
 import { almanac } from '../src/meta/codex.js';

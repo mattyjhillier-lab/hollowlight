@@ -3,7 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { data, treeDef } from './helpers.mjs';
+import { pinOff } from './helpers.mjs';
+// C12a: Update B ships ON (balance.companions / retireSummons); this file tests the switch-off game (golden byte-identical re-saves of real fixtures on the v6 tree), so data, tree and the save schema are pinned OFF here. The shipped (ON) game: tests/c12a-default-on.test.mjs
+const { data, treeDef } = pinOff();
 import { ENTRY_KEYS, MAX_BITS_HEX, cleanBits, bitsToSet, setToBits, almanac, tabOfKey, placeTimes } from '../src/meta/codex.js';
 import { queue } from '../src/meta/celebrate.js';
 import { PLACE, PLACE_IDS, CX, CEL } from '../src/ui/codexcopy.js';

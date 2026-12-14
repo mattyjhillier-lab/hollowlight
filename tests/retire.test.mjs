@@ -3,7 +3,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { data, treeDef } from './helpers.mjs';
+import { pinOff, data as shipped } from './helpers.mjs';
+// C12a: Update B ships ON; this file's `data` / `treeDef` are pinned to both switches OFF (the 96 traces were recorded with them off; ON = the flag flipped on that data)
+const { data, treeDef } = pinOff();
 import { Sim } from '../src/sim/Sim.js';
 import { retireOn, retireView, retiredIds, kindredOf, isRetired } from '../src/sim/retire.js';
 import { retireTrace, fullTree, R_HEROES, R_STARTS, R_SEEDS } from './retire-trace.mjs';
@@ -12,7 +14,9 @@ const FIX = JSON.parse(readFileSync(new URL('./fixtures/retire-off-hashes.json',
 const FULL = fullTree(data, treeDef);
 
 test('C7 flag OFF: byte-identical traces to dev before C7 (tree none/full x companion off/on x 3 heroes x 4 starts x 2 seeds)', () => {
-  assert.equal(data.balance.retireSummons, false, 'the retire switch ships OFF until Matt has feel-tested the companions');
+  assert.equal(data.balance.retireSummons, false, 'pinned off');
+  assert.equal(shipped.balance.retireSummons, true, 'C12a: the retire switch ships ON (Matt delegated 2026-12-12)');
+  assert.equal(retireOn(shipped.balance), true);
   let n = 0;
   for (const tn of ['none', 'full']) for (const comp of [false, true]) for (const h of R_HEROES) for (const w of R_STARTS) for (const s of R_SEEDS) {
     const key = `${tn}/${comp ? 'c1' : 'c0'}/${h}/${w || 'kindred'}/${s}`;
@@ -199,9 +203,10 @@ test('C7 persistence: a save naming ghost_wolves (starter, loadout, history) loa
 test('?retire param: only =1 turns it on; it is a debug run; app wiring present', async () => {
   const { parseParams } = await import('../src/params.js');
   assert.equal(parseParams('?retire=1').retire, true);
-  for (const q of ['', '?retire=0', '?retire=true', '?retire=<b>', '?retire=11', '?retire=__proto__']) assert.equal(parseParams(q).retire, false, q);
+  assert.equal(parseParams('?retire=0').retire, false, 'C12a: =0 forces the switch off (old-game checks)');
+  for (const q of ['', '?retire=', '?retire=true', '?retire=<b>', '?retire=11', '?retire=__proto__']) assert.equal(parseParams(q).retire, null, q);
   const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
-  assert.ok(/p\.companion \|\| p\.retire \|\|/.test(app), 'isDebugRun covers ?retire=1');
-  assert.ok(/retire: p\.retire === true \? true : undefined/.test(app), 'the Sim gets the run switch');
+  assert.ok(/typeof p\.companion === 'boolean' \|\| typeof p\.retire === 'boolean' \|\|/.test(app), 'isDebugRun covers ?retire=1 and =0');
+  assert.ok(/retire: typeof p\.retire === 'boolean' \? p\.retire : undefined/.test(app), 'the Sim gets the run switch (strict boolean)');
   assert.ok(/is retired \(Companions C7 retire switch on\); ignored/.test(app), '?grant= of a retired id is ignored with a warning');
 });

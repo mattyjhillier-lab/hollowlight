@@ -9,7 +9,7 @@ import { bondDef, bondBonus } from '../src/meta/bond.js';
 
 const DT = 1 / 60;
 const quiet = (opts = {}) => {
-  const sim = new Sim({ data, seed: 7, characterId: 'wren', godMode: true, ...opts });
+  const sim = new Sim({ data, seed: 7, characterId: 'wren', godMode: true, companion: false, ...opts }); // C12a: the ability in isolation (no companion biting the test foes)
   sim.chapter = { ...sim.chapter, waves: [], events: [], bossAt: 1e9 };
   sim.spawnAcc = [];
   return sim;
@@ -33,14 +33,22 @@ test('v2 data: identical bodies (no hp/speed/traits/weapon), kindred spirit, the
 });
 
 test('start weapon: any weapon id fills slot 1 at rank 1; a bad id falls back to the kindred spirit', () => {
+  // C12a: the retire switch is ON by default (shipped game): live spirits start, retired ones (wolves, ravens) fall back to the kindred,
+  // and Wren's kindred is kindredAfterRetire (Spirit Bolts). The old game is pinned below with retire: false.
   for (const wid of Object.keys(data.weapons)) {
-    const R = data.weapons[wid].afterRetire === true ? true : undefined; // W: Whirlwinds is a start only with the retire switch on
-    const s = new Sim({ data, seed: 1, characterId: 'elias', startWeapon: wid, retire: R });
-    assert.deepEqual(s.weapons.map((w) => w.id), [wid]);
-    assert.equal(s.result().startWeapon, wid);
-    if (R) assert.equal(new Sim({ data, seed: 1, characterId: 'elias', startWeapon: wid }).weapons[0].id, 'holy_orbit', `${wid}: switch off = the kindred`);
+    const s = new Sim({ data, seed: 1, characterId: 'elias', startWeapon: wid });
+    const want = data.weapons[wid].retired === true ? 'holy_orbit' : wid;
+    assert.deepEqual(s.weapons.map((w) => w.id), [want], wid);
+    assert.equal(s.result().startWeapon, want);
   }
-  for (const bad of ['nope', '__proto__', 7, null, { x: 1 }]) assert.equal(new Sim({ data, seed: 1, characterId: 'wren', startWeapon: bad }).weapons[0].id, 'ghost_wolves');
+  for (const bad of ['nope', '__proto__', 7, null, { x: 1 }, 'ghost_wolves']) assert.equal(new Sim({ data, seed: 1, characterId: 'wren', startWeapon: bad }).weapons[0].id, 'spirit_bolts');
+  // switch OFF (pinned): every non-afterRetire weapon starts; Whirlwinds falls back; Wren's kindred is Ghost Wolves
+  for (const wid of Object.keys(data.weapons)) {
+    const s = new Sim({ data, seed: 1, characterId: 'elias', startWeapon: wid, retire: false });
+    const want = data.weapons[wid].afterRetire === true ? 'holy_orbit' : wid;
+    assert.deepEqual(s.weapons.map((w) => w.id), [want], `${wid}: switch off`);
+  }
+  for (const bad of ['nope', '__proto__', 7, null, { x: 1 }]) assert.equal(new Sim({ data, seed: 1, characterId: 'wren', startWeapon: bad, retire: false }).weapons[0].id, 'ghost_wolves');
 });
 
 test('abilities never read a weapon id (weapon-agnostic by rule)', () => {
@@ -67,7 +75,7 @@ test('Pelt Dash: 130 px along the heading in 0.2 s, untouchable 0.5 s, then 60 s
 });
 
 test('Pelt Dash: hits during the window do nothing; foes in the way are shoved aside once, never damaged; bosses and immune foes stay', () => {
-  const sim = new Sim({ data, seed: 7, characterId: 'wren' });
+  const sim = new Sim({ data, seed: 7, characterId: 'wren', companion: false }); // C12a: the dash in isolation (Howie would bite the foe)
   sim.chapter = { ...sim.chapter, waves: [], events: [], bossAt: 1e9 }; sim.spawnAcc = []; sim.weapons.length = 0;
   run(sim, 0.1, { x: 1, y: 0 });
   const p = sim.player;
@@ -122,7 +130,7 @@ test('Sanctuary Ring: bosses are not slowed; the ring expires; deterministic', (
 });
 
 test('Bond: read once at Sim start (HP, ward, speed); level 0 is the plain body; clamped; never changes mid-run', () => {
-  const D = bondDef(data.balance);
+  const D = bondDef(data.balance, { companions: false }); // C12a: the switch-off Bond cycle (damage row); the companions-ON cycle is tests/companion-bond.test.mjs
   assert.equal(D.cap, 25);
   const b25 = bondBonus(D, 25);
   assert.ok(Math.abs(b25.hpMul - 1.10) < 1e-9 && Math.abs(b25.ward - 0.08) < 1e-9 && Math.abs(b25.speedMul - 1.06) < 1e-9 && Math.abs(b25.damageMul - 1.05) < 1e-9, 'BOND SIZE: medium at cap 25');
@@ -131,8 +139,8 @@ test('Bond: read once at Sim start (HP, ward, speed); level 0 is the plain body;
   for (const id of Object.keys(data.characters)) for (const p of D.perks) assert.ok(typeof data.characters[id].bondPerks[p.id] === 'string', `${id} names perk ${p.id}`);
   assert.deepEqual(bondBonus(D, 99), b25);
   for (const bad of [-1, 1.5, '7', NaN, null]) assert.equal(bondBonus(D, bad).hpMul, 1);
-  const s0 = new Sim({ data, seed: 3, characterId: 'wren' });
-  const s = new Sim({ data, seed: 3, characterId: 'wren', bond: 25 });
+  const s0 = new Sim({ data, seed: 3, characterId: 'wren', companion: false });
+  const s = new Sim({ data, seed: 3, characterId: 'wren', bond: 25, companion: false });
   assert.equal(s.player.maxHp, Math.round(s0.player.maxHp * 1.10));
   assert.ok(Math.abs(s.mods.damage / s0.mods.damage - 1.05) < 1e-9 && Math.abs(s.mods.pickup / s0.mods.pickup - 1.15) < 1e-9 && Math.abs(s.mods.xp / s0.mods.xp - 1.06) < 1e-9 && Math.abs(s.mods.gold / s0.mods.gold - 1.1) < 1e-9);
   assert.equal(s.abilityCooldown, 60 * 0.92);
@@ -140,7 +148,7 @@ test('Bond: read once at Sim start (HP, ward, speed); level 0 is the plain body;
   s.player.iframes = 0; const h = s.player.hp; s.damagePlayer(10, 'test');
   assert.ok(Math.abs(h - s.player.hp - 9.2) < 1e-9, 'ward 8%');
   assert.equal(s.result().bond, 25);
-  for (const bad of ['5', -3, 2.5, {}]) assert.equal(new Sim({ data, seed: 3, characterId: 'wren', bond: bad }).bondLevel, 0);
+  for (const bad of ['5', -3, 2.5, {}]) assert.equal(new Sim({ data, seed: 3, characterId: 'wren', bond: bad, companion: false }).bondLevel, 0);
 });
 
 test('keepsakes: drop only for listed sleeping heroes, at most one per run, own RNG (runs without one are byte-identical)', () => {

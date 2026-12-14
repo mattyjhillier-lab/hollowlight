@@ -1,7 +1,9 @@
 // CX1-CX7 Almanac: model, save fields (hostile input), celebration queue, riddles. Pure modules only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { data, treeDef } from './helpers.mjs';
+import { pinOff } from './helpers.mjs';
+// C12a: Update B ships ON (balance.companions / retireSummons); this file tests the switch-off game (the Almanac over the v6 content incl. wolves/ravens), so data, tree and the save schema are pinned OFF here. The shipped (ON) game: tests/c12a-default-on.test.mjs
+const { data, treeDef } = pinOff();
 import { ENTRY_KEYS, MAX_BITS_HEX, cleanBits, bitsToSet, setToBits, cleanCodex, cleanTitles, almanac, adopt, markRead, markTold, withTitles, pageSpec, WOLF_HABITS_DEFAULT, TITLE_IDS, tabOfKey } from '../src/meta/codex.js';
 import { queue, ledgerLine, sizeOf, CAP } from '../src/meta/celebrate.js';
 import { RIDDLE, FOE, TITLES } from '../src/ui/codexcopy.js';

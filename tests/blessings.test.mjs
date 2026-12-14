@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { data } from './helpers.mjs';
 import { createRng } from '../src/sim/rng.js';
 import { Sim } from '../src/sim/Sim.js';
+import { kindled } from '../src/sim/companion.js';
 import { newWeapon, generateOffer, rerollOffer, banishCard } from '../src/sim/cards.js';
 import { validateBlessings, blessingCount, healSwap } from '../src/sim/blessings.js';
 
@@ -280,11 +281,18 @@ test('blessing pick changes stats once and sets rank; wrapped warmth heals what 
 });
 
 test('blessing effects reach the sim: gold and summon damage', () => {
-  const a = new Sim({ data, characterId: 'wren', seed: 3 });
-  const b = new Sim({ data, characterId: 'wren', seed: 3 });
+  // switch OFF (pinned, the old game): Kindled Spirits multiplies summon weapons (Wren's Ghost Wolves)
+  const a = new Sim({ data, characterId: 'wren', seed: 3, retire: false, companion: false });
+  const b = new Sim({ data, characterId: 'wren', seed: 3, retire: false, companion: false });
   b.setBlessRank('kindled_spirits', 3);
   const w = a.weapons[0];
   assert.ok(Math.abs(b.dmgMult(b.weapons[0]) / a.dmgMult(w) - 1.06) < 1e-9);
+  // C12a shipped game (switches ON by default): it is re-pointed to the companion (C7); the starter weapon is untouched
+  const c = new Sim({ data, characterId: 'wren', seed: 3 }), d = new Sim({ data, characterId: 'wren', seed: 3 });
+  d.setBlessRank('kindled_spirits', 3);
+  assert.ok(c.companion && d.companion, 'Howie is on by default');
+  assert.equal(d.dmgMult(d.weapons[0]), c.dmgMult(c.weapons[0]), 'the starter weapon is not boosted');
+  assert.ok(Math.abs(kindled(d) - 1.06) < 1e-9 && kindled(c) === 1, 'the companion is');
 });
 
 test('Blessings from the start: a real run sees Blessings early and almost never a fallback-only offer', () => {

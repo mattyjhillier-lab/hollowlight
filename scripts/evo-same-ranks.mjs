@@ -33,7 +33,7 @@ export function ranksFor(weaponId, evoId, mode) {
 }
 
 export function measure(weaponId, evoId, scen, mode, seed, secs) {
-  const sim = new Sim({ data, characterId: 'wren', seed, godMode: true, retire: data.weapons[weaponId].afterRetire === true ? true : undefined }); // W: Whirlwinds lands with the retire switch
+  const sim = new Sim({ data, characterId: 'wren', seed, godMode: true, retire: data.weapons[weaponId].afterRetire === true, companion: false }); // W: Whirlwinds lands with the retire switch; C12a: switches pinned (one weapon in isolation, pre-flip numbers; no companion)
   sim.weapons.length = 0;
   // 'base' side uses the ranks of the evolution being compared, so both sides have identical stats.
   sim.debugGrant(weaponId, ranksFor(weaponId, evoId ?? measure.cmp, mode), evoId);

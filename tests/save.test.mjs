@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import './helpers.mjs'; // registers the skill tree with the save validator
+import { pinOff } from './helpers.mjs'; // registers the skill tree with the save validator
+pinOff(); // C12a: Update B ships ON; this file's golden saves are the switch-off (v6 tree) path, pinned here. The shipped (ON) path: tests/c12a-default-on.test.mjs
 import { SaveStore, SAVE_KEY, BACKUP_KEY } from '../src/save/store.js';
 import { parseSave, defaultSave, sanitize, MIGRATIONS, MAX_SAVE_BYTES, SAVE_VERSION } from '../src/save/schema.js';
 

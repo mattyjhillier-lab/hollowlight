@@ -117,8 +117,8 @@ test('C5 sounds: four quiet companion cues, rate-limited, mapped from the sim ev
   assert.ok(!/sim\.companion\.[a-zA-Z]+\s*=[^=]/.test(v) && !/\bC\.[a-zA-Z]+\s*=[^=]/.test(v), 'the view never assigns into sim.companion');
 });
 
-test('C5 flag: companions stay OFF by default (no player sees them yet)', () => {
-  assert.notEqual(data.balance.companions, true);
-  const sim = new Sim({ data, characterId: 'wren', seed: 1 });
-  assert.equal(sim.companion, null);
+test('C5 flag / C12a: companions are ON by default (Update B); an explicit switch-off still gives none', () => {
+  assert.equal(data.balance.companions, true);
+  assert.equal(new Sim({ data, characterId: 'wren', seed: 1 }).companion.id, 'howie');
+  assert.equal(new Sim({ data, characterId: 'wren', seed: 1, companion: false }).companion, null);
 });

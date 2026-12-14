@@ -1,5 +1,7 @@
 ## SINGLE SOURCE OF TRUTH (rewritten 2026-11-13; everything below this block is older history and may be stale)
 
+C12a DONE 2026-12-14 on wip/c12a-flip -> dev (Update B ON by default: balance.companions + retireSummons true; ?companion=0 / ?retire=0 = old game for checks, debug run; tests pin the old game explicitly; sanity fresh 26.7+-1.0 n=1800, mid Bond 0 62.4+-1.8 n=720; shots docs/screenshots/c12a/; LOCKED 'C12a'). Next: C12 rest (real-phone heat check, exploit pass, release snapshot at merge with Matt's yes). Matt: feel-test the dev link with no params (Howie + Spirit Bolts for Wren). Still open for Matt: the mid miss (C11).
+
 C11 DONE 2026-12-14 on wip/companions-c11 -> dev (Update B retune, switch-on only; LOCKED C11 rows, docs/c11-partials/SUMMARY.md): fresh 27.4+-0.7, every starter within 4 of the median; mid Bond 0 63.0+-1.3 OPEN miss for Matt (over 55); max 96.6; Orbit road fix. Waiting on Matt: mid lever call; feel-test before the switches go default-on.
 
 QUEUED (C11 miss, needs a sim change): Gale Toss home kite ratio 1.22x max / 1.27x pair vs the 1.8-2.3x band; capped by its carry rate (splash hitK already at its clamp 3). Option: raise the carry cap / toss rate in the sim (code, not data), re-measure with scripts/wind-ablate.mjs. Also Eye of the Gale swarm 1.42x: more hit power breaks the 3x cap in stream40, so it needs a shape change (e.g. pull-only bonus) not a number.

@@ -3,7 +3,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { data, treeDef } from './helpers.mjs';
+import { pinOff, data as shipped, treeDef as shippedDef } from './helpers.mjs';
+// C12a: Update B ships ON; `data` / `treeDef` here are pinned to both switches OFF (this file builds its own switch-ON tree from them, as before the flip)
+const { data, treeDef } = pinOff();
 import { readTreeFiles } from '../src/meta/treefs.mjs';
 import { composeTree } from '../src/meta/treedata.js';
 import { compileTree } from '../src/meta/tree.js';

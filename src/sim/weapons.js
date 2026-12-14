@@ -1278,17 +1278,17 @@ function tossStart(sim, w, e, dmg) {
   rt.tossTok -= 1;
   const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
   // thrown `dist` straight away from her, but never past `far` from her (foes land in reach, never off the screen)
-  const dist = Math.max(0, Math.min(wfNum(tune(sim, w, 'dist', 50), 0, 120, 50), wfNum(tune(sim, w, 'far', 150), 60, 300, 150) - d)), fl = wfNum(tune(sim, w, 'flight', 0.3), 0.1, 1, 0.3);
+  const dist = Math.max(0, Math.min(wfNum(tune(sim, w, 'dist', 50), 0, 120, 50), wfNum(tune(sim, w, 'far', 100), 60, 300, 100) - d)), fl = wfNum(tune(sim, w, 'flight', 0.3), 0.1, 1, 0.3);
   e.carryT = fl + 0.05; // stays helpless in the air
   rt.toss.push({ e, vx: (dx / d) * dist / fl, vy: (dy / d) * dist / fl, t: fl });
-  sim.hurt(e, dmg * wfNum(tune(sim, w, 'hitK', 1), 0, 3, 1));
+  sim.hurt(e, dmg * wfNum(tune(sim, w, 'hitK', 3), 0, 3, 3)); // C12a: code fallbacks = the data (B8 rule; exposed once the switch went on)
   rt.tossed = (rt.tossed || 0) + 1;
   sim.pushEvent('whirlToss', { x: e.x, y: e.y });
   return true;
 }
 function tossStep(sim, w, dt, dmg) {
   const rt = w.rt, T = rt.toss;
-  const R = wfNum(tune(sim, w, 'splashR', 18), 4, TOSS_HARD.splashR, 18), K = wfNum(tune(sim, w, 'splashK', 1.6), 0, 4, 1.6), gap = wfNum(tune(sim, w, 'splashGap', 0.5), 0.2, 2, 0.5);
+  const R = wfNum(tune(sim, w, 'splashR', 30), 4, TOSS_HARD.splashR, 30), K = wfNum(tune(sim, w, 'splashK', 2), 0, 4, 2), gap = wfNum(tune(sim, w, 'splashGap', 1.2), 0.2, 2, 1.2); // C12a: fallbacks = the data (B8)
   for (let i = T.length - 1; i >= 0; i--) {
     const f = T[i], e = f.e;
     f.t -= dt;
@@ -1340,11 +1340,11 @@ function galeStep(sim, w, dt, dmg, r) {
   const E = sim.enemies, reach = rad * wfNum(tune(sim, w, 'pullK', 1.5), 1, 2, 1.5), pull = wfNum(tune(sim, w, 'pull', 45), 0, 90, 45), cap = wfNum(tune(sim, w, 'pullCap', 20), 0, GALE_HARD.pullCap, 20);
   g.tick -= dt;
   const hitNow = g.tick <= 0;
-  if (hitNow) g.tick += wfNum(tune(sim, w, 'gap', 0.5), 0.25, 2, 0.5);
+  if (hitNow) g.tick += wfNum(tune(sim, w, 'gap', 0.45), 0.25, 2, 0.45); // C12a: fallbacks = the data (B8)
   let pulled = 0, inside = 0;
   if (hitNow) for (let i = 0; i < E.length; i++) { const e = E[i]; if (okFoe(e) && Math.hypot(e.x - g.x, e.y - g.y) <= rad + (e.r || 0)) inside++; }
   const amp = 1 + Math.min(wfNum(tune(sim, w, 'perCap', 0.3), 0, GALE_HARD.perCap, 0.3), wfNum(tune(sim, w, 'per', 0.02), 0, 0.05, 0.02) * inside);
-  const hk = wfNum(tune(sim, w, 'hitK', 0.8), 0, 3, 0.8);
+  const hk = wfNum(tune(sim, w, 'hitK', 1), 0, 3, 1); // C12a: fallback = the data (C11 Eye hitK 1.0; B8)
   for (let i = 0; i < E.length; i++) {
     const e = E[i];
     if (!okFoe(e)) continue;
@@ -1385,7 +1385,7 @@ const whirlwinds = {
     const toss = evo === 'gale_toss';
     if (toss) rt.tossTok = Math.min(TOSS_HARD.rate, rt.tossTok + wfNum(tune(sim, w, 'rate', 8), 0, TOSS_HARD.rate, 8) * dt);
     const cap = toss ? wfNum(tune(sim, w, 'carryCap', 6), 0, TOSS_HARD.carryCap, 6) : WHIRL.carryCap;
-    const dgap = wfNum(tune(sim, w, 'gap', 0.25), DEVIL_HARD.gap, 1, 0.25), dk = wfNum(tune(sim, w, 'hitK', 0.7), 0, 3, 0.7);
+    const dgap = wfNum(tune(sim, w, 'gap', 0.25), DEVIL_HARD.gap, 1, 0.25), dk = wfNum(tune(sim, w, 'hitK', 0.6), 0, 3, 0.6); // C12a: fallback = the data (B8)
     const E = sim.enemies, L = rt.whirls;
     for (let i = L.length - 1; i >= 0; i--) {
       const wh = L[i];

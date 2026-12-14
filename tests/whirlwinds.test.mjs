@@ -3,7 +3,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { data, treeDef } from './helpers.mjs';
+import { pinOff } from './helpers.mjs';
+// C12a: Update B ships ON (balance.companions / retireSummons); this file tests the switch-off game (its switch-off half; it builds its own ON data from this), so data, tree and the save schema are pinned OFF here. The shipped (ON) game: tests/c12a-default-on.test.mjs
+const { data, treeDef } = pinOff();
 import { Sim } from '../src/sim/Sim.js';
 import { liveIds, switchView, kindredOf } from '../src/sim/retire.js';
 import { starterPool } from '../src/meta/starter.js';

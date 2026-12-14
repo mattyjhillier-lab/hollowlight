@@ -2,7 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Sim } from '../src/sim/Sim.js';
-import { data, measureRatios, ranksFor } from '../scripts/evo-same-ranks.mjs';
+import { data as shippedData, measureRatios, ranksFor } from '../scripts/evo-same-ranks.mjs';
+import { pinData } from './helpers.mjs';
+const data = pinData(shippedData); // C12a: Update B is ON by default; this file tests the evolution promises incl. the retired raven evolutions, one weapon in isolation, so both switches are pinned OFF here
 
 const DT = 1 / 60;
 const mk = (evo, weaponId, seed = 3, mode = 'max') => {

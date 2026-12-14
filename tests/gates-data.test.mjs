@@ -2,7 +2,9 @@
 // its heart: 18 permanent gate nodes) (docs/design/progression-gates-v1.md, g1-review.md T11-T16).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { data, treeDef as def } from './helpers.mjs';
+import { pinOff } from './helpers.mjs';
+// C12a: Update B ships ON (balance.companions / retireSummons); this file tests the switch-off game (its content is the v6 tree / the old spirits), so data, tree and the save schema are pinned OFF here. The shipped (ON) game: tests/c12a-default-on.test.mjs
+const { data, treeDef: def } = pinOff();
 import { aggregateMods, sanitizeTree, describeNode, closestUnlocks, respec, buy, compileTree } from '../src/meta/tree.js';
 import { Sim } from '../src/sim/Sim.js';
 import { buildPool, goldCards, newWeapon } from '../src/sim/cards.js';

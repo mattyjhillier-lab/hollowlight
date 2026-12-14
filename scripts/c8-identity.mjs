@@ -4,7 +4,8 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { join, sep } from 'node:path';
-import { data, treeDef } from '../tests/helpers.mjs';
+import { pinOff } from '../tests/helpers.mjs';
+const { data, treeDef } = pinOff(); // C12a: the switches ship ON; this probe is the switch-OFF identity, so it pins them off
 import { readTreeFiles } from '../src/meta/treefs.mjs';
 import { composeTree } from '../src/meta/treedata.js';
 import { parseSave, serializeSave } from '../src/save/schema.js';

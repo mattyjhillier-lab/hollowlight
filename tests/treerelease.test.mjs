@@ -1,7 +1,9 @@
 // H3 release guard: a shipped (released) tree id cannot change without a version bump + migration step.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { treeDef } from './helpers.mjs';
+import { pinOff } from './helpers.mjs';
+// C12a: Update B ships ON (balance.companions / retireSummons); this file tests the switch-off game (its content is the v6 tree / the old spirits), so data, tree and the save schema are pinned OFF here. The shipped (ON) game: tests/c12a-default-on.test.mjs
+const { treeDef } = pinOff();
 import { TREE_STEPS } from '../src/meta/migrations/index.js';
 import { fingerprints, releaseProblems, readFixture } from '../scripts/tree-release.mjs';
 

@@ -127,7 +127,7 @@ Fixtures (tests/fixtures/saves/, one test each): 1 v5 Wren wolves starter, only 
 | C9 | Choose-your-new-spirit screen (blocking, per profile) + notice | grant-once test; desktop + phone shots | none |
 | C10 | Almanac/titles/Characters page/results lines (section 8) | codex append-only + live-only completion tests; brand test (Flambé accent, no bare "the pup"); shots | none |
 | C11 | COMP sweeps + retune (only levers Matt approves; DONE 2026-12-14, levers Matt-delegated: LOCKED C11 rows, balance.retireTune, docs/c11-partials/SUMMARY.md) | every band reported with +-SE; Elias max separately; companion shares | full C1 matrix + boss-sweep + bless-sweep + ablations |
-| C12 | Real-phone heat check, exploit pass, release snapshot at merge (`node scripts/tree-release.mjs --snapshot`, Matt's yes) | LAUNCH-CHECKLIST items | none |
+| C12 | C12a (BUILT 2026-12-14, decided by Claude, Matt delegated): `balance.companions` + `balance.retireSummons` ON by default; `?companion=0` / `?retire=0` force either off for a debug run (exact values; `=1` still forces on; anything else = the data flag); tests pin the old game explicitly (tests/helpers.mjs `dataOff` / `pinOff`) and cover the shipped game in tests/c12a-default-on.test.mjs. Then: real-phone heat check, exploit pass, release snapshot at merge (`node scripts/tree-release.mjs --snapshot`, Matt's yes) | LAUNCH-CHECKLIST items | C12a: 60-seed sanity fresh + mid Bond 0 (docs/c12-partials/) |
 Merge gate: nothing of Update B reaches main until C12 and Matt's explicit yes.
 
 ## 11. Risks (short)

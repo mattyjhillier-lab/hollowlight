@@ -3,7 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Sim } from '../src/sim/Sim.js';
 import { hintText } from '../src/sim/cards.js';
-import { data, measureRatios } from '../scripts/evo-same-ranks.mjs';
+import { data as shippedData, measureRatios } from '../scripts/evo-same-ranks.mjs';
+import { pinData } from './helpers.mjs';
+const data = pinData(shippedData); // C12a: Update B is ON by default; this file tests the Chain Lightning mechanics at the switch-off base numbers (13.2 / 6.6; the switch-on retireTune is tests/c11-retire-tune.test.mjs), so both switches are pinned OFF here
 import { run as runRanks } from '../scripts/stat-ranks.mjs';
 
 const DT = 1 / 60;

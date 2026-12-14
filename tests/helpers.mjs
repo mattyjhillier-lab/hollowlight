@@ -39,3 +39,16 @@ export const allOpen = (ctx) => ({
   unlockedWeapons: new Set(Object.keys(data.weapons)),
   unlockedEvolutions: new Set(Object.keys(data.evolutions)),
 });
+
+// C12a (Update B on by default): the shipped data now has balance.companions and balance.retireSummons ON. Tests about the OLD game
+// (Ghost Wolves / Raven Flock as live spirits, no companion, tree v6) pin both switches OFF explicitly with these: `dataOff` is the same
+// data with both flags false and the tree composed with retire off (= the game before the flip); `treeDefOff` is its compiled tree.
+// `pinOff()` also points the save schema at the switch-off tree (node --test runs every file in its own process, so it is file-wide).
+const balanceOff = { ...data.balance, companions: false, retireSummons: false };
+export const dataOff = { ...data, balance: balanceOff };
+dataOff.tree = loadTree(dataOff, undefined, { retire: false }).live;
+export const treeDefOff = compileTree(dataOff.tree, dataOff);
+export function pinOff() { setTreeDef(treeDefOff, dataOff); return { data: dataOff, treeDef: treeDefOff }; }
+export function pinOn() { setTreeDef(treeDef, data); return { data, treeDef }; }
+// The same pin for a test file's own data object (one built from the JSON or from a script harness): both switches OFF.
+export const pinData = (d) => ({ ...d, balance: { ...d.balance, companions: false, retireSummons: false } });

@@ -2,7 +2,9 @@
 // the legacy seed for pre-v2 saves, and tree step 4 (hero lanterns retired as tombstones, refunded at the price paid). Hostile inputs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { data, treeDef as def } from './helpers.mjs';
+import { pinOff } from './helpers.mjs';
+// C12a: Update B ships ON (balance.companions / retireSummons); this file tests the switch-off game (legacy hero seeding with the v6 tree / Ghost Wolves starter), so data, tree and the save schema are pinned OFF here. The shipped (ON) game: tests/c12a-default-on.test.mjs
+const { data, treeDef: def } = pinOff();
 import { defaultSave, sanitize, parseSave, serializeSave } from '../src/save/schema.js';
 import { SaveStore } from '../src/save/store.js';
 import { cleanChars, cleanPick, legacySeed, keepsakeEligible, bankChars, isAwake, bondLevel } from '../src/save/chars.js';

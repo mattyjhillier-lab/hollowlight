@@ -3,7 +3,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { data, treeDef } from './helpers.mjs';
+import { pinOff, data as shipped, treeDef as shippedDef } from './helpers.mjs';
+// C12a: Update B ships ON; `data` / `treeDef` here are pinned to both switches OFF (this file builds its own switch-ON tree from them, as before the flip)
+const { data, treeDef } = pinOff();
 import { readTreeFiles } from '../src/meta/treefs.mjs';
 import { composeTree } from '../src/meta/treedata.js';
 import { compileTree, costFor, creepSteps, aggregateMods } from '../src/meta/tree.js';
@@ -303,4 +305,11 @@ test('C8 switch off: respirit / summonsNotice are dropped (as before C8); the st
   assert.equal(s.tree.gt_ghost_wolves, 1);
   const s2 = sanitize(s);
   assert.deepEqual(s2.tree, s.tree);
+});
+
+test('C12a: the shipped data (switches ON by default) composes exactly this file\'s switch-ON tree (v7)', () => {
+  assert.equal(shipped.balance.retireSummons, true);
+  assert.deepEqual(Object.keys(shippedDef.nodes).sort(), Object.keys(defOn.nodes).sort());
+  assert.equal(shippedDef.treeVersion, defOn.treeVersion);
+  assert.equal(shippedDef.treeVersion, 7, 'v7'); assert.equal(treeDef.treeVersion, 6, 'the switch-off tree is v6');
 });

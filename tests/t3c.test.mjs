@@ -3,7 +3,9 @@
 // LOCKED 2026-10-21 rows 'Tree look + connected-unlock rule' and 'Tree economy + Deep Dusk'. Save / import input is hostile.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { data, treeDef as def } from './helpers.mjs';
+import { pinOff } from './helpers.mjs';
+// C12a: Update B ships ON (balance.companions / retireSummons); this file tests the switch-off game (its content is the v6 tree / the old spirits), so data, tree and the save schema are pinned OFF here. The shipped (ON) game: tests/c12a-default-on.test.mjs
+const { data, treeDef: def } = pinOff();
 import { compileTree, nodeStatus, canBuy, buy, respec, spentOf, sanitizeTree, sanitizeCreep, creepCount, isLinked, costFor, pathToHub } from '../src/meta/tree.js';
 import { composeTree } from '../src/meta/treedata.js';
 import { readTreeFiles } from '../src/meta/treefs.mjs';

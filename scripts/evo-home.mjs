@@ -60,7 +60,7 @@ const SCEN = {
 
 function run(wid, ranks, evo, scen, seed) {
   const sc = SCEN[scen];
-  const sim = new Sim({ data, characterId: 'wren', seed, godMode: true });
+  const sim = new Sim({ data, characterId: 'wren', seed, godMode: true, retire: data.weapons[wid]?.afterRetire === true, companion: false }); // C12a: switches pinned (one weapon in isolation, pre-flip numbers; no companion)
   sim.weapons.length = 0;
   sim.patches = [];
   sim.ability.cdLeft = 1e9;

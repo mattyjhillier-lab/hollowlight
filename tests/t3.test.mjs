@@ -2,7 +2,9 @@
 // Design: docs/design/skill-tree-v2.md sections 5, 6, 8 and Appendix C.9-C.10; docs/design/difficulty-tiers-economy-v1.md 8.6.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { data, treeDef as def } from './helpers.mjs';
+import { pinOff } from './helpers.mjs';
+// C12a: Update B ships ON (balance.companions / retireSummons); this file tests the switch-off game (its content is the v6 tree / the old spirits), so data, tree and the save schema are pinned OFF here. The shipped (ON) game: tests/c12a-default-on.test.mjs
+const { data, treeDef: def } = pinOff();
 import { aggregateMods, presetTree, softFactors, emptyEffects } from '../src/meta/tree.js';
 import { effectTerms, budgetOf } from '../src/meta/treebudget.js';
 import { Sim } from '../src/sim/Sim.js';

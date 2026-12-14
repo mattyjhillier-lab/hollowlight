@@ -1,5 +1,5 @@
 // Companions v2 C7 RETIRE SWITCH (docs/design/companions-v2.md section 1). Pure, no DOM, no RNG.
-// Behind ONE flag: balance.retireSummons (default false) or a run's debug option (?retire=1, a debug run, never banked, never saved).
+// Behind ONE flag: balance.retireSummons (default TRUE since C12a; was false through C11) or a run's debug option (?retire=1 / ?retire=0, a debug run, never banked, never saved).
 // OFF = today's game, byte-identical (every helper below returns its input unchanged). ON = weapons and evolutions marked `retired: true`
 // (Ghost Wolves, Raven Flock and their six evolutions) are never offered, never granted, never a start; Wren's kindred becomes
 // `kindredAfterRetire` (spirit_bolts, locked). Data and sim code stay one release for codex pages and Mara's later raven.

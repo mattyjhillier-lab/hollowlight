@@ -4,7 +4,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Sim } from '../src/sim/Sim.js';
-import { data, ranksFor } from '../scripts/evo-same-ranks.mjs';
+import { data as shippedData, ranksFor } from '../scripts/evo-same-ranks.mjs';
+import { pinData } from './helpers.mjs';
+const data = pinData(shippedData); // C12a: Update B is ON by default; this file tests the evolution restart for every weapon incl. the retired wolves/ravens, so both switches are pinned OFF here
 
 const R = (p) => new URL('../' + p, import.meta.url);
 

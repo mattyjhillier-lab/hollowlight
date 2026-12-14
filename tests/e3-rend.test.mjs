@@ -1,7 +1,7 @@
 // E3: wolf stat 'Bleed time' is now Rend: bleed potency 15% -> 35% of the bite per second (+4%/rank), fixed 4 s, one bleed per enemy.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { data } from './helpers.mjs';
+import { dataOff as data } from './helpers.mjs'; // C12a: Update B is ON by default; this file tests the Ghost Wolves (a retired spirit), so both switches are pinned OFF here
 import { Sim } from '../src/sim/Sim.js';
 import { statValue, hintText, BLEED_TIME } from '../src/sim/cards.js';
 

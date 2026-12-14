@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { data } from './helpers.mjs';
+import { dataOff as data, data as shipped } from './helpers.mjs'; // C12a: `data` = both switches pinned OFF (the hashes were recorded with them off); `shipped` = the default-on data
 import { Sim } from '../src/sim/Sim.js';
 import { bondDef, bondBonus, levelOf, xpToLevel, BOND_STATS, COMPANION_NOTCH_CAP } from '../src/meta/bond.js';
 import { companionDef, updateCompanion, companionAbsorb, companionPawMul, pickDensest, emberDps, STEP_AT, PAW_HARD } from '../src/sim/companion.js';
@@ -21,6 +21,7 @@ test('C6 bondDef: OFF = the data cycle (damage row kept); ON = damage slot becom
   assert.deepEqual(on.cycle, ['hp', 'ward', 'speed', 'companion']);
   assert.equal(on.total.damage, 0); assert.equal(off.total.damage, 5);
   assert.deepEqual(bondDef(ON.balance).cycle, on.cycle, 'the data flag reads the same way');
+  assert.deepEqual(bondDef(shipped.balance).cycle, on.cycle, 'C12a: the shipped data (flag ON) reads the companion cycle');
   assert.deepEqual(bondDef(ON.balance, { companions: false }).cycle, off.cycle, 'an explicit false wins over the data flag');
   assert.ok(BOND_STATS.includes('companion'));
   // a save can never smuggle `companion` in through data: the data cycle never carries it

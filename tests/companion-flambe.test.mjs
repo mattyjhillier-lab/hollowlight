@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { data } from './helpers.mjs';
+import { data, dataOff } from './helpers.mjs';
 import { Sim } from '../src/sim/Sim.js';
 import { companionDef, companionAbsorb, companionRingFeed, updateCompanion } from '../src/sim/companion.js';
 import { traceRun, TRACE_STARTERS, TRACE_SEEDS } from './companion-trace.mjs';
@@ -30,7 +30,8 @@ test('C3 data: Flambe data is valid and bounded; zero damage (no damage fields)'
   const n = companionDef({ id: 'f', job: 'wick', charges: 'x', relight: NaN, feed: Infinity, soak: -1 });
   assert.equal(n.charges, 1); assert.equal(n.relight, 20); assert.equal(n.feed, 1); assert.equal(n.soak, 0);
   assert.equal(companionDef({ id: 'f', job: 'wick' }).soak, 0.25, 'default share');
-  assert.equal(new Sim({ data, characterId: 'elias', seed: 1 }).companion, null, 'flag off: no Flambe');
+  assert.equal(new Sim({ data: dataOff, characterId: 'elias', seed: 1 }).companion, null, 'flag off: no Flambe'); // C12a: the data flag ships ON; pinned off here
+  assert.equal(new Sim({ data, characterId: 'elias', seed: 1 }).companion.id, 'flambe', 'C12a: on by default');
   assert.equal(new Sim({ data, characterId: 'elias', seed: 1, companion: true }).companion.id, 'flambe');
 });
 
@@ -47,8 +48,8 @@ test('C3 S7(a): Flambe never draws from sim.rng or any stream', () => {
 test('C3 S7(b): flag OFF = byte-identical Elias traces (every starter, explicit companion:false and the data flag)', () => {
   for (const w of TRACE_STARTERS) for (const s of TRACE_SEEDS) {
     const k = `elias:${w}:${s}`;
-    assert.equal(traceRun(data, 'elias', w, s).hash, FIX.hashes[k], k);
-    assert.equal(traceRun(data, 'elias', w, s, { companion: false }).hash, FIX.hashes[k], k + ' (explicit off)');
+    assert.equal(traceRun(dataOff, 'elias', w, s).hash, FIX.hashes[k], k); // C12a: both switches pinned OFF (data flags ship ON)
+    assert.equal(traceRun(dataOff, 'elias', w, s, { companion: false }).hash, FIX.hashes[k], k + ' (explicit off)');
   }
 });
 
@@ -138,7 +139,7 @@ test('Sanctuary Ring: +1 s when planted with Flambe lit (charge kept); base leng
   sim.damagePlayer(5, 'wolf');
   sim.ability.cdLeft = 0; sim.useAbility();
   assert.equal(ring(sim).ttl, base);
-  sim = new Sim({ data, characterId: 'elias', seed: 3, startWeapon: 'holy_orbit' });
+  sim = new Sim({ data, characterId: 'elias', seed: 3, startWeapon: 'holy_orbit', companion: false }); // C12a: 'off' is now an explicit switch-off
   sim.ability.cdLeft = 0; sim.useAbility();
   assert.equal(ring(sim).ttl, base);
 });

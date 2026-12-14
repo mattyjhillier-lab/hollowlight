@@ -377,7 +377,7 @@ export class RunScene extends Phaser.Scene {
     this.rigs = [new HeroRig(this, rigOpts), new EliasRig(this, rigOpts), new LucindaRig(this, rigOpts)]; // Wren v2 + pup (A1), Elias v2 (A2), hidden Lucinda + Ophimber; all share the flat sprite
     this.rig = this.rigs[0];
     this.compView = new CompanionView(this, { depth: D_LIT, ground: D_LIT - 95, fx: D_PART + 2, blendAdd: ADD });
-    this.compWanted = () => app.params.companion === true || !!(app.data && app.data.balance && app.data.balance.companions === true); // pre-bake reads this
+    this.compWanted = () => (typeof app.params.companion === 'boolean' ? app.params.companion : !!(app.data && app.data.balance && app.data.balance.companions === true)); // pre-bake reads this (C12a: ?companion=0 = none)
     this.camF = { cx: 0, cy: 0, sx: 0, sy: 0, ok: false };
     this.gradeNow = gradeAt(0);
 

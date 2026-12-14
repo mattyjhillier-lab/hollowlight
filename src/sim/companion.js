@@ -1,7 +1,7 @@
 // Companions v2 (docs/design/companions-v2.md sections 2, 4, 5; C2 = core + Howie Bond 0; C3 = Flambe Bond 0; C4 = Ophimber Bond 0). Pure sim, no Phaser/DOM.
 // Rules (S7): companion code NEVER draws from sim.rng or any RNG (every pick is deterministic: ties by enemy id); it steps after the
 // weapons and before the pickups; it is untargetable, has no HP and reads only Bond (between runs) and the hero's in-run level.
-// Flag `balance.companions` (default false) or the Sim option `companion: true` (?companion=1, a debug run) turns it on; OFF = no
+// Flag `balance.companions` (default TRUE since C12a; was false through C11) or the Sim option `companion: true|false` (?companion=1 / ?companion=0, a debug run) decides; OFF = no
 // companion object at all, so every run is byte-identical to the game before companions (tests/companion.test.mjs hash test).
 
 const num = (v, lo, hi, d) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
