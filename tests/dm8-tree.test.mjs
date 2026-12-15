@@ -43,7 +43,9 @@ test('DM10 released: the players tree composes the Meteor constellation; the res
 });
 
 test('DM8 purely additive: the released v5 snapshot is unchanged, on the players\' tree and on the full tree', () => {
-  const fx = readFixture();
+  const all = readFixture();
+  // C12b: tree v7 (the shipped Update B tree) is released too; this file's pinned switch-off tree is v6, so it is checked against releases up to 6
+  const fx = { released: Object.fromEntries(Object.entries(all.released).filter(([k]) => Number(k) <= treeDef.treeVersion)) };
   const v = String(treeDef.treeVersion);
   assert.ok(fx.released[v], 'a released snapshot exists for the current version');
   const retired = new Set(full.info.core.retired.map((t) => t.id));

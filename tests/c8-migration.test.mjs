@@ -41,7 +41,10 @@ const paid36 = (save, free = []) => {
 test('C8 switch off: tree version 6, no step data in the composed tree, released v6 fingerprints unchanged, identity probe file present', () => {
   assert.equal(data.balance.retireSummons, false);
   assert.equal(treeDef.treeVersion, 6);
-  assert.deepEqual(releaseProblems(readFixture(), fingerprints(treeDef), 6, TREE_STEPS, new Set(Object.keys(treeDef.retiredIds))), []);
+  // C12b: tree v7 is released too (the shipped tree); the switch-off tree is checked against the releases up to its own version 6
+  const upTo6 = { released: Object.fromEntries(Object.entries(readFixture().released).filter(([v]) => Number(v) <= 6)) };
+  assert.ok(readFixture().released['7'], 'C12b: v7 snapshot recorded');
+  assert.deepEqual(releaseProblems(upTo6, fingerprints(treeDef), 6, TREE_STEPS, new Set(Object.keys(treeDef.retiredIds))), []);
   const off = composeTree(readTreeFiles(), data);
   assert.equal(off.info.core.retireSummons, undefined, 'the step block never reaches the composed tree');
   assert.equal(off.live.treeVersion, 6);

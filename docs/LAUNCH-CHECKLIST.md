@@ -1,5 +1,8 @@
 # Hollowlight v1: MASTER LAUNCH CHECKLIST  [STALE 2026-10-28: the game is now named WISPWICK (LOCKED "NAME LOCKED v2" + "NAME CONFIRMED"); this file keeps its original title and text as history. Read the STATUS block first.]
 
+## UPDATE B STATUS 2026-12-15
+Update B (companions Howie / Flambé / Ophimber, Wolves + Ravens resting, Whirlwinds, tree v7 with refunds + choose-a-new-spirit) is ON by default on dev (C12a). C12b release prep done: exploit re-check (docs/exploit-update-b.md, no exploit confirmed; 3 design calls in QUEUE for Matt), tree v7 snapshot recorded as released, tests + build + audit green, c8/c10 identity IDENTICAL. Open before the merge to main: Matt's feel-test of Update B, the C11 mid-band miss call, the QUEUE C12b calls, and Matt's merge yes.
+
 ## STATUS 2026-10-28 (read this first; the sections below are the 2026-10-17 history, stale rows are marked [STALE])
 
 Name: Wispwick: Spirits of the Dusk (LOCKED "NAME LOCKED v2", "NAME CONFIRMED" by Matt, "BRAND + RENAME BUILT", "WORDMARK"). Storage keys, repo and Pages URL keep the old \`hollowlight\` names on purpose.
