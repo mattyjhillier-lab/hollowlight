@@ -1,0 +1,21 @@
+{
+ "compose.live": "6e0feb621c50fbf7",
+ "compose.v2": "3288432bc10c5198",
+ "compose.info": "2ff7b32c296e5f31",
+ "compose.full": "b2b93998b7414540",
+ "def": "821212c801a2d4c5",
+ "fingerprints": "30f5b523d43a7fe1",
+ "treeVersion": 6,
+ "save:tests/fixtures/ls-659be88.json.dump.hollowlight:lantern:l1:save": "9375f5885bb1581b",
+ "save:tests/fixtures/meteor-hotfix/saves-v5.json.testerPreReload.disk": "b181d460f0e6a248",
+ "save:tests/fixtures/meteor-hotfix/saves-v5.json.testerBugged.disk": "d27d029293cdb3ad",
+ "save:tests/fixtures/meteor-hotfix/saves-v5.json.wren.disk": "4642c0929959ee1f",
+ "save:tests/fixtures/meteor-hotfix/saves-v5.json.elias.disk": "f8c077a37ffa8586",
+ "save:tests/fixtures/meteor-hotfix/saves-v5.json.meteorOwner.disk": "3dd92710bfe8b966",
+ "save:tests/fixtures/places-golden.json.ls659": "9375f5885bb1581b",
+ "save:tests/fixtures/places-golden.json.v2": "7ee4400314efcf3d",
+ "save:tests/fixtures/save-v2.json": "7ee4400314efcf3d",
+ "save:tests/fixtures/tree-v4-saves.json.saves.fresh_orbit.disk": "13594c91fa30064c",
+ "save:tests/fixtures/tree-v4-saves.json.saves.mid_bolts.disk": "fdfd7df3bc5526ce",
+ "save:tests/fixtures/tree-v4-saves.json.saves.late_all.disk": "2ab37e6fc09ba43d"
+}

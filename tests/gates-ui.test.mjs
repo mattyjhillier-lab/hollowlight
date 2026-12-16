@@ -1,7 +1,9 @@
 // G1c: player-facing gate wording (pure functions in src/meta/gatewords.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { data, treeDef as def } from './helpers.mjs';
+import { pinOff } from './helpers.mjs';
+// C12a: Update B ships ON (balance.companions / retireSummons); this file tests the switch-off game (its content is the v6 tree / the old spirits), so data, tree and the save schema are pinned OFF here. The shipped (ON) game: tests/c12a-default-on.test.mjs
+const { data, treeDef: def } = pinOff();
 import { newlyLine, newlyLines, nodeTitle, gateTag, gateOf, toastWeapons, PERMANENT_NOTE, RESPEC_ARMED, FIRST_RUN_HINT } from '../src/meta/gatewords.js';
 import { describeNode, closestUnlocks } from '../src/meta/tree.js';
 import { defaultSave } from '../src/save/schema.js';

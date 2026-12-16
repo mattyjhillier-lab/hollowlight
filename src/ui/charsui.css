@@ -97,3 +97,18 @@ html.touch .overlay.u3 .ch-bar2 .lg-btn__key { display: none; }
 @media (max-width: 420px) { .overlay.u3 .ch-q { font-size: 14px; line-height: 1.2; } }
 @media (max-width: 420px) { .overlay.u3 .ch-tsub { white-space: normal; text-align: center; } .overlay.u3 .ch-tile { min-width: 0; } }
 @media (max-width: 420px) { .overlay.u3 .ch-tile { flex-wrap: wrap; row-gap: 2px; } }
+/* Companions v2 C10: the companion panel under the Bond bar (steps lit / dim like the gifts) and the companion step line on a gift */
+.overlay.u3 .ch-comp { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; padding: 6px 10px; border: 2px solid rgba(159, 216, 255, .45); border-radius: 12px; background: rgba(10, 14, 24, .4); }
+.overlay.u3 .ch-comp__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.overlay.u3 .ch-comp__k { color: var(--lg-brass-text); }
+.overlay.u3 .ch-comp__n { color: var(--lg-text); }
+.overlay.u3 .ch-comp__c { color: var(--lg-dim); margin-left: auto; }
+.overlay.u3 .ch-comp__steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: 6px; }
+.overlay.u3 .ch-comp__step { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 2px 8px 2px 3px; border: 2px dashed rgba(159, 216, 255, .35); border-radius: 999px; opacity: .7; }
+.overlay.u3 .ch-comp__step.is-lit { border-style: solid; border-color: #bfe6ff; opacity: 1; box-shadow: 0 0 12px rgba(159, 216, 255, .25); }
+.overlay.u3 .ch-comp__lvl { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #1a2030; color: #bfe6ff; }
+.overlay.u3 .ch-comp__step.is-lit .ch-comp__lvl { background: #bfe6ff; color: #1a2030; }
+.overlay.u3 .ch-comp__sn { color: var(--lg-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.overlay.u3 .ch-perk__also { color: #bfe6ff; }
+@media (orientation: portrait) { .overlay.u3 .ch-comp__steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-height: 520px) and (orientation: landscape) { .overlay.u3 .ch-comp { padding: 4px 8px; } .overlay.u3 .ch-comp__c { display: none; } }

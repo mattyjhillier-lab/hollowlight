@@ -1330,5 +1330,161 @@
  "dm_kindling": [
   "dm",
   39
+ ],
+ "gt_whirlwinds": [
+  "ww",
+  0
+ ],
+ "gt_eye_of_the_gale": [
+  "ww",
+  1
+ ],
+ "gt_gale_toss": [
+  "ww",
+  2
+ ],
+ "gt_dust_devils": [
+  "ww",
+  3
+ ],
+ "ww_breath": [
+  "ww",
+  4
+ ],
+ "ww_spin": [
+  "ww",
+  5
+ ],
+ "ww_gust": [
+  "ww",
+  6
+ ],
+ "ww_eye": [
+  "ww",
+  7
+ ],
+ "ww_eye1": [
+  "ww",
+  8
+ ],
+ "ww_eye2": [
+  "ww",
+  9
+ ],
+ "ww_eye3": [
+  "ww",
+  10
+ ],
+ "ww_eye4": [
+  "ww",
+  11
+ ],
+ "ww_eye5": [
+  "ww",
+  12
+ ],
+ "ww_eye6": [
+  "ww",
+  13
+ ],
+ "ww_whirls": [
+  "ww",
+  14
+ ],
+ "ww_shove": [
+  "ww",
+  15
+ ],
+ "ww_quick": [
+  "ww",
+  16
+ ],
+ "ww_old": [
+  "ww",
+  17
+ ],
+ "ww_tos1": [
+  "ww",
+  18
+ ],
+ "ww_tos2": [
+  "ww",
+  19
+ ],
+ "ww_tos3": [
+  "ww",
+  20
+ ],
+ "ww_tos4": [
+  "ww",
+  21
+ ],
+ "ww_tos5": [
+  "ww",
+  22
+ ],
+ "ww_tos6": [
+  "ww",
+  23
+ ],
+ "ww_width": [
+  "ww",
+  24
+ ],
+ "ww_swift": [
+  "ww",
+  25
+ ],
+ "ww_steady": [
+  "ww",
+  26
+ ],
+ "ww_grit": [
+  "ww",
+  27
+ ],
+ "ww_dev1": [
+  "ww",
+  28
+ ],
+ "ww_dev2": [
+  "ww",
+  29
+ ],
+ "ww_dev3": [
+  "ww",
+  30
+ ],
+ "ww_dev4": [
+  "ww",
+  31
+ ],
+ "ww_dev5": [
+  "ww",
+  32
+ ],
+ "ww_dev6": [
+  "ww",
+  33
+ ],
+ "ww_kindling": [
+  "ww",
+  34
+ ],
+ "ww_way1": [
+  "ww",
+  35
+ ],
+ "ww_way2": [
+  "ww",
+  36
+ ],
+ "ww_way3": [
+  "ww",
+  37
+ ],
+ "ww_way4": [
+  "ww",
+  38
  ]
 }

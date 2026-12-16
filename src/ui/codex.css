@@ -202,3 +202,13 @@
   .overlay.u3 .fd-menu2:has(.fd-row3) .fd-row3 .lg-btn__label, .overlay.u3 .fd-menu2:has(.fd-row3) .fd-newgame .lg-btn__label { font-size: 14px; }
   .overlay.u3 .fd-menu2:has(.fd-row3) .fd-dot { margin-left: 4px; width: 8px; height: 8px; }
 }
+/* Companions v2 C10: companion pages (Wickbearers page) and resting spirits (retire switch) */
+.cx-pic--pet .cx-img, .cx-epic.cx-pic--pet .cx-img { object-fit: contain; }
+.cx-epic.cx-pic--pet { background: rgba(159, 216, 255, .09); }
+.cx-petstep.is-lit { box-shadow: inset 3px 0 0 #bfe6ff; }
+.cx-petstep.is-lit .cx-lt { color: #bfe6ff; }
+.cx-wchip.is-resting { border-style: dashed; opacity: .82; }
+.cx-wchip.is-resting .cx-nm { color: var(--cx-dim); }
+/* C10: the Wickbearers page holds heroes + companions (6 cards): 3 across on short landscape screens, rows sized to their content */
+.cx-list--pets { grid-auto-rows: max-content; }
+@media (max-height: 480px) and (orientation: landscape) { .cx-list--pets { grid-template-columns: repeat(3, 1fr); } .cx-list--pets .cx-pic { height: 44px; } }

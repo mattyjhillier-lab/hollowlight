@@ -1,0 +1,230 @@
+
+## ALL  (40 journeys, cap 70 runs)
+landmark | p25/p50/p90 run it is AFFORDABLE+UNLOCKED | % reached | condition-met p50 | bought p50 | n(not owned at start)
+sp_reroll1               1/1/1        100%   met 1  bought 1  n=40
+gt_holy_orbit            10/13/17     100%   met 2  bought 13  n=32
+gt_spirit_bolts          8/10/17      100%   met 10  bought 10  n=32
+gt_raven_flock           owned at start in all journeys
+gt_chain_lightning       16/24/33     100%   met 24  bought 24  n=32
+gt_cursed_forest_hard    6/9/12       100%   met 6  bought 9  n=40
+sp_auto                  2/2/6        100%   met 1  bought 5  n=40
+rs_start                 6/7/10       100%   met 6  bought 8  n=40
+rs_bless                 9/10/17      100%   met 2  bought 13  n=40
+cd_fourth                12/16/37      98%   met 13  bought 18  n=40
+gt_cursed_forest_expert  12/14/36      98%   met 13  bought 19  n=40
+rs_slot5                 26/41/68      95%   met 41  bought 42  n=40
+li_last                  8/11/19      100%   met 6  bought 12  n=40
+gt_murder_storm          owned at start in all journeys
+gt_spirit_tempest        19/24/36     100%   met 7  bought 24  n=32
+gt_static_storm          17/27/34     100%   met 16  bought 27  n=40
+co_far                   71/71/71       0%   met 71  bought 71  n=40
+gt_phantom_stampede      owned at start in all journeys
+max gap (landmarks only): p25/p50/p90 = 9/12/30, journeys breaking the aim (>5 before run 30, >8 after): 40/40
+max gap (+ diamonds (key/mastery bought)): p25/p50/p90 = 11/13/17, journeys breaking the aim (>5 before run 30, >8 after): 40/40
+max gap (+ wide (socket/bead/key/mastery)): p25/p50/p90 = 5/7/11, journeys breaking the aim (>5 before run 30, >8 after): 22/40
+
+## start:spirit_bolts  (8 journeys, cap 70 runs)
+landmark | p25/p50/p90 run it is AFFORDABLE+UNLOCKED | % reached | condition-met p50 | bought p50 | n(not owned at start)
+sp_reroll1               1/1/1        100%   met 1  bought 1  n=8
+gt_holy_orbit            13/15/27     100%   met 2  bought 15  n=8
+gt_spirit_bolts          owned at start in all journeys
+gt_raven_flock           owned at start in all journeys
+gt_chain_lightning       25/29/34     100%   met 29  bought 29  n=8
+gt_cursed_forest_hard    6/9/13       100%   met 8  bought 9  n=8
+sp_auto                  2/3/6        100%   met 1  bought 5  n=8
+rs_start                 7/8/10       100%   met 8  bought 12  n=8
+rs_bless                 10/13/24     100%   met 2  bought 14  n=8
+cd_fourth                13/14/52     100%   met 13  bought 18  n=8
+gt_cursed_forest_expert  13/14/51     100%   met 13  bought 21  n=8
+rs_slot5                 33/51/71      88%   met 51  bought 51  n=8
+li_last                  8/12/19      100%   met 8  bought 12  n=8
+gt_murder_storm          owned at start in all journeys
+gt_spirit_tempest        owned at start in all journeys
+gt_static_storm          26/30/34     100%   met 16  bought 30  n=8
+co_far                   71/71/71       0%   met 71  bought 71  n=8
+gt_phantom_stampede      owned at start in all journeys
+max gap (landmarks only): p25/p50/p90 = 9/21/30, journeys breaking the aim (>5 before run 30, >8 after): 8/8
+max gap (+ diamonds (key/mastery bought)): p25/p50/p90 = 15/17/21, journeys breaking the aim (>5 before run 30, >8 after): 8/8
+max gap (+ wide (socket/bead/key/mastery)): p25/p50/p90 = 7/9/13, journeys breaking the aim (>5 before run 30, >8 after): 7/8
+
+## start:chain_lightning  (8 journeys, cap 70 runs)
+landmark | p25/p50/p90 run it is AFFORDABLE+UNLOCKED | % reached | condition-met p50 | bought p50 | n(not owned at start)
+sp_reroll1               1/1/1        100%   met 1  bought 1  n=8
+gt_holy_orbit            14/16/20     100%   met 2  bought 16  n=8
+gt_spirit_bolts          12/13/15     100%   met 13  bought 13  n=8
+gt_raven_flock           owned at start in all journeys
+gt_chain_lightning       owned at start in all journeys
+gt_cursed_forest_hard    6/10/27      100%   met 9  bought 10  n=8
+sp_auto                  2/3/6        100%   met 1  bought 6  n=8
+rs_start                 6/7/9        100%   met 7  bought 9  n=8
+rs_bless                 9/12/25      100%   met 3  bought 14  n=8
+cd_fourth                14/18/71      88%   met 17  bought 20  n=8
+gt_cursed_forest_expert  14/18/71      88%   met 17  bought 21  n=8
+rs_slot5                 16/35/71      88%   met 35  bought 35  n=8
+li_last                  10/13/32     100%   met 9  bought 13  n=8
+gt_murder_storm          owned at start in all journeys
+gt_spirit_tempest        24/25/32     100%   met 9  bought 25  n=8
+gt_static_storm          16/17/43     100%   met 16  bought 17  n=8
+co_far                   71/71/71       0%   met 71  bought 71  n=8
+gt_phantom_stampede      owned at start in all journeys
+max gap (landmarks only): p25/p50/p90 = 10/12/16, journeys breaking the aim (>5 before run 30, >8 after): 8/8
+max gap (+ diamonds (key/mastery bought)): p25/p50/p90 = 12/13/15, journeys breaking the aim (>5 before run 30, >8 after): 8/8
+max gap (+ wide (socket/bead/key/mastery)): p25/p50/p90 = 7/7/9, journeys breaking the aim (>5 before run 30, >8 after): 4/8
+
+## start:holy_orbit  (8 journeys, cap 70 runs)
+landmark | p25/p50/p90 run it is AFFORDABLE+UNLOCKED | % reached | condition-met p50 | bought p50 | n(not owned at start)
+sp_reroll1               1/1/2        100%   met 1  bought 1  n=8
+gt_holy_orbit            owned at start in all journeys
+gt_spirit_bolts          15/17/20     100%   met 17  bought 17  n=8
+gt_raven_flock           owned at start in all journeys
+gt_chain_lightning       29/31/34     100%   met 31  bought 31  n=8
+gt_cursed_forest_hard    8/11/12      100%   met 6  bought 11  n=8
+sp_auto                  4/4/8        100%   met 1  bought 10  n=8
+rs_start                 8/9/10       100%   met 9  bought 14  n=8
+rs_bless                 13/16/18     100%   met 4  bought 16  n=8
+cd_fourth                16/17/23     100%   met 13  bought 17  n=8
+gt_cursed_forest_expert  14/15/20     100%   met 13  bought 19  n=8
+rs_slot5                 28/34/65     100%   met 34  bought 34  n=8
+li_last                  10/12/15     100%   met 6  bought 13  n=8
+gt_murder_storm          owned at start in all journeys
+gt_spirit_tempest        33/36/37     100%   met 8  bought 36  n=8
+gt_static_storm          29/32/34     100%   met 15  bought 32  n=8
+co_far                   71/71/71       0%   met 71  bought 71  n=8
+gt_phantom_stampede      owned at start in all journeys
+max gap (landmarks only): p25/p50/p90 = 11/15/30, journeys breaking the aim (>5 before run 30, >8 after): 8/8
+max gap (+ diamonds (key/mastery bought)): p25/p50/p90 = 10/14/16, journeys breaking the aim (>5 before run 30, >8 after): 8/8
+max gap (+ wide (socket/bead/key/mastery)): p25/p50/p90 = 7/8/13, journeys breaking the aim (>5 before run 30, >8 after): 7/8
+
+## start:dragonfire_meteor  (8 journeys, cap 70 runs)
+landmark | p25/p50/p90 run it is AFFORDABLE+UNLOCKED | % reached | condition-met p50 | bought p50 | n(not owned at start)
+sp_reroll1               1/1/1        100%   met 1  bought 1  n=8
+gt_holy_orbit            9/10/15      100%   met 2  bought 10  n=8
+gt_spirit_bolts          7/8/8        100%   met 8  bought 8  n=8
+gt_raven_flock           owned at start in all journeys
+gt_chain_lightning       14/14/16     100%   met 14  bought 14  n=8
+gt_cursed_forest_hard    4/7/10       100%   met 6  bought 7  n=8
+sp_auto                  2/2/2        100%   met 1  bought 3  n=8
+rs_start                 5/6/6        100%   met 6  bought 7  n=8
+rs_bless                 6/8/10       100%   met 2  bought 8  n=8
+cd_fourth                9/14/34      100%   met 11  bought 15  n=8
+gt_cursed_forest_expert  9/12/33      100%   met 11  bought 16  n=8
+rs_slot5                 16/34/68     100%   met 34  bought 36  n=8
+li_last                  6/8/14       100%   met 6  bought 8  n=8
+gt_murder_storm          owned at start in all journeys
+gt_spirit_tempest        17/19/21     100%   met 7  bought 19  n=8
+gt_static_storm          16/26/31     100%   met 25  bought 26  n=8
+co_far                   71/71/71       0%   met 71  bought 71  n=8
+gt_phantom_stampede      owned at start in all journeys
+max gap (landmarks only): p25/p50/p90 = 7/12/41, journeys breaking the aim (>5 before run 30, >8 after): 8/8
+max gap (+ diamonds (key/mastery bought)): p25/p50/p90 = 10/12/23, journeys breaking the aim (>5 before run 30, >8 after): 8/8
+max gap (+ wide (socket/bead/key/mastery)): p25/p50/p90 = 5/6/9, journeys breaking the aim (>5 before run 30, >8 after): 1/8
+
+## start:whirlwinds  (8 journeys, cap 70 runs)
+landmark | p25/p50/p90 run it is AFFORDABLE+UNLOCKED | % reached | condition-met p50 | bought p50 | n(not owned at start)
+sp_reroll1               1/1/1        100%   met 1  bought 1  n=8
+gt_holy_orbit            9/13/22      100%   met 2  bought 13  n=8
+gt_spirit_bolts          9/9/11       100%   met 9  bought 9  n=8
+gt_raven_flock           owned at start in all journeys
+gt_chain_lightning       16/16/31     100%   met 16  bought 16  n=8
+gt_cursed_forest_hard    5/7/12       100%   met 6  bought 7  n=8
+sp_auto                  2/2/3        100%   met 1  bought 3  n=8
+rs_start                 6/6/7        100%   met 6  bought 7  n=8
+rs_bless                 7/9/10       100%   met 2  bought 12  n=8
+cd_fourth                15/24/37     100%   met 20  bought 24  n=8
+gt_cursed_forest_expert  15/20/36     100%   met 20  bought 27  n=8
+rs_slot5                 42/42/69     100%   met 42  bought 42  n=8
+li_last                  9/13/31      100%   met 6  bought 13  n=8
+gt_murder_storm          owned at start in all journeys
+gt_spirit_tempest        19/21/24     100%   met 7  bought 21  n=8
+gt_static_storm          18/20/41     100%   met 14  bought 20  n=8
+co_far                   71/71/71       0%   met 71  bought 71  n=8
+gt_phantom_stampede      owned at start in all journeys
+max gap (landmarks only): p25/p50/p90 = 11/15/32, journeys breaking the aim (>5 before run 30, >8 after): 8/8
+max gap (+ diamonds (key/mastery bought)): p25/p50/p90 = 11/14/22, journeys breaking the aim (>5 before run 30, >8 after): 8/8
+max gap (+ wide (socket/bead/key/mastery)): p25/p50/p90 = 5/6/8, journeys breaking the aim (>5 before run 30, >8 after): 3/8
+
+## hero:wren  (20 journeys, cap 70 runs)
+landmark | p25/p50/p90 run it is AFFORDABLE+UNLOCKED | % reached | condition-met p50 | bought p50 | n(not owned at start)
+sp_reroll1               1/1/1        100%   met 1  bought 1  n=20
+gt_holy_orbit            9/13/17      100%   met 2  bought 13  n=16
+gt_spirit_bolts          8/11/18      100%   met 11  bought 11  n=16
+gt_raven_flock           owned at start in all journeys
+gt_chain_lightning       16/27/32     100%   met 27  bought 27  n=16
+gt_cursed_forest_hard    5/7/13       100%   met 6  bought 7  n=20
+sp_auto                  2/2/4        100%   met 1  bought 5  n=20
+rs_start                 5/7/10       100%   met 7  bought 8  n=20
+rs_bless                 8/10/24      100%   met 2  bought 12  n=20
+cd_fourth                12/17/34      95%   met 13  bought 19  n=20
+gt_cursed_forest_expert  11/15/33      95%   met 13  bought 21  n=20
+rs_slot5                 26/42/71      90%   met 42  bought 42  n=20
+li_last                  7/11/31      100%   met 6  bought 12  n=20
+gt_murder_storm          owned at start in all journeys
+gt_spirit_tempest        21/24/35     100%   met 7  bought 24  n=16
+gt_static_storm          19/29/41     100%   met 19  bought 29  n=20
+co_far                   71/71/71       0%   met 71  bought 71  n=20
+gt_phantom_stampede      owned at start in all journeys
+max gap (landmarks only): p25/p50/p90 = 8/11/30, journeys breaking the aim (>5 before run 30, >8 after): 20/20
+max gap (+ diamonds (key/mastery bought)): p25/p50/p90 = 11/13/17, journeys breaking the aim (>5 before run 30, >8 after): 20/20
+max gap (+ wide (socket/bead/key/mastery)): p25/p50/p90 = 6/7/9, journeys breaking the aim (>5 before run 30, >8 after): 11/20
+
+## hero:elias  (20 journeys, cap 70 runs)
+landmark | p25/p50/p90 run it is AFFORDABLE+UNLOCKED | % reached | condition-met p50 | bought p50 | n(not owned at start)
+sp_reroll1               1/1/1        100%   met 1  bought 1  n=20
+gt_holy_orbit            12/14/20     100%   met 2  bought 14  n=16
+gt_spirit_bolts          8/10/17      100%   met 10  bought 10  n=16
+gt_raven_flock           owned at start in all journeys
+gt_chain_lightning       14/20/34     100%   met 20  bought 20  n=16
+gt_cursed_forest_hard    6/9/12       100%   met 6  bought 9  n=20
+sp_auto                  2/3/7        100%   met 1  bought 5  n=20
+rs_start                 6/7/10       100%   met 6  bought 9  n=20
+rs_bless                 9/10/16      100%   met 2  bought 13  n=20
+cd_fourth                14/16/41     100%   met 13  bought 17  n=20
+gt_cursed_forest_expert  13/14/40     100%   met 13  bought 19  n=20
+rs_slot5                 33/41/65     100%   met 41  bought 43  n=20
+li_last                  9/12/18      100%   met 6  bought 12  n=20
+gt_murder_storm          owned at start in all journeys
+gt_spirit_tempest        19/23/36     100%   met 8  bought 23  n=16
+gt_static_storm          16/24/34     100%   met 15  bought 24  n=20
+co_far                   71/71/71       0%   met 71  bought 71  n=20
+gt_phantom_stampede      owned at start in all journeys
+max gap (landmarks only): p25/p50/p90 = 11/15/32, journeys breaking the aim (>5 before run 30, >8 after): 20/20
+max gap (+ diamonds (key/mastery bought)): p25/p50/p90 = 11/14/22, journeys breaking the aim (>5 before run 30, >8 after): 20/20
+max gap (+ wide (socket/bead/key/mastery)): p25/p50/p90 = 5/7/13, journeys breaking the aim (>5 before run 30, >8 after): 11/20
+
+## ALL: landmarks ordered by median affordable+unlocked run, gap to the previous
+sp_reroll1               p50   1  gap 1
+sp_auto                  p50   2  gap 1
+rs_start                 p50   7  gap 5
+gt_cursed_forest_hard    p50   9  gap 2
+gt_spirit_bolts          p50  10  gap 1
+rs_bless                 p50  10  gap 0
+li_last                  p50  11  gap 1
+gt_holy_orbit            p50  13  gap 2
+gt_cursed_forest_expert  p50  14  gap 1
+cd_fourth                p50  16  gap 2
+gt_chain_lightning       p50  24  gap 8
+gt_spirit_tempest        p50  24  gap 0
+gt_static_storm          p50  27  gap 3
+rs_slot5                 p50  41  gap 14
+co_far                   p50  71  gap 30
+
+## Gold per run (human factor applied, after the tier bonus), mean / p50 [n]
+runs 1-1 win: mean 257 p50 261 [2]
+runs 1-1 loss: mean 1515 p50 1743 [38]
+runs 2-5 win: mean 2117 p50 2405 [26]
+runs 2-5 loss: mean 1469 p50 1705 [134]
+runs 6-15 win: mean 2935 p50 2585 [106]
+runs 6-15 loss: mean 1991 p50 1924 [294]
+runs 16-30 win: mean 3150 p50 3432 [61]
+runs 16-30 loss: mean 2051 p50 2017 [539]
+runs 31-70 win: mean 3994 p50 4063 [242]
+runs 31-70 loss: mean 2965 p50 2907 [1358]
+run 1: 2 wins of 40; gold p25/p50/p90 708/1714/2370; wallet after run 1 >= 150 in 39/40; loss-run 1 gold min 101
+
+## Win rate (human-factored) and tier mix by phase
+runs 1-5: win 14% (n=200) tier mix 98/3/0%
+runs 6-10: win 27% (n=200) tier mix 58/43/0%
+runs 11-20: win 21% (n=400) tier mix 25/59/17%
+runs 21-40: win 10% (n=800) tier mix 11/50/40%
+runs 41-70: win 16% (n=1200) tier mix 2/58/40%
+mean kills per run: wolf 612, crow 645, root_crawler 133

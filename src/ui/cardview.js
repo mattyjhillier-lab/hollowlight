@@ -4,7 +4,7 @@ import { statValue, formatValue, hintText, FAVOUR_WEIGHT } from '../sim/cards.js
 
 export const CLAMP = { title: 26, unit: 24, tag: 20, desc: 96, num: 7, from: 30, label: 220 };
 export const COUNT_KEYS = new Set(['count', 'chains', 'pierce']); // shown as a new total, not a percentage
-export const BLESS_UNIT = { pickup: 'pickup radius', maxHp: 'max HP', damage: 'spirit damage', gold: 'gold', speed: 'move speed' };
+export const BLESS_UNIT = { pickup: 'pickup radius', maxHp: 'max HP', damage: 'spirit damage', gold: 'gold', speed: 'move speed', abilityCd: 'faster recharge', heartHeal: 'heart healing', area: 'attack reach' };
 
 // Safe, bounded text: strings only, control chars dropped, long text cut with an ellipsis.
 export function clampText(v, max) {
@@ -64,7 +64,9 @@ export function effectOf(card, data) {
       const s = data.weapons[card.weaponId].stats[card.stat];
       const cur = statValue(data.weapons[card.weaponId], card.stat, card.rank);
       const nxt = statValue(data.weapons[card.weaponId], card.stat, card.rank + 1);
-      const arrow = `${formatValue(s.fmt, cur)} → ${formatValue(s.fmt, nxt)}`;
+      const shownSame = formatValue(s.fmt, cur) === formatValue(s.fmt, nxt); // rounded counts (Meteor fireballs): this pick adds nothing visible yet
+      const word = s.fmt === 'pct' || s.fmt === 'sec' || !s.unit ? '' : ` ${s.unit}`;
+      const arrow = shownSame ? `stays ${formatValue(s.fmt, cur)}${word}` : `${formatValue(s.fmt, cur)} → ${formatValue(s.fmt, nxt)}${word}`;
       if (s.fmt === 'pct') return { mode: 'percent', num: pct((nxt - cur) * 100), unit: clampText(arrow, CLAMP.unit) }; // points, not a % of a %
       if (s.fmt === 'sec') return { mode: 'seconds', num: secs(nxt - cur), unit: clampText(arrow, CLAMP.unit) };
       if (COUNT_KEYS.has(card.stat) || !(Math.abs(cur) > 0)) return { mode: 'count', num: clampText(formatValue(s.fmt, nxt), CLAMP.num), unit: clampText(arrow, CLAMP.unit) };

@@ -2,12 +2,14 @@
 import { sanitizeTree, sanitizeSeen, sanitizeCreep } from '../meta/tree.js';
 import { encodeTree, decodeTree, decodeTreeRaw, encodeSeen, decodeSeen, isCompact } from '../meta/treecodec.js';
 import { OLD_TREE_VERSION, runTreeSteps } from '../meta/migrations/index.js';
+import { RETIRED_STARTERS, legacySeeded } from '../meta/migrations/tree-v7.js'; // Companions v2 C8
+import { retireOn, isRetiredWeapon } from '../sim/retire.js'; // C8: the data flag only (these write saves)
 import { BRIGHTNESS_STORED } from '../gfx/arc.js';
 import { tierRecords, MAX_GLASS } from './tiers.js';
 import { TIER_IDS } from '../sim/tiers.js';
 import { cleanHints } from '../ui/whispers.js';
 import { cleanIntros, withIntro, VETERAN_SEEN } from '../ui/introcopy.js';
-import { cleanCodex, cleanTitles, defaultCodex, defaultTitles, registerHeroBits } from '../meta/codex.js';
+import { cleanCodex, cleanTitles, defaultCodex, defaultTitles, registerHeroBits, liveTitles, retiredTitleIds } from '../meta/codex.js';
 import { cleanUiScale } from '../ui/uiscale.js';
 import { cleanChars, cleanPick, legacySeed } from './chars.js';
 import { cleanCosm, compactCosm } from '../meta/cosmetics.js';
@@ -104,7 +106,7 @@ export const MIGRATIONS = {
   1: (o) => ({ ...o, version: 2, tree: {}, seen: {} }),
   2: (o) => {
     const to = TREE ? TREE.treeVersion : 3;
-    const r = runTreeSteps(isObj(o.tree) && !isCompact(o.tree) ? o.tree : {}, OLD_TREE_VERSION, to, undefined, { creep: o.creep, def: TREE, starter: starterWeaponOf(o) });
+    const r = runTreeSteps(isObj(o.tree) && !isCompact(o.tree) ? o.tree : {}, OLD_TREE_VERSION, to, undefined, { creep: o.creep, def: TREE, starter: starterWeaponOf(o), legacy: legacySeeded(o.chars, o.createdAt) });
     return {
       ...o,
       version: 3,
@@ -185,9 +187,22 @@ function mergeNotes(old, add) {
   for (const [k, v] of Object.entries(add || {})) {
     if (k === 'regrowth' && isObj(o.regrowth)) o[k] = { gold: int(o.regrowth.gold, 0) + v.gold, shards: int(o.regrowth.shards, 0) + v.shards, nodes: int(o.regrowth.nodes, 0, 0, 1e4) + v.nodes };
     else if (k === 'treeResetNotice' && isObj(o.treeResetNotice)) { const t = o.treeResetNotice; o[k] = { gold: int(t.gold, 0) + v.gold, shards: int(t.shards, 0) + v.shards, glass: int(t.glass, 0) + v.glass, nodes: int(t.nodes, 0, 0, 1e4) + v.nodes }; }
+    else if (k === 'summonsNotice' && isObj(o.summonsNotice)) { const t = o.summonsNotice; o[k] = { gold: int(t.gold, 0) + v.gold, shards: int(t.shards, 0) + v.shards, nodes: int(t.nodes, 0, 0, 1e4) + v.nodes, ...(int(t.titles, 0, 0, 3) ? { titles: int(t.titles, 0, 0, 3) } : {}) }; } // C8 (C10: a waiting titles line is kept)
+    else if (k === 'respirit' && isObj(o.respirit)) continue; // C8: one flag per profile, never duplicated
     else o[k] = v;
   }
   return o;
+}
+
+// A pre-v2 profile's seeded starter (legacySeed). Companions v2 C8 (fixture 10, spec s7): with the retire switch on, a hero whose own spirit
+// was retired (Wren's Ghost Wolves) played that spirit in every pre-v2 run, so the profile is a retired starter too: its starter is recorded
+// as that weapon and it gets the respirit hand-off (the choose-your-new-spirit screen grants the new heart + seal once), instead of a silent
+// new-kindred starter whose heart it never owned. Switch off = the seed as before.
+function legacyStarter(st) {
+  const c = TREE_DATA && st && Object.hasOwn(TREE_DATA.characters, st.hero) ? TREE_DATA.characters[st.hero] : null;
+  const k = c && c.kindred;
+  if (!(retireOn(TREE_DATA.balance) && typeof k === 'string' && RETIRED_STARTERS.includes(k) && isRetiredWeapon(TREE_DATA, k))) return { starter: st };
+  return { starter: { hero: st.hero, weapon: k }, respirit: { from: k } };
 }
 
 // One-time migration notices (the tree screen shows "The web has regrown" once): known keys only, clamped.
@@ -208,7 +223,24 @@ function notesOf(o) {
   if (isObj(o) && isObj(o.backup)) out.backup = { r: int(o.backup.r, 0, 0, 1e9), t: int(o.backup.t, 0, 0, 1e14) };
   // CHARACTER SYSTEM v2: the starter pick and the last loadout (known hero + weapon ids only; anything else is dropped)
   if (isObj(o) && TREE_DATA) { const st = cleanPick(o.starter, TREE_DATA); if (st) out.starter = st; const lo = cleanPick(o.loadout, TREE_DATA); if (lo) out.loadout = lo; }
+  // Companions v2 C8 (retire switch on only; off = both keys dropped as before): `respirit` = the choose-your-new-spirit hand-off, kept only
+  // while the profile's starter weapon IS that retired starter (an imported / forged flag on a normal profile is dropped, review N5);
+  // `summonsNotice` = the once-only 'your old spirits rest now' refund line (bounded ints, like treeResetNotice).
+  if (isObj(o) && TREE_DATA && retireOn(TREE_DATA.balance)) {
+    const r = o.respirit;
+    if (isObj(r) && typeof r.from === 'string' && RETIRED_STARTERS.includes(r.from) && out.starter && out.starter.weapon === r.from) out.respirit = { from: r.from };
+    if (isObj(o.summonsNotice)) { const t = o.summonsNotice; out.summonsNotice = { gold: int(t.gold, 0), shards: int(t.shards, 0), nodes: int(t.nodes, 0, 0, 1e4), ...(int(t.titles, 0, 0, 3) ? { titles: int(t.titles, 0, 0, 3) } : {}) }; } // C10: titles = bitmask of retired titles the save held (1 wolves, 2 ravens)
+  }
   return out;
+}
+
+// C10: a retired title dropped on this load joins a waiting summons notice (bit i = retiredTitleIds()[i]). No notice waiting = nothing to add.
+function titleNote(notes, gone) {
+  if (!gone.length || !isObj(notes.summonsNotice)) return notes;
+  const ids = retiredTitleIds(TREE_DATA);
+  let m = int(notes.summonsNotice.titles, 0, 0, 3);
+  for (const id of gone) { const i = ids.indexOf(id); if (i >= 0 && i < 2) m |= 1 << i; }
+  return { ...notes, summonsNotice: { ...notes.summonsNotice, titles: m } };
 }
 
 // Free-form id->value map (unlocks): short safe ids, bounded numbers/bools only.
@@ -274,6 +306,10 @@ export function sanitize(raw, now = Date.now()) {
   }
   const seenIn = isCompact(raw.seen) ? decodeSeen(raw.seen, TREE) : raw.seen;
   const tree = TREE ? sanitizeTree(treeIn, stats, TREE, TREE_DATA, refund, raw.creep) : {};
+  // C10 (LOCKED COMPANIONS Q1-Q3 (3)): with the retire switch on (data flag), Friend of Wolves / Friend of Ravens are retired for everyone. A save
+  // that held one loses it here, and the once-only summons notice (if it is waiting) says so. Off = untouched.
+  const RET_T = !!(TREE_DATA && retireOn(TREE_DATA.balance));
+  const goneT = RET_T ? retiredTitleIds(TREE_DATA).filter((id) => cleanTitles(raw.titles).got.includes(id)) : [];
   return {
     version: SAVE_VERSION,
     createdAt: created,
@@ -286,12 +322,12 @@ export function sanitize(raw, now = Date.now()) {
     tree,
     creep: TREE ? sanitizeCreep(raw.creep, tree, TREE) : {},
     seen: TREE ? sanitizeSeen(seenIn, TREE) : {},
-    notes: legacy && legacy.starter && !(isObj(raw.notes) && isObj(raw.notes.starter)) ? notesOf({ ...(isObj(raw.notes) ? raw.notes : {}), starter: legacy.starter }) : notesOf(raw.notes),
+    notes: titleNote(legacy && legacy.starter && !(isObj(raw.notes) && isObj(raw.notes.starter)) ? notesOf({ ...(isObj(raw.notes) ? raw.notes : {}), ...legacyStarter(legacy.starter) }) : notesOf(raw.notes), goneT),
     chars,
     hints: cleanHints(raw.hints),
     intros: cleanIntrosField(raw, stats),
     codex: cleanCodex(raw.codex), // CX1: hex bitsets only, unknown bits dropped, bad types -> empty (added inside v3: older saves read as v 0)
-    titles: cleanTitles(raw.titles), // CX6: ids from the fixed TITLES list only; pick must be an earned id
+    titles: RET_T ? liveTitles(raw.titles, TREE_DATA, true) : cleanTitles(raw.titles), // CX6: ids from the fixed TITLES list only; pick must be an earned id. C10: retire switch on = retired titles dropped
     cosm: compactCosm(cleanCosm(raw.cosm, TREE_DATA)), // EXTRAS v1: known cosmetic / hero / look ids only; anything else dropped
     settings: {
       masterVol: num(st.masterVol, ds.masterVol, 0, 1),
@@ -352,7 +388,7 @@ export function parseSave(text) {
       if (dec.v !== null && dec.v > TREE.treeVersion) return { ok: false, code: 'future', error: 'This save is from a newer version of the game. Update the game to use it.' };
       const from = dec.v === null ? TREE.treeVersion : Math.max(3, dec.v); // a forged low version can never replay the Regrowth refund
       if (from < TREE.treeVersion) {
-        const r = runTreeSteps(dec.tree, from, TREE.treeVersion, undefined, { creep: cur.creep, def: TREE, starter: starterWeaponOf(cur) });
+        const r = runTreeSteps(dec.tree, from, TREE.treeVersion, undefined, { creep: cur.creep, def: TREE, starter: starterWeaponOf(cur), legacy: legacySeeded(cur.chars, cur.createdAt) });
         cur = { ...cur, tree: r.tree, creep: r.creep, gold: Math.min(MAX_NUM, int(cur.gold, 0) + r.gold), shards: Math.min(MAX_NUM, int(cur.shards, 0) + r.shards), ...(r.glass ? { dawnglass: Math.min(MAX_GLASS, int(cur.dawnglass, 0, 0, MAX_GLASS) + r.glass) } : {}), notes: mergeNotes(cur.notes, r.notes) };
       }
     }

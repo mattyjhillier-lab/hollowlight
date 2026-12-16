@@ -16,7 +16,7 @@ const statCard = (w, key, ranks = {}) => { Object.assign(w.ranks, ranks); return
 test('HUD-2 effect numbers: percent / count / seconds / label per stat kind', () => {
   const w = wolves();
   const speed = statCard(w, 'speed'); // 110 -> 122 = +11%
-  assert.deepEqual(effectOf(speed, data), { mode: 'percent', num: '+11%', unit: '110 → 122' });
+  assert.deepEqual(effectOf(speed, data), { mode: 'percent', num: '+11%', unit: '110 → 122 run speed' });
   const count = statCard(w, 'count', { count: 1 }); // 3 wolves total
   assert.equal(effectOf(count, data).mode, 'count');
   assert.equal(effectOf(count, data).num, '4');
@@ -112,7 +112,8 @@ test('HUD-2 NO recipe leak: stat cards never show an evolution name, verb, partn
         const c = { kind: 'stat', weaponId: evo.weapon, stat: statKey, rank: 4, nextRank: 5, maxRank, key: `s:${evo.weapon}:${statKey}`, title: 'x', desc: 'x' };
         const m = cardModel(c, data, maxRank);
         const text = [m.tag, m.title, m.num, m.unit, m.desc].join(' | ').toLowerCase();
-        for (const [oid, o] of Object.entries(data.evolutions)) for (const needle of [o.name, o.verb, o.sub, oid]) assert.ok(!text.includes(String(needle).toLowerCase()), `${evoId}/${statKey}: leaks ${needle}`);
+        // W: a one-word verb/sub of ANOTHER weapon's evolution (Eye of the Gale: PULL) is not a recipe leak (Orbit size says 'pulls in tight')
+        for (const [oid, o] of Object.entries(data.evolutions)) for (const needle of (o.weapon === evo.weapon ? [o.name, o.verb, o.sub, oid] : [o.name, oid])) assert.ok(!text.includes(String(needle).toLowerCase()), `${evoId}/${statKey}: leaks ${needle}`);
         if (partner.name.toLowerCase() !== def.stats[statKey].name.toLowerCase()) assert.ok(!text.includes(partner.name.toLowerCase()), `${evoId}/${statKey}: leaks partner ${partner.name}`);
         assert.ok(!/evolv|recipe/.test(text), text);
         assert.equal(m.stirs, undefined);

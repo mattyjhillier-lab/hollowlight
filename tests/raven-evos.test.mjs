@@ -2,7 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Sim } from '../src/sim/Sim.js';
-import { data } from '../scripts/evo-same-ranks.mjs';
+import { data as shippedData } from '../scripts/evo-same-ranks.mjs';
+import { pinData } from './helpers.mjs';
+const data = pinData(shippedData); // C12a: Update B is ON by default; this file tests the Raven Flock (a retired spirit), so both switches are pinned OFF here
 
 const DT = 1 / 60;
 const dummyData = { ...data, enemies: { ...data.enemies, dummy: { name: 'Dummy', hp: 1e9, speed: 0, dmg: 0, r: 8, xp: 0, gold: 0, color: '#fff', shape: 'wolf', mass: 1 } } };

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { data } from './helpers.mjs';
+import { dataOff as data } from './helpers.mjs'; // C12a: Update B is ON by default; this file tests the Ghost Wolves (a retired spirit), so both switches are pinned OFF here
 import { Sim } from '../src/sim/Sim.js';
 import { refreshStats } from '../src/sim/cards.js';
 

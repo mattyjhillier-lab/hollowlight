@@ -3,6 +3,7 @@
 // save.notes.starter = { hero, weapon } (the new-profile starter pick; absent = not picked yet), notes.loadout = last { hero, weapon } pick.
 import { bondDef, levelOf, maxXp, xpToLevel, runBondXp, keepsakeDef } from '../meta/bond.js';
 import { conditionProgress, validCondition } from '../meta/tree.js';
+import { retireOn, liveIds, kindredOf } from '../sim/retire.js'; // Companions v2 C7 (data flag only: this seeds saves)
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const fin = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -53,8 +54,9 @@ export function legacySeed(stats, data) {
     chars[id] = { xp: D ? Math.min(xpToLevel(D, D.seedCap), runs * D.seedPerRun) : 0, keep: 0, woke: true };
   }
   const hero = Object.keys(chars).sort((a, b) => (used[b] || 0) - (used[a] || 0))[0] || null;
-  const starter = hero ? { hero, weapon: data.characters[hero].kindred } : null;
-  return { chars, starter, weapons: LEGACY_POOL.filter((w) => Object.hasOwn(data.weapons, w)) };
+  const R = retireOn(data.balance); // C7 (review S9): with the retire switch on the starter is the new kindred and the retired wolves leave the pool
+  const starter = hero ? { hero, weapon: kindredOf(data, data.characters[hero], R) } : null;
+  return { chars, starter, weapons: liveIds(data, LEGACY_POOL.filter((w) => Object.hasOwn(data.weapons, w)), R) };
 }
 
 export const isAwake = (save, id) => !!(save && isObj(save.chars) && Object.hasOwn(save.chars, id) && save.chars[id].woke === true);

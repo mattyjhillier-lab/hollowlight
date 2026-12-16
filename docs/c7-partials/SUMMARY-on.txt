@@ -1,0 +1,39 @@
+== fresh (GATES=starter META=none BOND=0, Twilight) band 15-30
+elias:chain_lightning/focus        n=120 win  16% +-3.3 in    firstEvo 6:20 (100/120 evolved)  deaths<5:00 5  deaths by min <6/8/10/12/14/later: 9/19/15/22/31/5
+elias:chain_lightning/random       n=120 win  12% +-2.9 BELOW firstEvo 6:16 (98/120 evolved)  deaths<5:00 4  deaths by min <6/8/10/12/14/later: 8/19/9/25/36/9
+elias:dragonfire_meteor/focus      n=120 win  24% +-3.9 in    firstEvo 4:10 (115/120 evolved)  deaths<5:00 6  deaths by min <6/8/10/12/14/later: 6/0/0/3/5/77
+elias:dragonfire_meteor/random     n=120 win  23% +-3.8 in    firstEvo 4:07 (115/120 evolved)  deaths<5:00 6  deaths by min <6/8/10/12/14/later: 6/0/0/2/5/80
+elias:holy_orbit/focus             n=120 win  39% +-4.5 ABOVE firstEvo 9:23 (101/120 evolved)  deaths<5:00 2  deaths by min <6/8/10/12/14/later: 6/12/6/21/10/18
+elias:holy_orbit/random            n=120 win  33% +-4.3 ABOVE firstEvo 8:51 (100/120 evolved)  deaths<5:00 4  deaths by min <6/8/10/12/14/later: 5/11/13/16/21/15
+elias:spirit_bolts/focus           n=120 win  37% +-4.4 ABOVE firstEvo 8:25 (88/120 evolved)  deaths<5:00 0  deaths by min <6/8/10/12/14/later: 3/15/15/9/25/9
+elias:spirit_bolts/random          n=120 win  29% +-4.1 in    firstEvo 7:43 (72/120 evolved)  deaths<5:00 1  deaths by min <6/8/10/12/14/later: 7/23/15/15/16/9
+hearthwarden:chain_lightning/focus n=120 win  18% +-3.5 in    firstEvo 4:42 (110/120 evolved)  deaths<5:00 7  deaths by min <6/8/10/12/14/later: 9/4/0/33/43/9
+hearthwarden:chain_lightning/random n=120 win  23% +-3.9 in    firstEvo 4:35 (110/120 evolved)  deaths<5:00 10  deaths by min <6/8/10/12/14/later: 10/6/1/23/38/14
+hearthwarden:dragonfire_meteor/focus n=120 win  28% +-4.1 in    firstEvo 4:08 (110/120 evolved)  deaths<5:00 11  deaths by min <6/8/10/12/14/later: 11/0/0/1/8/67
+hearthwarden:dragonfire_meteor/random n=120 win  33% +-4.3 ABOVE firstEvo 4:07 (113/120 evolved)  deaths<5:00 7  deaths by min <6/8/10/12/14/later: 7/0/0/1/5/67
+hearthwarden:holy_orbit/focus      n=120 win  29% +-4.1 in    firstEvo 4:41 (104/120 evolved)  deaths<5:00 10  deaths by min <6/8/10/12/14/later: 14/7/1/25/34/4
+hearthwarden:holy_orbit/random     n=120 win  29% +-4.1 in    firstEvo 4:52 (115/120 evolved)  deaths<5:00 4  deaths by min <6/8/10/12/14/later: 6/6/10/20/36/7
+hearthwarden:spirit_bolts/focus    n=120 win  48% +-4.6 ABOVE firstEvo 4:40 (110/120 evolved)  deaths<5:00 3  deaths by min <6/8/10/12/14/later: 8/3/0/22/19/10
+hearthwarden:spirit_bolts/random   n=120 win  52% +-4.6 ABOVE firstEvo 4:29 (111/120 evolved)  deaths<5:00 4  deaths by min <6/8/10/12/14/later: 10/0/0/20/18/10
+wren:chain_lightning/focus         n=120 win   9% +-2.6 BELOW firstEvo 5:55 (86/120 evolved)  deaths<5:00 4  deaths by min <6/8/10/12/14/later: 11/18/13/24/34/9
+wren:chain_lightning/random        n=120 win  10% +-2.7 BELOW firstEvo 6:12 (92/120 evolved)  deaths<5:00 10  deaths by min <6/8/10/12/14/later: 15/16/9/36/26/6
+wren:dragonfire_meteor/focus       n=120 win  32% +-4.2 ABOVE firstEvo 4:09 (109/120 evolved)  deaths<5:00 10  deaths by min <6/8/10/12/14/later: 10/2/0/1/5/64
+wren:dragonfire_meteor/random      n=120 win  24% +-3.9 in    firstEvo 4:07 (106/120 evolved)  deaths<5:00 15  deaths by min <6/8/10/12/14/later: 15/0/0/1/6/69
+wren:holy_orbit/focus              n=120 win  24% +-3.9 in    firstEvo 8:35 (78/120 evolved)  deaths<5:00 3  deaths by min <6/8/10/12/14/later: 8/19/15/18/16/15
+wren:holy_orbit/random             n=120 win  20% +-3.7 in    firstEvo 8:17 (77/120 evolved)  deaths<5:00 5  deaths by min <6/8/10/12/14/later: 12/16/12/18/18/20
+wren:spirit_bolts/focus            n=120 win  21% +-3.7 in    firstEvo 7:48 (70/120 evolved)  deaths<5:00 3  deaths by min <6/8/10/12/14/later: 8/23/18/20/17/9
+wren:spirit_bolts/random           n=120 win  28% +-4.1 in    firstEvo 7:10 (67/120 evolved)  deaths<5:00 3  deaths by min <6/8/10/12/14/later: 11/22/11/17/17/8
+== mid (GATES=preset META=half BOND=0, Twilight) band 30-55
+elias:holy_orbit/focus             n=120 win  83% +-3.5 ABOVE firstEvo 8:30 (108/120 evolved)  deaths<5:00 0  deaths by min <6/8/10/12/14/later: 0/1/2/7/8/3
+elias:holy_orbit/random            n=120 win  49% +-4.6 in    firstEvo 10:45 (68/120 evolved)  deaths<5:00 0  deaths by min <6/8/10/12/14/later: 0/3/2/24/24/8
+hearthwarden:dragonfire_meteor/focus n=120 win  78% +-3.8 ABOVE firstEvo 8:25 (102/120 evolved)  deaths<5:00 0  deaths by min <6/8/10/12/14/later: 0/2/1/11/10/2
+hearthwarden:dragonfire_meteor/random n=120 win  57% +-4.5 ABOVE firstEvo 11:02 (72/120 evolved)  deaths<5:00 0  deaths by min <6/8/10/12/14/later: 0/3/2/20/23/3
+wren:spirit_bolts/focus            n=120 win  78% +-3.8 ABOVE firstEvo 8:31 (101/120 evolved)  deaths<5:00 0  deaths by min <6/8/10/12/14/later: 0/5/4/12/5/1
+wren:spirit_bolts/random           n=120 win  53% +-4.6 in    firstEvo 10:32 (71/120 evolved)  deaths<5:00 0  deaths by min <6/8/10/12/14/later: 0/5/8/23/14/6
+== max (GATES=preset META=full BOND=25, Twilight) band 65-90
+elias:holy_orbit/focus             n=120 win 100% +-0.0 ABOVE firstEvo 7:13 (120/120 evolved)  deaths<5:00 0  deaths by min <6/8/10/12/14/later: 0/0/0/0/0/0
+elias:holy_orbit/random            n=120 win  93% +-2.3 ABOVE firstEvo 9:52 (108/120 evolved)  deaths<5:00 0  deaths by min <6/8/10/12/14/later: 0/0/0/3/5/0
+hearthwarden:dragonfire_meteor/focus n=120 win  98% +-1.2 ABOVE firstEvo 7:01 (119/120 evolved)  deaths<5:00 0  deaths by min <6/8/10/12/14/later: 0/0/0/2/0/0
+hearthwarden:dragonfire_meteor/random n=120 win  96% +-1.8 ABOVE firstEvo 10:05 (109/120 evolved)  deaths<5:00 0  deaths by min <6/8/10/12/14/later: 0/0/0/1/0/4
+wren:spirit_bolts/focus            n=120 win 100% +-0.0 ABOVE firstEvo 7:10 (120/120 evolved)  deaths<5:00 0  deaths by min <6/8/10/12/14/later: 0/0/0/0/0/0
+wren:spirit_bolts/random           n=120 win  98% +-1.4 ABOVE firstEvo 9:48 (115/120 evolved)  deaths<5:00 0  deaths by min <6/8/10/12/14/later: 0/0/0/1/1/1

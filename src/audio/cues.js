@@ -12,7 +12,10 @@ export const MORE_CUES = {
   meteor_launch: { cap: 2, gap: 0.12, pri: 1 }, meteor_impact: { cap: 2, gap: 0.1, pri: 1 }, meteor_crackle: { cap: 1, gap: 0.45, pri: 2 },
   brand_pop: { cap: 3, gap: 0.07, pri: 2 }, // DM6 Cinder Brand: a brand pops in gold (quiet pip; hit-priority so it is first to be dropped)
   rise_call: { cap: 1, gap: 1, pri: 0 }, rise_ring: { cap: 1, gap: 0.3, pri: 1 }, // DM7 Ophimber's Rise: a soft chime as she lifts, one warm whoomp per ring (no loops)
-  wyrm_rise: { cap: 1, gap: 1, pri: 1 }, // DM5 Cinder Wyrm forms (quiet low hum + whoosh; the evolve moment itself is evo_cinder_wyrm)
+  wyrm_rise: { cap: 1, gap: 1, pri: 1 },
+  // W Whirlwinds: a soft breathy fff-woo per breath (one voice), a light flutter on a carry (budgeted, not per foe), a whup + soft thud for Gale Toss,
+  // a low rising hoooo when the great gale forms. All quiet, rate-limited, never a duck; its hit tick is wind_brush in engine.js
+  whirl_breath: { cap: 1, gap: 0.5, pri: 1 }, whirl_flutter: { cap: 1, gap: 0.35, pri: 2 }, whirl_whup: { cap: 2, gap: 0.15, pri: 2 }, whirl_thud: { cap: 2, gap: 0.15, pri: 2 }, gale_rise: { cap: 1, gap: 1, pri: 1 }, // DM5 Cinder Wyrm forms (quiet low hum + whoosh; the evolve moment itself is evo_cinder_wyrm)
   ability: { cap: 1, gap: 1, pri: 0 }, sanctuary: { cap: 1, gap: 1, pri: 0 }, revive: { cap: 1, gap: 1, pri: 0 },
   boss_tremor: { cap: 1, gap: 4, pri: 0 }, boss_intro: { cap: 1, gap: 2, pri: 0 }, boss_phase: { cap: 1, gap: 1.5, pri: 0 }, boss_fall: { cap: 1, gap: 2, pri: 0 },
   treant_creak: { cap: 1, gap: 0.6, pri: 1 }, treant_slam: { cap: 1, gap: 0.3, pri: 1 },
@@ -25,9 +28,11 @@ export const MORE_CUES = {
   defeat_sting: { cap: 1, gap: 3, pri: 0 }, title_motif: { cap: 1, gap: 3, pri: 0 },
   results_win: { cap: 1, gap: 1, pri: 0 }, results_lose: { cap: 1, gap: 1, pri: 0 },
   site_lamp: { cap: 1, gap: 0.2, pri: 1 }, road_note: { cap: 1, gap: 0.2, pri: 0 }, site_done: { cap: 1, gap: 1, pri: 0 }, knot_wake: { cap: 1, gap: 1, pri: 0 }, knot_pulse: { cap: 1, gap: 0.5, pri: 1 }, // map events v1
+  howie_snap: { cap: 1, gap: 0.35, pri: 2 }, ward_chime: { cap: 1, gap: 0.5, pri: 1 }, wick_relight: { cap: 1, gap: 1, pri: 1 }, ember_spit: { cap: 1, gap: 0.8, pri: 2 }, // Companions v2 C5: quiet, rate-limited (hit priority 2 = first dropped)
+  howie_howl: { cap: 1, gap: 3, pri: 0 }, ember_sparks: { cap: 1, gap: 0.9, pri: 2 }, // C10b: Howie's once-a-run howl (a moment, never dropped) and Ophimber's landing sparks (quiet, first dropped)
   tree_light: { cap: 1, gap: 0.2, pri: 0 }, bond_level: { cap: 1, gap: 1, pri: 0 }, keepsake: { cap: 1, gap: 1, pri: 0 }, tree_whole: { cap: 1, gap: 1, pri: 0 }, ui_step: { cap: 1, gap: 0.15, pri: 1 },
 };
-export const EVO_IDS = ['phantom_stampede', 'howling_legion', 'dire_alpha', 'murder_storm', 'dive_bombers', 'spearhead', 'spirit_tempest', 'soul_lance', 'returning_pages', 'thunder_judgment', 'static_storm', 'storm_tether', 'vesper_tide', 'sanctum_halo', 'judgement_wheel', 'wildfire', 'cinder_wyrm', 'cinder_brand'];
+export const EVO_IDS = ['phantom_stampede', 'howling_legion', 'dire_alpha', 'murder_storm', 'dive_bombers', 'spearhead', 'spirit_tempest', 'soul_lance', 'returning_pages', 'thunder_judgment', 'static_storm', 'storm_tether', 'vesper_tide', 'sanctum_halo', 'judgement_wheel', 'wildfire', 'cinder_wyrm', 'cinder_brand', 'eye_of_the_gale', 'gale_toss', 'dust_devils'];
 for (const id of EVO_IDS) MORE_CUES['evo_' + id] = { cap: 1, gap: 1, pri: 0 };
 
 // sim event type -> cue (app.js hands every sim event to AudioEngine.event; render/audio only)
@@ -36,6 +41,8 @@ export const EVENT_CUE = {
   bossTell: 'treant_creak', bossHit: 'treant_slam', slam: 'treant_slam', bossPhase: 'boss_phase', bossDead: 'boss_fall', bossSoon: 'boss_tremor',
   thorn: 'thorn_spit', burst: 'toad_puff', charge: 'hart_charge', mini: 'mane_call', howl: 'mane_howl', miniPhase: 'mane_growl', miniDead: 'mane_fall',
   chestDrop: 'chest_drop', chest: 'chest_open',
+  wardFlash: 'ward_chime', wardRelight: 'wick_relight', emberSpit: 'ember_spit', howieHowl: 'howie_howl', emberSparks: 'ember_sparks', // C10b // Companions v2 C5 (Howie's bite has no sim event: AudioEngine.watchSim reads sim.companion.bites)
+  whirl: 'whirl_breath', whirlCarry: 'whirl_flutter', whirlToss: 'whirl_whup', whirlLand: 'whirl_thud', whirlGale: 'gale_rise', // W Whirlwinds
   lampLit: 'site_lamp', roadLit: 'road_note', siteDone: 'site_done', knotWake: 'knot_wake', knotPulse: 'knot_pulse', // map events v1
 };
 export const SPECIAL = ['stoat_piper', 'puffback_toad', 'bramble_hart']; // spawns + tells that get a sound (the tells are visual first)
@@ -64,6 +71,9 @@ function evoVerb(e, id, t, v) {
     case 'wildfire': e.noise(t, 'bandpass', 1800, 2, 0.05, 0.5, 0.05 * v, 3600); for (let i = 0; i < 4; i++) e.tone(t + 0.2 + i * 0.17, 'triangle', e.hz(7 + i * 5), 0.01, 0.35, 0.03 * v, 0, true); return 1.2; // a warm crackle that walks upward: fire passing from patch to patch
     case 'cinder_wyrm': e.tone(t, 'sine', e.hz(-5), 0.25, 1.4, 0.07 * v, 0, true); e.tone(t, 'triangle', e.hz(0), 0.4, 1.2, 0.03 * v, 0, true, null, 6); e.noise(t + 0.15, 'bandpass', 700, 1.2, 0.5, 0.7, 0.08 * v, 1600); return 1.6; // a low warm hum and a slow whoosh: the old fire rising into its shape
     case 'cinder_brand': e.tone(t, 'triangle', e.hz(12), 0.005, 0.25, 0.05 * v, 0, true); e.tone(t + 0.28, 'triangle', e.hz(19), 0.005, 0.5, 0.045 * v, 0, true); e.noise(t + 0.28, 'bandpass', 2400, 2, 0.01, 0.2, 0.05 * v, 3400); return 1.0; // a small mark is struck, then answered in gold a moment later
+    case 'eye_of_the_gale': e.noise(t, 'bandpass', 300, 1.2, 0.6, 1.0, 0.1 * v, 900, true); e.tone(t + 0.2, 'sine', e.hz(-12), 0.6, 1.0, 0.05 * v, e.hz(-5), true); return 1.8; // the small winds gather: a low rising hoooo
+    case 'gale_toss': e.noise(t, 'bandpass', 900, 1.5, 0.02, 0.18, 0.12 * v, 2600); e.tone(t + 0.32, 'sine', 95, 0.004, 0.25, 0.2 * v, 55); e.noise(t + 0.32, 'lowpass', 420, 1, 0.004, 0.12, 0.1 * v); return 0.8; // a whup, then a soft thud
+    case 'dust_devils': e.noise(t, 'bandpass', 2200, 3, 0.2, 0.8, 0.06 * v, 3400); e.noise(t + 0.1, 'highpass', 3000, 1, 0.3, 0.6, 0.03 * v); return 1.2; // a grinding hiss that rises
     default: return -1;
   }
 }
@@ -114,6 +124,14 @@ export function moreCue(e, id, t, v) {
       e.tone(t, 'sine', 120, 0.01, 0.4, 0.2 * v, 60); e.noise(t, 'lowpass', 600, 0.8, 0.02, 0.3, 0.12 * v, 200);
       for (let i = 0; i < 3; i++) e.noise(t + 0.1 + i * rnd(0.04, 0.09), 'highpass', rnd(3800, 5400), 1, 0.002, 0.01, 0.05 * v); return 0.6;
     case 'wyrm_rise': e.tone(t, 'sine', e.hz(-5), 0.15, 0.9, 0.05 * v, 0, true); e.noise(t, 'bandpass', 600, 1.1, 0.3, 0.5, 0.06 * v, 1400); return 1.0; // the serpent coils into being: a low warm hum and a soft whoosh
+    case 'whirl_breath': // a soft breathy fff-woo: a filtered-noise sweep up and down + a faint airy whistle
+      e.noise(t, 'bandpass', 600, 1.4, 0.12, 0.35, 0.07 * v, 1800);
+      e.tone(t + 0.05, 'sine', e.hz(26), 0.15, 0.35, 0.012 * v, e.hz(31));
+      return 0.55;
+    case 'whirl_flutter': for (let i = 0; i < 3; i++) e.noise(t + i * 0.035, 'bandpass', 2600 + i * 400, 2, 0.002, 0.02, 0.035 * v); return 0.15; // a light flutter (leaves lifting)
+    case 'whirl_whup': e.noise(t, 'bandpass', 700, 1.6, 0.02, 0.12, 0.08 * v, 2000); return 0.2;
+    case 'whirl_thud': e.tone(t, 'sine', 90, 0.004, 0.18, 0.12 * v, 55); e.noise(t, 'lowpass', 380, 1, 0.003, 0.08, 0.06 * v); return 0.25;
+    case 'gale_rise': e.noise(t, 'lowpass', 260, 1, 0.5, 0.9, 0.08 * v, 700); e.tone(t + 0.1, 'sine', e.hz(-14), 0.5, 0.8, 0.03 * v, e.hz(-7)); return 1.4;
     case 'meteor_crackle': // the burning ground: two or three tiny dry ticks and a breath of warm air
       for (let i = 0; i < 3; i++) e.noise(t + i * rnd(0.03, 0.09), 'highpass', rnd(3800, 5600), 1, 0.002, 0.009, 0.05 * v);
       e.noise(t, 'lowpass', 600, 1, 0.03, 0.14, 0.03 * v, 900);
@@ -151,6 +169,16 @@ export function moreCue(e, id, t, v) {
     case 'title_motif': motif(e, t, v, 12, 0.1, e.musicBus); return 1.2;
     case 'results_win': motif(e, t, v, 12, 0.09); return 1.0;
     case 'results_lose': e.tone(t, 'triangle', e.hz(19), 0.01, 0.8, 0.07 * v, 0, true); e.tone(t + 0.22, 'triangle', e.hz(12), 0.01, 1.2, 0.07 * v, 0, true); return 1.4; // a warm falling fifth
+    // Companions v2 C5: small and quiet, under the weapon hits. Howie = a dry little jaw clack; Flambé ward = a brass dish tink; relight = a match-strike
+    // fwip and a tiny warm note; Ophimber spit = a soft 'ptoo' puff with a warm crackle tick
+    case 'howie_snap': e.noise(t, 'bandpass', 2000, 3, 0.002, 0.025, 0.09 * v); e.noise(t + 0.045, 'bandpass', 1600, 3, 0.002, 0.03, 0.07 * v); return 0.12;
+    case 'ward_chime': e.tone(t, 'sine', e.hz(31), 0.002, 0.45, 0.05 * v, 0, true); e.tone(t, 'sine', e.hz(31) * 2.76, 0.002, 0.18, 0.015 * v, 0, true); return 0.5;
+    case 'wick_relight': e.noise(t, 'bandpass', 900, 1.5, 0.03, 0.12, 0.05 * v, 2600); e.tone(t + 0.1, 'triangle', e.hz(24), 0.005, 0.35, 0.03 * v, 0, true); return 0.5;
+    case 'ember_spit': e.noise(t, 'lowpass', 900, 1, 0.004, 0.09, 0.07 * v, 300); e.tone(t, 'sine', 260, 0.003, 0.08, 0.04 * v, 160); e.noise(t + 0.06, 'highpass', 4200, 1, 0.002, 0.008, 0.03 * v); return 0.2;
+    // C10b: Howie's howl = a small pup howl (higher and shorter than the Branch-Mane's, one voice pair, soft breath); sparks = three tiny
+    // crackle ticks with a faint warm glint, quieter than the spit
+    case 'howie_howl': howl(e, t, 0.75 * v, 1.0, false, 9); return 1.2;
+    case 'ember_sparks': for (let i = 0; i < 3; i++) e.noise(t + i * 0.035, 'highpass', 3600, 1, 0.001, 0.012, 0.035 * v); e.tone(t + 0.02, 'sine', e.hz(36), 0.002, 0.12, 0.012 * v, 0, true); return 0.2;
     case 'tree_light': e.noise(t, 'bandpass', 900, 0.8, 0.08, 0.25, 0.05 * v, 2600); for (let i = 0; i < 2; i++) e.tone(t + 0.08 + i * 0.07, 'triangle', e.hz([12, 19][i] + 12), 0.005, 0.5, 0.1 * v, 0, true); e.tone(t + 0.22, 'sine', e.hz(36), 0.003, 0.4, 0.03 * v); return 0.8;
     case 'tree_whole': motif(e, t, v, 12, 0.12); chord(e, t + 0.4, [24, 28, 31, 36], 0.08, 0.003, 1.6, 0.05 * v, null, 'sine'); return 2.2;
     // CHARACTER SYSTEM v2: Bond level-up at results (the level-up motif, lower and softer, with a warm fifth) and a keepsake found in a run (glass chime)

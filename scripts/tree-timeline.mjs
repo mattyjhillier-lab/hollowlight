@@ -18,6 +18,7 @@
 //     --links both|directed    both (default, BUILT in T3c: tree.js isLinked) = any linked neighbour opens it; directed = the old one-way
 //                              requires, modelled on top of the engine for comparison only
 import { writeFileSync } from 'node:fs';
+import { retireOn, kindredOf } from '../src/sim/retire.js'; // Companions v2 C7
 import { readTreeFiles, addExtra } from '../src/meta/treefs.mjs';
 import { composeTree } from '../src/meta/treedata.js';
 import { compileTree, nodeStatus, buy, conditionProgress, softFactors, presetTree, aggregateMods } from '../src/meta/tree.js';
@@ -187,7 +188,7 @@ const GATED_W = Object.keys(data.weapons).filter((w) => data.weapons[w].treeGate
 const GATED_E = Object.keys(data.evolutions).filter((e) => data.evolutions[e].treeGate && !e.startsWith('zw'));
 // heroes from the data (TREE-GEN1): the first is the model players' favourite, each hero's signature = its starting weapon
 const HEROES = Object.keys(data.characters).filter((h) => !data.characters[h].treeGate && !data.characters[h].unreleased);
-const SIG = Object.fromEntries(HEROES.map((h) => [h, data.characters[h].kindred || data.characters[h].weapon])); // CHARACTER SYSTEM v2: the kindred spirit = the model's starting weapon
+const SIG = Object.fromEntries(HEROES.map((h) => [h, kindredOf(data, data.characters[h], retireOn(data.balance)) || data.characters[h].weapon])); // C7: the kindred as the retire switch reads it // CHARACTER SYSTEM v2: the kindred spirit = the model's starting weapon
 const regionOf = (id) => { const n = def.nodes[id]; return n.cluster || (n.frag && n.frag !== 'core' ? n.frag : n.region || 'rings'); };
 const REGIONS = {};
 for (const id of IDS) (REGIONS[regionOf(id)] ||= []).push(id);

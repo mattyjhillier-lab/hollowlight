@@ -3,7 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { data, treeDef } from './helpers.mjs';
+import { pinOff } from './helpers.mjs';
+// C12a: Update B ships ON (balance.companions / retireSummons); this file tests the switch-off game (golden byte-identical re-saves of real fixtures on the v6 tree), so data, tree and the save schema are pinned OFF here. The shipped (ON) game: tests/c12a-default-on.test.mjs
+const { data, treeDef } = pinOff();
 import { ENTRY_KEYS, MAX_BITS_HEX, cleanBits, bitsToSet, setToBits, almanac, tabOfKey, placeTimes } from '../src/meta/codex.js';
 import { queue } from '../src/meta/celebrate.js';
 import { PLACE, PLACE_IDS, CX, CEL } from '../src/ui/codexcopy.js';
@@ -18,7 +20,7 @@ test('E7 append-only: the pre-E7 keys keep their bits, new keys come after, all 
   assert.deepEqual(ENTRY_KEYS.slice(0, 11), ['f:wolf', 'f:crow', 'f:root_crawler', 'f:stoat_piper', 'f:puffback_toad', 'f:bramble_hart', 'f:branch_mane', 'f:elder_treant', 'f:treant_pod', 'f:treant_sapling', 'f:marks']);
   const PIN = { 'e:phantom_stampede': 23, 'h:wren': 38, 'h:elias': 39, 'n:cursed_forest:normal': 40, 'l:1': 43, 'c:ghost_wolves': 47, 'c:foes': 52, 'c:spirits': 53, 'c:nights': 54, 'c:book': 55 };
   for (const [k, i] of Object.entries(PIN)) assert.equal(ENTRY_KEYS.indexOf(k), i, k);
-  assert.deepEqual(ENTRY_KEYS.slice(56), ['s:lamp', 's:road', 's:knot', 'sp:lamp:tells', 'sp:road:tells', 'sp:knot:tells', 'c:places', 'c:dragonfire_meteor', 'e:wildfire', 'e:cinder_wyrm', 'e:cinder_brand', 'p:ophimber']); // DM8 appends p:ophimber; DM4 appends e:wildfire, DM5 e:cinder_wyrm, DM6 e:cinder_brand (evolutions.json needs a codex key)
+  assert.deepEqual(ENTRY_KEYS.slice(56), ['s:lamp', 's:road', 's:knot', 'sp:lamp:tells', 'sp:road:tells', 'sp:knot:tells', 'c:places', 'c:dragonfire_meteor', 'e:wildfire', 'e:cinder_wyrm', 'e:cinder_brand', 'p:ophimber', 'c:whirlwinds', 'e:eye_of_the_gale', 'e:gale_toss', 'e:dust_devils', 'p:howie', 'p:flambe']); // C10 appends the companion pages; W appends the Whirlwinds page + 3 evolutions; DM8 appends p:ophimber; DM4 appends e:wildfire, DM5 e:cinder_wyrm, DM6 e:cinder_brand (evolutions.json needs a codex key)
   assert.ok(ENTRY_KEYS.length <= MAX_BITS_HEX * 4);
   assert.equal(new Set(ENTRY_KEYS).size, ENTRY_KEYS.length);
   const old = new Set(['f:wolf', 'e:dire_alpha', 'c:book', 'l:4', 'c:nights']);

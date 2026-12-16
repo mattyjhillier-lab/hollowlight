@@ -1,7 +1,8 @@
 // Balance sweep: many seeded bot runs, summary table.
 // Usage: node scripts/sweep.mjs [characterId] [seeds] [startWeapon]   (FOCUS=1 for focused-pick bot; startWeapon default = the hero's kindred spirit; BOND=<level>)
-import { playRun, GATES } from './bot.mjs';
-console.error(`sweep: GATES=${GATES} META=${process.env.META || 'none'}`);
+import { playRun, GATES, RETIRED } from './bot.mjs';
+import { resolveStartArg } from './starts.mjs';
+console.error(`sweep: GATES=${GATES} META=${process.env.META || 'none'} retire=${RETIRED ? 'on' : 'off'}`);
 
 const char = process.argv[2] || 'wren';
 const seeds = Number(process.argv[3] || 20);
@@ -10,7 +11,7 @@ const fmt = (s) => (s == null ? '-' : `${Math.floor(s / 60)}:${String(Math.round
 
 const runs = [];
 const s0 = Number(process.env.SEED_FROM || 1);
-const weapon = process.argv[4] || null;
+const weapon = resolveStartArg(process.argv[4] || 'kindred', char); // C7: 'base0' = the pre-C7 kindred (scripts/starts.mjs)
 for (let sd = s0; sd < s0 + seeds; sd++) runs.push(playRun(char, sd, weapon ? { weapon } : {}));
 
 const wins = runs.filter((r) => r.outcome === 'victory').length;

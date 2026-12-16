@@ -2,7 +2,9 @@
 // ids, prices, effects, requires and conditions are untouched, and positions are not part of the released fingerprints.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { data, treeDef as def } from './helpers.mjs';
+import { pinOff } from './helpers.mjs';
+// C12a: Update B ships ON (balance.companions / retireSummons); this file tests the switch-off game (its content is the v6 tree / the old spirits), so data, tree and the save schema are pinned OFF here. The shipped (ON) game: tests/c12a-default-on.test.mjs
+const { data, treeDef: def } = pinOff();
 import { composeTree, relaxGaps } from '../src/meta/treedata.js';
 import { compileTree } from '../src/meta/tree.js';
 import { readTreeFiles } from '../src/meta/treefs.mjs';

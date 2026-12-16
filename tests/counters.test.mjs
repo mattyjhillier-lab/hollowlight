@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { data } from './helpers.mjs';
+import { dataOff as data } from './helpers.mjs'; // C12a: Update B is ON by default; this file tests the per-weapon damage attribution incl. the retired wolves/ravens, so both switches are pinned OFF here
 import { Sim } from '../src/sim/Sim.js';
 
 const DT = 1 / 60;

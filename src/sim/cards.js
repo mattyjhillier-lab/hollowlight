@@ -26,17 +26,34 @@ export const BURN_RATE = 0.2;
 export const BURN_TIME = 2;
 
 // Card hint text is a template over the real per-rank numbers so it stays true if the data changes.
-// Tokens: {old} {new} (formatted stat values), {pct} (signed percent change), {upct} (unsigned), {bleedSec} (fixed bleed seconds), {rate} (attack-rate bonus per rank, stat.rate).
+// Tokens: {old} {new} (formatted stat values), {pct} (signed percent change), {upct} (unsigned), {bleedSec} (fixed bleed seconds), {rate} (attack-rate bonus per rank, stat.rate), {soon} (value two ranks on),
+// {sameUp} {crashOld} {crashNew} (stat.sameDmg: crash-damage share per pick and the total bonus before/after this pick).
+// Optional stat fields: `unit` (short word after the value arrow on the card: '14 → 20 damage'), `hintSame` (see hintText).
 // rateMult: speed stats with a `rate` shorten the weapon's hit gap: gap / (1 + rate x rank).
 export const rateMult = (def, key, rank) => 1 + (def?.stats?.[key]?.rate || 0) * rank;
+// FIREBALL PICKS (LOCKED 2026-11-16): a count stat with `sameDmg` (Meteor Fireballs, 1 + 0.6/rank rounded) gives the picks that add no whole
+// fireball (ranks 2 and 4) a small extra instead: each such rank makes every crash sameDmg (4%) harder. Pure; weapons.js and the card read the same numbers.
+// (A 4% faster volley was tried first and rejected: it cut Cinder Brand's pops and moved its band.)
+export function sameSteps(def, key, rank) {
+  const s = def && def.stats && def.stats[key];
+  if (!s || !(Number.isFinite(s.sameDmg) && s.sameDmg > 0 && s.sameDmg <= 0.2)) return 0;
+  let n = 0;
+  for (let r = 1; r <= Math.min(Math.max(0, rank | 0), 10); r++) if (Math.round(statValue(def, key, r)) === Math.round(statValue(def, key, r - 1))) n++;
+  return n;
+}
+export const crashMult = (def, rank) => 1 + (def?.stats?.count?.sameDmg || 0) * sameSteps(def, 'count', rank);
 export function hintText(def, key, rank) {
   const s = def.stats[key];
   const cur = statValue(def, key, rank);
   const nxt = statValue(def, key, rank + 1);
   const pct = Math.abs(cur) > 0 ? `${nxt >= cur ? '+' : '-'}${Math.round(Math.abs((nxt - cur) / cur) * 100)}%` : '';
   const upct = pct ? pct.slice(1) : '';
-  const vals = { upct, old: formatValue(s.fmt, cur), new: formatValue(s.fmt, nxt), pct, bleedSec: String(BLEED_TIME), rate: `${Math.round((s.rate || 0) * 100)}%` };
-  return String(s.hint).replace(/\{(\w+)\}/g, (m, k) => (k in vals ? vals[k] : ''));
+  const soon = formatValue(s.fmt, statValue(def, key, rank + 2));
+  const vals = { soon, upct, old: formatValue(s.fmt, cur), new: formatValue(s.fmt, nxt), pct, bleedSec: String(BLEED_TIME), rate: `${Math.round((s.rate || 0) * 100)}%`,
+    sameUp: `${Math.round((s.sameDmg || 0) * 100)}%`, crashOld: `+${Math.round((crashMult(def, rank) - 1) * 100)}%`, crashNew: `+${Math.round((crashMult(def, rank + 1) - 1) * 100)}%` };
+  // hintSame: a stat whose shown value rounds (Meteor fireballs 1.6 -> 2.2 both read 2) says so instead of a misleading 'N → N'.
+  const same = s.hintSame && formatValue(s.fmt, cur) === formatValue(s.fmt, nxt);
+  return String(same ? s.hintSame : s.hint).replace(/\{(\w+)\}/g, (m, k) => (k in vals ? vals[k] : ''));
 }
 
 export function formatValue(fmt, v) {
@@ -191,7 +208,8 @@ export function buildPool(ctx) {
 export const FAVOUR_WEIGHT = 1.5;
 const offerSizeOf = (ctx) => ctx.offerSize || ctx.data.balance.offerSize; // Fourth Card (tier-bought) raises it on Deep Dusk+ only
 
-function drawWeighted(pool, n, rng) {
+// raw=true returns the drawn pool entries (not just their cards).
+function drawWeighted(pool, n, rng, raw = false) {
   const items = pool.slice();
   const out = [];
   while (out.length < n && items.length) {
@@ -204,7 +222,7 @@ function drawWeighted(pool, n, rng) {
       if (r <= 0) break;
     }
     if (idx >= items.length) idx = items.length - 1;
-    out.push(items[idx].card);
+    out.push(raw ? items[idx] : items[idx].card);
     items.splice(idx, 1);
   }
   return out;
@@ -232,15 +250,36 @@ export function goldCards(ctx) {
 }
 
 // Draws the normal cards for an offer. `exclude` keys (cards already on screen) are skipped.
+// LEVEL-UP PACING (LOCKED 2026-11-16 'BLESSINGS FROM THE START'): Blessings sit in the same weighted draw as weapon/stat cards from the first
+// level-up, each at its own weight x blessings.draw.scale, and at most draw.maxPerOffer of them (counting any already on screen) while real
+// cards remain, so weapon/stat cards are never starved. Once the real pool cannot fill the offer, Blessings fill the rest (as before);
+// fallbacks only if those run out too. RNG: one rng.next() per drawn card exactly as before, so only the card draw order changes.
 export function drawNormalCards(ctx, rng, count, exclude = new Set()) {
   const pool = buildPool(ctx).filter((p) => !exclude.has(p.card.key));
-  const cards = drawWeighted(pool, count, rng);
-  // Blessings only fill slots the real pool cannot (fewer than `count` real cards left); fallbacks only if those run out too.
-  if (cards.length < count && ctx.blessings) {
-    const have = new Set(cards.map((c) => c.key));
-    const bp = blessingPool(ctx).filter((p) => !exclude.has(p.card.key) && !have.has(p.card.key));
-    cards.push(...drawWeighted(bp, count - cards.length, rng));
+  const bdef = ctx.blessings;
+  const bp = bdef ? blessingPool(ctx).filter((p) => !exclude.has(p.card.key)) : [];
+  const scale = bdef && bdef.draw ? bdef.draw.scale : 0;
+  let room = scale > 0 ? Math.max(0, bdef.draw.maxPerOffer - [...exclude].filter((k) => typeof k === 'string' && k.startsWith('b:')).length) : 0;
+  const items = pool.slice();
+  if (room > 0) for (const p of bp) items.push({ card: p.card, w: p.w * scale, b: true });
+  const cards = [];
+  // LATE HEAL SLOT (LOCKED 2026-11-27): once the real pool cannot fill the offer, every offer keeps exactly one heal card (drawn last, no RNG);
+  // the weighted draw and the Blessing fill share the other slots. Banished heal = no slot.
+  const lateHeal = !!bdef && pool.length < count && !exclude.has('f:heal') && !(ctx.banished && ctx.banished.has('f:heal'));
+  const want = lateHeal ? count - 1 : count;
+  if (lateHeal) cards.push(...pool.map((p) => p.card)); // fewer real cards than slots: they all stay
+  while (!lateHeal && cards.length < want && items.length) {
+    const [it] = drawWeighted(items, 1, rng, true);
+    cards.push(it.card);
+    items.splice(items.indexOf(it), 1);
+    if (it.b && --room <= 0) for (let i = items.length - 1; i >= 0; i--) if (items[i].b) items.splice(i, 1);
   }
+  // Blessings fill slots the real pool cannot (fewer than `count` real cards left); fallbacks only if those run out too.
+  if (cards.length < want && bdef) {
+    const have = new Set(cards.map((c) => c.key));
+    cards.push(...drawWeighted(bp.filter((p) => !have.has(p.card.key)), want - cards.length, rng));
+  }
+  if (lateHeal) cards.push(fallbackCard('heal', ctx.data));
   return fillWithFallbacks(cards, count, ctx.data, rng, ctx);
 }
 

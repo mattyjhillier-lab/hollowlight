@@ -1,7 +1,7 @@
 // E3: wolf stat 'Bleed time' is now Rend: bleed potency 15% -> 35% of the bite per second (+4%/rank), fixed 4 s, one bleed per enemy.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { data } from './helpers.mjs';
+import { dataOff as data } from './helpers.mjs'; // C12a: Update B is ON by default; this file tests the Ghost Wolves (a retired spirit), so both switches are pinned OFF here
 import { Sim } from '../src/sim/Sim.js';
 import { statValue, hintText, BLEED_TIME } from '../src/sim/cards.js';
 
@@ -9,7 +9,7 @@ const DT = 1 / 60;
 const def = data.weapons.ghost_wolves;
 
 test('E3 Rend ranks 0..5 are 15,19,23,27,31,35% (id stays "duration": saves and tree stay valid)', () => {
-  assert.equal(def.stats.duration.name, 'Rend');
+  assert.equal(def.stats.duration.name, 'Bleed'); // display name 'Rend' -> 'Bleed' (PLAIN STAT NAMES 2026-11-16)
   assert.deepEqual([0, 1, 2, 3, 4, 5].map((r) => Math.round(statValue(def, 'duration', r) * 100)), [15, 19, 23, 27, 31, 35]);
   assert.equal(BLEED_TIME, 4);
   assert.ok(hintText(def, 'duration', 2).includes('23% → 27%'));

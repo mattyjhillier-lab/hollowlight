@@ -44,6 +44,7 @@ export function itemFor(key, book, data) {
   if (key.startsWith('f:')) { const id = key.slice(2); const f = book.foes.find((x) => x.id === id); name = id === 'marks' ? 'Hollow marks' : f && f.name ? f.name : ''; }
   else if (key.startsWith('fp:')) { const [, id, page] = key.split(':'); const f = book.foes.find((x) => x.id === id); const p = f && f.pages.find((x) => x.page === page); name = f && p ? `${f.name}: ${p.label}` : ''; }
   else if (key.startsWith('h:')) { const h = book.heroes.find((x) => x.key === key); name = h ? h.name : ''; }
+  else if (key.startsWith('p:')) { const p = (book.pets || []).find((x) => x.key === key); name = p && p.met ? p.name : ''; } // C10 companion pages
   else if (key.startsWith('n:')) { const n = book.nights.find((x) => x.key === key); name = n ? `${n.chapter}, ${n.name}` : ''; }
   else if (key.startsWith('l:')) { const l = book.lore.find((x) => x.key === key); name = l && l.title ? l.title : ''; }
   if (!name) return null;

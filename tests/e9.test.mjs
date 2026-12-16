@@ -4,7 +4,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Sim } from '../src/sim/Sim.js';
-import { data, ranksFor } from '../scripts/evo-same-ranks.mjs';
+import { data as shippedData, ranksFor } from '../scripts/evo-same-ranks.mjs';
+import { pinData } from './helpers.mjs';
+const data = pinData(shippedData); // C12a: Update B is ON by default; this file tests the evolution restart for every weapon incl. the retired wolves/ravens, so both switches are pinned OFF here
 
 const R = (p) => new URL('../' + p, import.meta.url);
 
@@ -126,7 +128,7 @@ test('scene beat: render-only, role colour from the weapon, Calm = no ring/flash
 // ---- sim: the pick path restarts the evolved weapon so the verb fires at once ----
 function pickEvolution(evoId, seed = 5) {
   const wid = data.evolutions[evoId].weapon;
-  const sim = new Sim({ data, characterId: wid === 'holy_orbit' ? 'elias' : 'wren', seed, godMode: true });
+  const sim = new Sim({ data, characterId: wid === 'holy_orbit' ? 'elias' : 'wren', seed, godMode: true, retire: data.weapons[wid].afterRetire === true ? true : undefined }); // W: Whirlwinds lands with the retire switch
   sim.weapons.length = 0;
   const w = sim.debugGrant(wid, ranksFor(wid, evoId, 'pair'), null);
   for (let i = 0; i < 60 * 2; i++) sim.step(1 / 60); // let the base weapon run, so its timers are mid-cycle

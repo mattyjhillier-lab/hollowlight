@@ -26,7 +26,8 @@ import { buildTreeView } from './meta/treeview.js';
 import { compileTree, aggregateMods, presetTree, buy as buyNode, respec as respecTree, closestUnlocks, nodeStatus } from './meta/tree.js';
 import { cardFor, hasIntro, withIntro, introsForOffer, CARDS, INTRO_IDS, cleanIntros } from './ui/introcopy.js';
 import { Whispers, DUR as WHISPER_DUR, startBits, resultTeach, TIPS_AGAIN, tourDue, withBit } from './ui/whispers.js';
-import { almanac, adopt, markRead, markTold, withTitles } from './meta/codex.js';
+import { almanac, adopt, markRead, markTold, withTitles, liveTitles, retiredTitleIds } from './meta/codex.js';
+import { PETX } from './ui/companioncopy.js'; // C10: the retired-titles line of the summons notice
 import { queue as celQueue, ledgerLine } from './meta/celebrate.js';
 import { TITLES } from './ui/codexcopy.js';
 import { SPIRIT_LINES } from './ui/titlecopy.js';
@@ -34,9 +35,10 @@ import { charsView, CHARS, bondCelebration, mergeBond } from './ui/charcopy.js';
 // the title whisper under Characters: the nearest keepsake, else the default line
 function charsLine(s, d) { try { const v = charsView(s, d, treeDef).find((x) => !x.awake && x.keep && x.keep.n > 0); return v ? v.keep.line : CHARS.openWhisper; } catch { return CHARS.openWhisper; } }
 const SPIRIT_LINE_OF = (id) => (Object.hasOwn(SPIRIT_LINES, id) ? SPIRIT_LINES[id] : '');
-import { startableWeapons, grantStarter, starterPool } from './meta/starter.js';
+import { startableWeapons, grantStarter, starterPool, resolveStart, respiritPending, grantRespirit } from './meta/starter.js';
+import { retireOn, liveIds, kindredOf, isRetired, isAfterRetire } from './sim/retire.js'; // Companions v2 C7 retire switch
 import { isAwake, bondLevel, keepsakeEligible } from './save/chars.js';
-import { coverHeroId } from './gfx/titlelogic.js'; // title cover (render only)
+import { coverHeroId, titleHeroId } from './gfx/titlelogic.js'; // title cover (render only)
 import { validateCosmTree, resolveCosm, cleanCosm, compactCosm } from './meta/cosmetics.js';
 import { wearView } from './ui/wearcopy.js';
 import { syncEarned } from './meta/costumes.js';
@@ -97,7 +99,11 @@ export const app = {
   },
 
   // FIX4b: weapon ids this lantern can be offered (tree-gated ones need their heart); the pre-bake only makes art for these. Render-side, reads the save only.
-  ownedWeapons() { return startableWeapons(data, treeDef, this.save.data.tree); },
+  ownedWeapons() { return liveIds(data, startableWeapons(data, treeDef, this.save.data.tree), this.retireNow()); },
+  // Companions v2 C7: the retire switch for THIS session: the data flag, or ?retire=1 (a debug run). Never writes the save.
+  retireNow() { return retireOn(data.balance, this.params && typeof this.params.retire === 'boolean' ? this.params.retire : undefined); }, // C12a: ?retire=0 forces it off too
+  // Companions v2 C10: the companions switch for THIS session (data flag balance.companions, or ?companion=1 = a debug run). Read-only screens only.
+  companionsNow() { return this.params && typeof this.params.companion === 'boolean' ? this.params.companion : data.balance.companions === true; }, // C12a: ?companion=0 forces it off
 
   startRunNow(characterId, tier = 'normal', weaponId = null) {
     const p = this.params;
@@ -105,10 +111,10 @@ export const app = {
     const s0 = this.save.data;
     // CHARACTER SYSTEM v2: only an awake hero and a tree-unlocked starting spirit can be played (anything else falls back); the pick is remembered
     if (!(typeof characterId === 'string' && Object.hasOwn(data.characters, characterId) && (p.auto || isAwake(s0, characterId)))) characterId = (s0.notes.loadout || s0.notes.starter || { hero: 'wren' }).hero;
-    const startable = startableWeapons(data, treeDef, s0.tree);
     const want = [weaponId, s0.notes.loadout && s0.notes.loadout.hero === characterId ? s0.notes.loadout.weapon : null, s0.notes.loadout && s0.notes.loadout.weapon]; // never the hero's built-in (kindred) weapon: heroes are not tied to a spirit
-    const startWeapon = want.find((w) => typeof w === 'string' && startable.includes(w)) || startable[0] || data.characters[characterId].kindred;
-    if (!p.auto && !this.save.readOnly && !this.isDebugRun()) { s0.notes.loadout = { hero: characterId, weapon: startWeapon }; }
+    const startWeapon = resolveStart(data, startableWeapons(data, treeDef, s0.tree), want, characterId, this.retireNow()); // C7: retired weapons are never a start (read-time fallback, the save is not rewritten)
+    const lo0 = s0.notes.loadout, loNew = !lo0 || lo0.hero !== characterId || lo0.weapon !== startWeapon;
+    if (!p.auto && !this.save.readOnly && !this.isDebugRun()) { s0.notes.loadout = { hero: characterId, weapon: startWeapon }; if (loNew) this.save.saveNow(); } // saved at once: a reload or closed tab mid-run still shows this hero on the title cover + Continue whisper
     this.characterId = characterId;
     this.startWeaponId = startWeapon;
     const cid = this.firstChapter();
@@ -129,9 +135,11 @@ export const app = {
       tier: p.tier || this.runTier, // dev ?tier= (whitelisted in params.js; a debug run) or the night picked on the map screen (FD4)
       autoRule: this.save.data.settings.autoRule, // used only if 'Chosen Moment' is owned (sanitised whitelist; the Sim whitelists again)
       startWeapon,
-      bond: this.isDebugRun() ? 0 : bondLevel(s0, data, characterId), // Bond is banked between runs and read once here
+      bond: Number.isInteger(p.bond) ? p.bond : this.isDebugRun() ? 0 : bondLevel(s0, data, characterId), // Bond is banked between runs and read once here; ?bond=N (a debug run) tries a level
       keepsakes: this.isDebugRun() ? [] : keepsakeEligible(s0, data, treeDef),
       assist: p.assist === true || (!p.tier && this.save.data.settings.gentleLight === true), // EXTRAS v1 Gentle Light (the Sim keeps it on Twilight only; ?assist=1 is a debug run)
+      retire: typeof p.retire === 'boolean' ? p.retire : undefined, // Companions v2 C7 / C12a: ?retire=1 or ?retire=0 (a debug run); otherwise the data flag balance.retireSummons (ON) decides
+      companion: typeof p.companion === 'boolean' ? p.companion : undefined, // Companions v2 C2 / C12a: ?companion=1 or ?companion=0 (a debug run); otherwise the data flag balance.companions (ON) decides
       sites: p.sites !== false, // map events v1 'Hollow Places': on in every real run (every night); ?sites=0 turns them off (a debug run)
     });
     if (p.grant) this.applyGrants(sim, p.grant);
@@ -364,11 +372,45 @@ export const app = {
     this.save.saveNow();
     return true;
   },
+  // Companions v2 C9: the choose-your-new-spirit screen (blocking, per lantern) for a profile whose starter spirit was retired (notes.respirit,
+  // set by the C8 tree step). Retire DATA flag only (this writes the save); never on debug runs or read-only lanterns.
+  needsRespirit() {
+    return !this.isDebugRun() && !this.save.readOnly && !!respiritPending(this.save.data, data);
+  },
+  // The live starters (balance.starter, retired ones gone; + Whirlwinds when the switch brings it), each saying whether its heart is already lit.
+  respiritView() {
+    const p = respiritPending(this.save.data, data);
+    if (!p) return null;
+    const open = startableWeapons(data, treeDef, this.save.data.tree);
+    const spirits = starterPool(data).weapons.map((id) => ({ id, name: String(data.weapons[id].name || id), line: SPIRIT_LINE_OF(id), open: true, owned: open.includes(id) }));
+    return { from: p.from, hero: p.hero || Object.keys(data.characters)[0], spirits };
+  },
+  // Grant-once: the flag is the ticket (grantRespirit refuses without it). Saved at once; if another tab saved first, the store adopts that copy
+  // (this tab's grant is dropped with it) and the flag is gone there too, so the screen simply closes.
+  chooseRespirit(weaponId) {
+    if (!this.needsRespirit()) return false;
+    const r = grantRespirit(this.save.data, data, treeInfo, treeDef, weaponId);
+    if (!r.ok) return false;
+    this.save.saveNow();
+    return true;
+  },
+  summonsNoticeData() {
+    if (this.save.readOnly || !retireOn(data.balance)) return null;
+    const n = this.save.data.notes && this.save.data.notes.summonsNotice;
+    if (!n || typeof n !== 'object') return null;
+    const m = Number.isInteger(n.titles) ? n.titles : 0; // C10: retired titles the save held (bitmask over retiredTitleIds)
+    const names = retiredTitleIds(data).filter((id, i) => i < 2 && (m & (1 << i))).map((id) => TITLES[id].name);
+    return names.length ? { ...n, titlesLine: PETX.titlesRest(names) } : n;
+  },
+  clearSummonsNotice() {
+    if (this.save.data.notes && this.save.data.notes.summonsNotice) { delete this.save.data.notes.summonsNotice; this.save.saveNow(); }
+  },
   // The starting-spirit step: every weapon, awake (heart owned) or asleep (dim, with its heart's unlock line).
   spiritChoices(heroId) {
     const s = this.save.data;
     const open = startableWeapons(data, treeDef, s.tree);
-    return Object.keys(data.weapons).filter((id) => !data.weapons[id].unreleased).map((id) => {
+    const R = this.retireNow();
+    return liveIds(data, Object.keys(data.weapons).filter((id) => !data.weapons[id].unreleased), R).map((id) => { // W: after-retire spirits (Whirlwinds) only with the switch on // C7: retired spirits are not shown
       const heart = treeDef.hearts && treeDef.hearts[id];
       let note = '';
       if (!open.includes(id) && heart) { try { const st = nodeStatus(treeDef, s, heart, data); const L = st && st.cond && st.cond.lines && st.cond.lines[0]; note = L ? `Wake it in the Lantern Web · ${String(L.text).slice(0, 48)} ${L.cur}/${L.goal}` : 'Wake it in the Lantern Web'; } catch { note = ''; } }
@@ -386,7 +428,7 @@ export const app = {
     const s = this.save.data;
     if (s.notes && s.notes.starter) return;
     if (this.save.readOnly || this.isDebugRun()) return;
-    if (grantStarter(s, data, treeInfo, treeDef, 'wren', data.characters.wren.kindred)) this.save.saveNow();
+    if (grantStarter(s, data, treeInfo, treeDef, 'wren', kindredOf(data, data.characters.wren, retireOn(data.balance)))) this.save.saveNow(); // C7: the data flag only (this writes the save)
   },
 
   treeApi() {
@@ -437,6 +479,8 @@ export const app = {
       clearResetNotice: () => {
         if (this.save.data.notes && this.save.data.notes.treeResetNotice) { delete this.save.data.notes.treeResetNotice; this.save.saveNow(); }
       },
+      summonsNotice: () => this.summonsNoticeData(), // C9
+      clearSummonsNotice: () => this.clearSummonsNotice(),
       onClose: () => this.showMenu(),
     };
   },
@@ -455,6 +499,7 @@ export const app = {
     this.ui.hideAll();
     // Q5a: a new profile picks its starter (1 hero + 1 of the offered spirits, nothing preselected) before the home screen; the pick comes back here
     if (this.needsStarter() && this.ui.showStarterHero) { this.ui.starterAfter = () => this.openTree(focusId, back, opts); this.ui.showStarterHero(); return; }
+    if (this.needsRespirit() && this.ui.showRespirit) { this.ui.starterAfter = () => this.openTree(focusId, back, opts); this.ui.showRespirit(); return; } // C9: a retired starter picks its new spirit first
     const api = this.treeApi();
     if (typeof focusId === 'string' && Object.hasOwn(treeDef.nodes, focusId)) api.focusId = focusId;
     if (typeof back === 'function') api.onClose = back;
@@ -473,6 +518,8 @@ export const app = {
     for (const part of spec.split(';')) {
       const [id, stats, evo] = part.split(':');
       if (!id || !Object.hasOwn(data.weapons, id)) continue;
+      if (!sim.retireOn && (isAfterRetire(data, id) || (evo && isAfterRetire(data, evo)))) { console.warn(`?grant=: ${id} lands with the retire switch (add &retire=1); ignored`); continue; } // W
+      if (sim.retireOn && (isRetired(data, id) || (evo && isRetired(data, evo)))) { console.warn(`?grant=: ${evo && !isRetired(data, id) ? evo : id} is retired (Companions C7 retire switch on); ignored`); continue; }
       const ranks = {};
       if (stats) for (const kv of stats.split(',')) { const [k, v] = kv.split('='); ranks[k] = Number(v); }
       sim.debugGrant(id, ranks, evo || null);
@@ -516,15 +563,14 @@ export const app = {
     const s = this.save.data;
     const tiers = this.openTiers(s);
     const entry = L.list().find((x) => x.id === L.active) || { id: 'l1', name: 'Lantern 1' };
-    const loHero = ((s.notes && (s.notes.loadout || s.notes.starter)) || {}).hero; // same source as the title cover, so Continue and the picture name the same hero
-    const heroId = typeof lastHero === 'string' && Object.hasOwn(data.characters, lastHero) ? lastHero : (typeof loHero === 'string' && Object.hasOwn(data.characters, loHero) && isAwake(s, loHero) ? loHero : mostPlayedHero(s.stats, data));
+    const heroId = this.titleHero(lastHero); // same source as the title cover, so Continue and the picture name the same hero
     const heroName = heroId ? splitName(data.characters[heroId].name).name : '';
     const canNew = this.hasProgress() && !L.locked && !L.legacyMode;
     return {
-      lantern: { id: entry.id, name: entry.name, title: s.titles && s.titles.pick && TITLES[s.titles.pick] ? TITLES[s.titles.pick].name : '' },
+      lantern: (() => { const t = liveTitles(s.titles, data, this.retireNow()); return { id: entry.id, name: entry.name, title: t && t.pick && TITLES[t.pick] ? TITLES[t.pick].name : '' }; })(), // C10: a retired title never shows
       almanac: this.almanacEntry(),
       chars: s.chars && Object.values(s.chars).some((c) => c && c.woke) ? { line: charsLine(s, data) } : null, // CH5: the Characters page, once a hero is awake
-      bands: (s.titles && s.titles.got ? s.titles.got.length : 0),
+      bands: (() => { const t = liveTitles(s.titles, data, this.retireNow()); return t && t.got ? t.got.length : 0; })(),
       purses: purses(s, tiers),
       whisper: continueWhisper(heroName, { id: this.nextNightId(s), name: resolveTier(data.tiers, this.firstChapter(), this.nextNightId(s)).name }),
       treeDot: treeAffordable(treeDef, s, data),
@@ -535,9 +581,13 @@ export const app = {
 
   // TITLE COVER: what the picture behind the title shows. The hero is the last-played one, checked against the known + awake heroes (a hostile or stale loadout reads as Wren);
   // the flame is the one worn (resolveCosm already drops anything not owned). Render-only getters: Calm, Battery saver and Low quality are read live, never stored by the cover.
-  titleCover() {
+  titleHero(lastHero) {
     const s = this.save.data, lo = (s.notes && (s.notes.loadout || s.notes.starter)) || {};
-    const hero = coverHeroId(lo && lo.hero, data.characters, (id) => isAwake(s, id));
+    return titleHeroId(lastHero, lo && lo.hero, data.characters, (id) => isAwake(s, id), mostPlayedHero(s.stats, data));
+  },
+  titleCover(lastHero) {
+    const s = this.save.data;
+    const hero = coverHeroId(this.titleHero(lastHero), data.characters, (id) => isAwake(s, id));
     let flame = null;
     try { const v = resolveCosm(s, data, treeDef, hero); flame = v && v.flame ? { glow: v.flame.css, core: v.flame.cssCore } : null; } catch { flame = null; }
     const phone = this.isPhone();
@@ -831,7 +881,7 @@ export const app = {
   // ------------------------------------------------------------------ CX1-CX6 the Almanac + celebrations (derived from the save; two small fields)
   // Reads / tells / titles persist only for a writable lantern outside debug runs (screenshots and ?auto= runs never touch the save).
   canKeepCodex() { return !this.isDebugRun() && !this.save.readOnly; },
-  book(save = this.save.data) { return almanac(save, data, treeDef, { openTiers: this.openTiers(save) }); },
+  book(save = this.save.data) { return almanac(save, data, treeDef, { openTiers: this.openTiers(save), retire: this.retireNow(), companions: this.companionsNow() }); }, // C10: the session's switches
   // An old save (codex v 0): what it already holds is read + told, so the first visit is calm. Run before any banking.
   adoptCodex() {
     const s = this.save.data;
@@ -849,7 +899,7 @@ export const app = {
   almanacView() {
     this.adoptCodex();
     const s = this.save.data;
-    return { book: this.book(s), titles: s.titles, calm: !!s.settings.reducedMotion };
+    return { book: this.book(s), titles: liveTitles(s.titles, data, this.retireNow()), calm: !!s.settings.reducedMotion }; // C10: retired titles hidden
   },
   almanacRead(keys) {
     const c = markRead(this.save.data.codex, Array.isArray(keys) ? keys : []);
@@ -857,7 +907,7 @@ export const app = {
   },
   pickTitle(id) {
     const t = this.save.data.titles;
-    if (!t || !t.got.includes(id)) return;
+    if (!t || !t.got.includes(id) || !liveTitles(t, data, this.retireNow()).got.includes(id)) return; // C10: a retired title cannot be picked
     const n = { got: t.got, pick: id };
     if (this.canKeepCodex()) this.save.setTitles(n); else this.save.data.titles = n;
   },
@@ -899,7 +949,7 @@ export const app = {
 
   isDebugRun() {
     const p = this.params;
-    return !!(p.auto || p.meta || p.god || p.startTime || p.rerolls || p.banishes || p.grant || p.bless || p.debug || p.tier !== null || p.seed !== null || p.assist || p.sites === false);
+    return !!(p.auto || p.meta || p.god || p.startTime || p.rerolls || p.banishes || p.grant || p.bless || p.debug || p.tier !== null || p.seed !== null || p.assist || p.sites === false || typeof p.companion === 'boolean' || typeof p.retire === 'boolean' || Number.isInteger(p.bond));
   },
 
   bankRun(sim) {
@@ -915,7 +965,7 @@ export const app = {
     { const s = this.save.data; let ch = null; try { ch = sim.state === 'victory' ? null : this.cheapestLantern(); } catch { ch = null; } b.teach = resultTeach({ won: sim.state === 'victory', stats: s.stats, treeOwned: Object.keys(s.tree || {}).length > 0, cheapest: ch, gold: s.gold }); }
     b.cel = this.runCelebrations(sim.state === 'victory');
     // CH6: the Bond beat (Bond level, keepsake, a hero waking) joins the celebration queue at results
-    { const bc = b.bond ? bondCelebration(b.bond, data) : []; if (bc.length) { const c = b.cel || { cards: [], ledger: null, any: false }; b.cel = { ...c, cards: mergeBond(c.cards, bc) }; } }
+    { const bc = b.bond ? bondCelebration(b.bond, data, { companions: this.companionsNow() }) : []; if (bc.length) { const c = b.cel || { cards: [], ledger: null, any: false }; b.cel = { ...c, cards: mergeBond(c.cards, bc) }; } }
     if (!this.save.persistent) b.note = 'Browser storage unavailable: progress is kept only until you close this tab. Use Settings > Export save.';
     return b;
   },
@@ -1017,12 +1067,16 @@ export const app = {
       nightView: (heroId, tier) => this.nightView(heroId, tier),
       heroUnlocked: (id) => this.heroUnlocked(id),
       needsStarter: () => this.needsStarter(),
+      needsRespirit: () => this.needsRespirit(), // C9
+      respiritView: () => this.respiritView(),
+      chooseRespirit: (w) => this.chooseRespirit(w),
       chooseStarter: (h, w) => this.chooseStarter(h, w),
       starterPool: () => starterPool(data),
       spiritChoices: (h) => this.spiritChoices(h),
       lastLoadout: (h) => this.lastLoadout(h),
       bondLevel: (h) => bondLevel(this.save.data, data, h),
-      charsView: () => charsView(this.save.data, data, treeDef),
+      charsView: () => charsView(this.save.data, data, treeDef, { companions: this.companionsNow() }), // C10: companion panel with the switch on
+      companionsOn: () => this.companionsNow(), // C10: hero-card companion line
       wearView: (h, sel) => { this.syncCostumes(); return wearView(this.save.data, data, treeDef, h, sel, treeInfo); }, // EXTRAS v1 Wear drawer (+ WARDROBE v2 ring shelf)
       setWear: (h, sel) => this.setWear(h, sel),
       closeSettings: () => { if (!this.sim) this.showMenu(); },
@@ -1034,7 +1088,7 @@ export const app = {
       almanacRead: (keys) => this.almanacRead(keys),
       pickTitle: (id) => this.pickTitle(id),
       titleCelebrations: () => this.titleCelebrations(),
-      titleCover: () => this.titleCover(),
+      titleCover: (lastHero) => this.titleCover(lastHero),
       closeAlmanac: () => { if (!this.sim && !this.ui.tree.isOpen) { this.ui.showStart(this.ui.onPick); const t = this.ui.screen && this.ui.screen.title; if (t && t.almanac) t.almanac.focus({ preventScroll: true }); } },
     };
   },

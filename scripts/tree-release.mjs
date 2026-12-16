@@ -55,10 +55,13 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1] && pro
   const { compileTree } = await import('../src/meta/tree.js');
   const { readTreeFiles } = await import('../src/meta/treefs.mjs');
   const { composeTree } = await import('../src/meta/treedata.js');
-  const c = composeTree(readTreeFiles(), loadRealData());
+  // C12b fix: compose exactly what the shipped game composes (src/data/index.js: the retire switch balance.retireSummons decides tree v6 or v7;
+  // staged/unreleased clusters stay out). Before this the snapshot always composed the switch-off tree (v6), so it could never record v7.
+  const real = loadRealData();
+  const c = composeTree(readTreeFiles(), real, { unreleased: false, retire: real.balance.retireSummons === true });
   const def = compileTree(c.live, loadRealData());
   const fx = readFixture();
   fx.released[String(def.treeVersion)] = fingerprints(def);
   writeFileSync(FIXTURE, JSON.stringify(fx, null, 1) + '\n');
-  console.log(`recorded tree version ${def.treeVersion}: ${def.list.length} ids as RELEASED. Commit this only in the v1 launch merge.`);
+  console.log(`recorded tree version ${def.treeVersion}: ${def.list.length} ids as RELEASED. Commit it with the release it records.`);
 }

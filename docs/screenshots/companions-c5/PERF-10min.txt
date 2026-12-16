@@ -1,0 +1,20 @@
+### wren off
+med  clk 620.2 spr 168 raf 16.67/16.8 cb 16.66 work 9 p95 12.2 | sim 0.9 hud 0.04 aud 0.05 app+ 0.28 draw 3.88
+low  clk 620.2 spr 97 raf 16.67/16.8 cb 16.65 work 6.7 p95 10.5 | sim 1.11 hud 0.04 aud 0.07 app+ 0.35 draw 2.
+### wren &companion=1
+med  clk 620.3 spr 169 raf 16.67/16.8 cb 16.67 work 8.85 p95 12.6 | sim 0.9 hud 0.04 aud 0.05 app+ 0.32 draw 3
+low  clk 620.2 spr 89 raf 16.7/16.8 cb 16.7 work 6.81 p95 11.2 | sim 1.05 hud 0.04 aud 0.07 app+ 0.33 draw 2.5
+### elias off
+med  clk 620.2 spr 168 raf 16.7/16.8 cb 16.7 work 9.23 p95 12.3 | sim 0.85 hud 0.04 aud 0.05 app+ 0.3 draw 4.0
+low  clk 620.2 spr 94 raf 16.81/16.8 cb 16.8 work 8.36 p95 13.9 | sim 1.16 hud 0.05 aud 0.06 app+ 0.38 draw 3.
+### elias &companion=1
+med  clk 620.2 spr 161 raf 16.67/16.8 cb 16.67 work 9.7 p95 13.7 | sim 0.95 hud 0.05 aud 0.05 app+ 0.32 draw 4
+low  clk 620.2 spr 94 raf 16.67/16.8 cb 16.66 work 7.19 p95 11.4 | sim 1.12 hud 0.05 aud 0.07 app+ 0.35 draw 2
+### hearthwarden off
+med  clk 620.2 spr 154 raf 16.67/16.8 cb 16.65 work 9.1 p95 12.6 | sim 0.91 hud 0.04 aud 0.06 app+ 0.3 draw 3.
+low  clk 620.2 spr 94 raf 16.67/16.8 cb 16.67 work 6.68 p95 10.6 | sim 1.07 hud 0.03 aud 0.07 app+ 0.37 draw 2
+### hearthwarden &companion=1
+med  clk 620.2 spr 167 raf 16.74/16.8 cb 16.74 work 9.22 p95 13.3 | sim 0.93 hud 0.05 aud 0.06 app+ 0.31 draw 
+low  clk 620.2 spr 89 raf 16.67/16.8 cb 16.65 work 6.84 p95 11.1 | sim 1.11 hud 0.04 aud 0.07 app+ 0.35 draw 2
+
+[exited with code 0]

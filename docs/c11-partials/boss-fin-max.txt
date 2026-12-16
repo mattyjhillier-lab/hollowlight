@@ -1,0 +1,8 @@
+boss-sweep c11-max GATES=preset META=full TIER=normal BLESS=on DODGE=on N=120
+cell           win%(+/-)  reach%  beat|reach(+/-)  fight med/p90 (wins)  fight med (all)  bossShareOfDefeats  deaths<5:00  death p10/p50/p90  addsDmg%  killedBy
+elias/focus     98% +/- 2    98%   100% +/- 0 (n118)     48 /   85 s            48 s           0% (0/2)        0          11:06 11:51 11:51     6%   
+elias/random    94% +/- 4    94%   100% +/- 0 (n113)     60 /   86 s            60 s           0% (0/7)        0          11:50 12:17 13:39     6%   
+hearthwarden/focus  99% +/- 2   100%    99% +/- 2 (n120)     55 /   82 s            55 s         100% (1/1)        0          14:49 14:49 14:49     6%   roots 1
+hearthwarden/random 100% +/- 0   100%   100% +/- 0 (n120)     61 /   88 s            61 s           0% (0/0)        0          - - -     6%   
+wren/focus      97% +/- 3    97%   100% +/- 0 (n116)     50 /   82 s            50 s           0% (0/4)        0          11:23 12:23 13:37     6%   
+wren/random     92% +/- 5    92%   100% +/- 0 (n110)     59 /   83 s            59 s           0% (0/10)        0          11:53 12:04 12:20     6%   

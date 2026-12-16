@@ -1,0 +1,10 @@
+== r120f0: paired companion OFF vs ON (same seed), fresh Twilight, 120 pairs
+all                      n=120 win off  30.8% on  39.2%  delta +8.3 +-5.9 (paired SE)  ABOVE noise  absorbed/run 5.4 HP saved/run 46 ring feeds/run 0.0  avg time 12.88->13.32 min  deaths<5:00 2->1
+random                   n= 60 win off  30.0% on  36.7%  delta +6.7 +-7.8 (paired SE)  WITHIN NOISE  absorbed/run 5.3 HP saved/run 44 ring feeds/run 0.0  avg time 12.71->12.96 min  deaths<5:00 2->1
+focus                    n= 60 win off  31.7% on  41.7%  delta +10.0 +-8.8 (paired SE)  ABOVE noise  absorbed/run 5.5 HP saved/run 48 ring feeds/run 0.0  avg time 13.05->13.67 min  deaths<5:00 0->0
+elias:chain_lightning    n= 20 win off  25.0% on  20.0%  delta -5.0 +-11.4 (paired SE)  WITHIN NOISE  absorbed/run 5.3 HP saved/run 43 ring feeds/run 0.0  avg time 11.04->11.81 min  deaths<5:00 1->0
+elias:dragonfire_meteor  n= 20 win off  15.0% on  60.0%  delta +45.0 +-15.3 (paired SE)  ABOVE noise  absorbed/run 6.9 HP saved/run 68 ring feeds/run 0.0  avg time 15.60->16.79 min  deaths<5:00 1->0
+elias:ghost_wolves       n= 20 win off  30.0% on  10.0%  delta -20.0 +-11.7 (paired SE)  below noise  absorbed/run 4.1 HP saved/run 30 ring feeds/run 0.0  avg time 12.23->10.97 min  deaths<5:00 0->0
+elias:holy_orbit         n= 20 win off  25.0% on  30.0%  delta +5.0 +-13.5 (paired SE)  WITHIN NOISE  absorbed/run 5.5 HP saved/run 42 ring feeds/run 0.0  avg time 13.21->12.33 min  deaths<5:00 0->0
+elias:raven_flock        n= 20 win off  40.0% on  80.0%  delta +40.0 +-13.4 (paired SE)  ABOVE noise  absorbed/run 6.0 HP saved/run 53 ring feeds/run 0.0  avg time 12.19->15.19 min  deaths<5:00 0->0
+elias:spirit_bolts       n= 20 win off  50.0% on  35.0%  delta -15.0 +-15.0 (paired SE)  WITHIN NOISE  absorbed/run 4.7 HP saved/run 40 ring feeds/run 0.0  avg time 13.02->12.81 min  deaths<5:00 0->1

@@ -3,7 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Sim } from '../src/sim/Sim.js';
 import { hintText } from '../src/sim/cards.js';
-import { data } from '../scripts/evo-same-ranks.mjs';
+import { data as shippedData } from '../scripts/evo-same-ranks.mjs';
+import { pinData } from './helpers.mjs';
+const data = pinData(shippedData); // C12a: Update B is ON by default; this file tests the Raven Flock (a retired spirit), so both switches are pinned OFF here
 
 const DT = 1 / 60;
 const RF = data.weapons.raven_flock;
@@ -123,7 +125,7 @@ test('Watch: a foe outside Watch is left alone, a foe inside is attacked', () =>
 });
 
 test('card hints are honest: Watch, Wingbeat, Peck and Flock size', () => {
-  assert.equal(RF.stats.range.name, 'Watch');
+  assert.equal(RF.stats.range.name, 'Sight');
   assert.equal(RF.stats.speed.name, 'Wingbeat');
   assert.match(hintText(RF, 'range', 0), /80 → 92/);
   assert.match(hintText(RF, 'speed', 0), /15% more often/);

@@ -5,7 +5,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { data, treeDef } from './helpers.mjs';
+import { pinOff } from './helpers.mjs';
+// C12a: Update B ships ON (balance.companions / retireSummons); this file tests the switch-off game (v1-v6 save migrations and refunds on the v6 tree), so data, tree and the save schema are pinned OFF here. The shipped (ON) game: tests/c12a-default-on.test.mjs
+const { data, treeDef } = pinOff();
 import { setTreeDef, parseSave, sanitize, serializeSave, defaultSave, MAX_SAVE_BYTES, SANITIZE_WARNINGS, STAT_KEY_CAPS } from '../src/save/schema.js';
 import { SaveStore, SAVE_KEY, BACKUP_KEY, DAMAGED_KEY } from '../src/save/store.js';
 import { compileTree, presetTree, sanitizeTree, costFor } from '../src/meta/tree.js';

@@ -8,7 +8,8 @@ import { createRng } from '../sim/rng.js';
 import { Quality } from '../gfx/quality.js';
 import { HeroRig } from '../gfx/herorig.js';
 import { EliasRig } from '../gfx/eliasrig.js';
-import { LucindaRig } from '../gfx/lucindarig.js'; // hidden hero Lucinda + her pet Ophimber (render only)
+import { LucindaRig } from '../gfx/lucindarig.js';
+import { CompanionView } from '../gfx/companionview.js'; // Companions v2 C5: Howie, Flambé, Ophimber's embers (render only; flag off = never bound) // hidden hero Lucinda + her pet Ophimber (render only)
 import { FEET, DU } from '../gfx/wrenart.js';
 import { HitFx, HIT_RED, LIFT_Z, iframeFlick, FLICK_ALPHA } from '../gfx/hitfx.js'; // DR1 hit feedback state + invulnerability look
 import { heroHaloAlpha } from '../gfx/rigmath.js';
@@ -52,6 +53,7 @@ import { ravenPose, ravenSkin } from '../gfx/summon/ravenanim.js';
 import { RAVEN_BOX, RAVEN_WPD } from '../gfx/summon/raven.js';
 import { RiseLayer } from '../gfx/risefx.js'; // DM7 Lucinda's Ophimber's Rise art (render only)
 import { MeteorLayer } from '../gfx/meteorfx.js'; // DM3 Dragonfire Meteor art (render only)
+import { WindLayer } from '../gfx/windfx.js'; // W Whirlwinds art (render only)
 import { PawLayer } from '../gfx/summon/pawtrail.js'; // S2 Light Trails pawprint ribbon
 import { bakeOrbitArt, orbitReady } from '../gfx/summon/atlas.js'; // S4 Candle Flames (lazy bake on first Holy Orbit)
 import { bakeBoltArt, boltReady } from '../gfx/summon/atlas.js'; // S5 Ink Glyph Orb (lazy bake on first Spirit Bolts)
@@ -231,6 +233,8 @@ export class RunScene extends Phaser.Scene {
     this.ribLayer = new RibbonLayer(this, 'glow', inv('glow'), ADD, 1000);
     this.meteor = new MeteorLayer(this, { ADD, NORMAL: Phaser.BlendModes.NORMAL, LINEAR: Phaser.Textures.FilterMode.LINEAR, depthGround: RIBBON_DEPTH, depthLit: D_LIT, depthFx: D_FX }); // DM3: lazy-baked on the first Meteor
     this.meteorCtx = { sim: null, tier: 'med', phone: false, calm: false, lm: null, parts: null, cue: (id) => { if (app.audio) app.audio.play(id); }, shake: (ms, k) => this.shake(ms, k), vx0: 0, vy0: 0, vx1: 0, vy1: 0 };
+    this.wind = new WindLayer(this, { ADD, NORMAL: Phaser.BlendModes.NORMAL, LINEAR: Phaser.Textures.FilterMode.LINEAR, depthGround: RIBBON_DEPTH, depthLit: D_LIT, depthFx: D_FX }); // W: lazy-baked on the first whirl
+    this.windCtx = { sim: null, tier: 'med', phone: false, calm: false, lm: null, vx0: 0, vy0: 0, vx1: 0, vy1: 0 };
     this.rise = new RiseLayer(this, { ADD, NORMAL: Phaser.BlendModes.NORMAL, LINEAR: Phaser.Textures.FilterMode.LINEAR, depthGround: RIBBON_DEPTH, depthLit: D_LIT, depthFx: D_FX }); // DM7: lazy-baked on the first Rise
     this.riseCtx = { sim: null, tier: 'med', phone: false, calm: false, lm: null, parts: null, shake: (ms, k) => this.shake(ms, k), vx0: 0, vy0: 0, vx1: 0, vy1: 0 };
     this.pawLayer = this.sumAtlas ? new PawLayer(this, SUM_KEY, RIBBON_DEPTH + 1, 300) : null; // S2: pawprints over the soft trail ribbon, under every creature/halo/pickup/number
@@ -372,6 +376,8 @@ export class RunScene extends Phaser.Scene {
     const rigOpts = { depth: D_LIT, glowKey: 'glow', glowInv: inv('glow'), blendAdd: ADD, flat: this.playerImg };
     this.rigs = [new HeroRig(this, rigOpts), new EliasRig(this, rigOpts), new LucindaRig(this, rigOpts)]; // Wren v2 + pup (A1), Elias v2 (A2), hidden Lucinda + Ophimber; all share the flat sprite
     this.rig = this.rigs[0];
+    this.compView = new CompanionView(this, { depth: D_LIT, ground: D_LIT - 95, fx: D_PART + 2, blendAdd: ADD });
+    this.compWanted = () => (typeof app.params.companion === 'boolean' ? app.params.companion : !!(app.data && app.data.balance && app.data.balance.companions === true)); // pre-bake reads this (C12a: ?companion=0 = none)
     this.camF = { cx: 0, cy: 0, sx: 0, sy: 0, ok: false };
     this.gradeNow = gradeAt(0);
 
@@ -595,6 +601,8 @@ export class RunScene extends Phaser.Scene {
     this.hitFx.reset(); this.hitG.clear(); this.hitGOn = false; this.dens.reset();
     for (const r of this.rigs) r.bind(sim);
     this.rig = this.rigs.find((r) => r.active) || this.rigs[0];
+    this.rigs[0].pupOff = !!(sim.companion && sim.companion.def && sim.companion.def.job === 'tracker'); // C5: Howie replaces the old heel pup
+    this.compView.bind(sim);
     this.olParts = this.rig.active ? [...this.rig.parts, this.rig.flat] : [this.playerImg]; // OL1: whatever of these is visible this frame gets outlined
     if (this.rig.active) { this.heroBack.setScale((this.rig.backScale ? this.rig.backScale[0] : 1.15) * inv('glow'), (this.rig.backScale ? this.rig.backScale[1] : 1.5) * inv('glow')); }
     this.heroOutA = 0;
@@ -611,12 +619,12 @@ export class RunScene extends Phaser.Scene {
     this.updateGrade(this.showClock(sim) / app.data.balance.runSeconds, this.clkB / app.data.balance.runSeconds);
     this.applyTier();
     for (const p of Object.values(this.pools)) p.clear();
-    this.meteor.reset(); this.rise.reset();
+    this.meteor.reset(); this.rise.reset(); this.wind.reset();
   }
 
   unbindSim() {
     this.sim = null;
-    this.meteor.reset(); this.rise.reset();
+    this.meteor.reset(); this.rise.reset(); this.wind.reset();
     this.parts.clear();
     this.nums.clear();
     this.playerGlow.setVisible(false);
@@ -634,6 +642,7 @@ export class RunScene extends Phaser.Scene {
     this.playerImg.setVisible(false);
     this.heroOut.setVisible(false);
     for (const r of this.rigs) r.hide();
+    if (this.compView) this.compView.hide();
     if (this.enArt) this.enArt.clear();
     this.hideAmbient();
     this.sway.clear();
@@ -1350,6 +1359,7 @@ export class RunScene extends Phaser.Scene {
     this.sec0(4); this.tickProps(sim, p, caps); this.sec1(4);
     const rig = this.rig.active;
     if (rig) this.rig.update(sim, this.quality.tier, this.reducedMotion(), Math.min(this.game.loop.delta, 100) / 1000, caps, this.parts);
+    if (this.compView.on) this.compView.update(sim, this.quality.tier, this.reducedMotion(), Math.min(this.game.loop.delta, 100) / 1000, rig ? this.rig : null); // after the rig: Ophimber's mouth point
     else {
       this.playerImg.setPosition(p.x, p.y).setDepth(D_LIT + p.y).setFlipX(p.faceX < 0);
       this.playerImg.setAlpha(iframeFlick(p.iframes, sim.time, sim.state === 'defeat') ? FLICK_ALPHA : 1);
@@ -1376,6 +1386,7 @@ export class RunScene extends Phaser.Scene {
       lm.add(lx, ly, this.lanR * fl, this.cLm, 0.9);
       if (rig && this.rig.hasPup) lm.add(this.rig.pupX, this.rig.pupY - 5, 24, ROLE.lantern, 0.5); // the pup's own small warm light
       if (rig && this.rig.petOn) lm.add(this.rig.petX, this.rig.petY - 6, 22, ROLE.lantern, 0.4); // Ophimber's own small warm light
+      if (this.compView.light > 0) lm.add(this.compView.lx, this.compView.ly, 22, ROLE.lantern, this.compView.light); // C5: Howie / Flambé's small light (Med/High)
     }
 
     const g = this.groundG;
@@ -1400,7 +1411,7 @@ export class RunScene extends Phaser.Scene {
     let nd = 0, top1 = 0, top2 = 0;
     for (let i = 0; i < nh; i++) { const h = sim.hitBuf[i]; if (h.kill) continue; nd++; if (h.a > top1) { top2 = top1; top1 = h.a; } else if (h.a > top2) top2 = h.a; }
     const aoe = nd > 5, aoeMin = top2;
-    const auH = this.auHits || (this.auHits = { ghost_wolves: 0, raven_flock: 0, spirit_bolts: 0, chain_lightning: 0, holy_orbit: 0, dragonfire_meteor: 0 }); // AU1: on-screen hits per weapon this frame (audio only)
+    const auH = this.auHits || (this.auHits = { ghost_wolves: 0, raven_flock: 0, spirit_bolts: 0, chain_lightning: 0, holy_orbit: 0, dragonfire_meteor: 0, whirlwinds: 0 }); // AU1: on-screen hits per weapon this frame (audio only)
     for (const k in auH) auH[k] = 0;
     for (let i = 0; i < nh; i++) {
       const h = sim.hitBuf[i];
@@ -1488,7 +1499,8 @@ export class RunScene extends Phaser.Scene {
       const gdx = gem.x - p.x, gdy = gem.y - p.y;
       if (gdx * gdx + gdy * gdy < 26 * 26) { let r = gN.get(gem.id); if (!r) { r = { x: 0, y: 0, st: 0, b: 1 }; gN.set(gem.id, r); } r.x = gem.x; r.y = gem.y; r.st = gemSt; r.b = big; } // FM4: about to be taken
       const pulse = 1 + 0.1 * Math.sin(sim.time * 5 + gem.id);
-      pl.gem.get(gem.id).setPosition(gem.x, gem.y).setDepth(D_LIT - 100).setScale(big * pulse * pl.gem.inv);
+      const held = gem === this.compView.carry; // C10b: the gem Howie carries home draws over his muzzle (render only)
+      pl.gem.get(gem.id).setPosition(gem.x, gem.y).setDepth(held ? this.compView.carryDepth : D_LIT - 100).setScale((held ? 0.85 : big * pulse) * pl.gem.inv);
       if (gemGlow < caps.gemGlow) {
         gemGlow++;
         pl.haloG.get(gem.id).setPosition(gem.x, gem.y).setTint(ROLE.pickup).setScale(0.7 * big * pulse * pl.haloG.inv).setAlpha(0.5 + 0.15 * Math.sin(sim.time * 5 + gem.id));
@@ -1954,6 +1966,7 @@ export class RunScene extends Phaser.Scene {
       }
     }
     { const mc = this.meteorCtx; mc.sim = sim; mc.tier = this.quality.tier; mc.phone = this.phone; mc.calm = this.reducedMotion(); mc.lm = lit ? lm : null; mc.parts = this.parts; mc.vx0 = vx0; mc.vy0 = vy0; mc.vx1 = vx1; mc.vy1 = vy1; this.meteor.update(mc); } // DM3
+    { const wc = this.windCtx; wc.sim = sim; wc.tier = this.quality.tier; wc.phone = this.phone; wc.calm = this.reducedMotion(); wc.lm = lit ? lm : null; wc.vx0 = vx0; wc.vy0 = vy0; wc.vx1 = vx1; wc.vy1 = vy1; this.wind.update(wc); } // W
     { const rc = this.riseCtx; rc.sim = sim; rc.tier = this.quality.tier; rc.phone = this.phone; rc.calm = this.reducedMotion(); rc.lm = lit ? lm : null; rc.parts = this.parts; rc.pet = this.rig.active && this.rig.id === 'hearthwarden' ? this.rig : null; rc.vx0 = vx0; rc.vy0 = vy0; rc.vx1 = vx1; rc.vy1 = vy1; this.rise.update(rc); } // DM7 Ophimber's Rise
     if (probe.on) for (const w of sim.weapons) probe.first('weapon:' + w.id + (w.evo ? ':' + w.evo : ''));
     for (const f of sim.fx) {

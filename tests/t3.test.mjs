@@ -2,7 +2,9 @@
 // Design: docs/design/skill-tree-v2.md sections 5, 6, 8 and Appendix C.9-C.10; docs/design/difficulty-tiers-economy-v1.md 8.6.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { data, treeDef as def } from './helpers.mjs';
+import { pinOff } from './helpers.mjs';
+// C12a: Update B ships ON (balance.companions / retireSummons); this file tests the switch-off game (its content is the v6 tree / the old spirits), so data, tree and the save schema are pinned OFF here. The shipped (ON) game: tests/c12a-default-on.test.mjs
+const { data, treeDef: def } = pinOff();
 import { aggregateMods, presetTree, softFactors, emptyEffects } from '../src/meta/tree.js';
 import { effectTerms, budgetOf } from '../src/meta/treebudget.js';
 import { Sim } from '../src/sim/Sim.js';
@@ -38,7 +40,7 @@ test('T3a one cap per category: the whole tree can never pass a category cap, ho
   const shared = a.status.bleed + a.status.burn + a.status.mark * RULE.markFace;
   assert.ok(shared <= caps.status.cap + 1e-9, `status ${shared}`);
   // per weapon: one pool for ALL of that weapon's own stat nodes (flat Pierce / Chains count 2 points each but are never scaled)
-  for (const wid of Object.keys(data.weapons).filter((w) => !data.weapons[w].unreleased)) {
+  for (const wid of Object.keys(data.weapons).filter((w) => !data.weapons[w].unreleased && !data.weapons[w].afterRetire)) { // W: Whirlwinds' pool row exists on the retire-on tree
     const row = a.softcap[`wpn:${wid}`];
     assert.ok(row, `${wid} has a pool row`);
     assert.equal(row.C, RULE.perWeapon.cap);
@@ -98,7 +100,7 @@ test('T3a status hooks in the sim: Bleed and Burn potency, Mark seconds (the amp
 
 test('T3a Blessings: tree x Blessing is held under the combined cap, a tree-less run is never trimmed', () => {
   const def0 = validateBlessings(data.blessings);
-  assert.deepEqual(def0.combined, { damage: 1.09, maxHp: 1.18, speed: 1.08, pickup: 1.45, gold: 1.40 });
+  assert.deepEqual(def0.combined, { damage: 1.09, maxHp: 1.18, speed: 1.08, pickup: 1.45, gold: 1.40, abilityCd: 1.95, heartHeal: 1.30, area: 1.16 });
   assert.equal(effectiveCap(def0, 'pickup', { pickup: 1 }), 1.24, 'no tree: the Blessing keeps its own cap');
   assert.equal(effectiveCap(def0, 'pickup', null), 1.24);
   assert.ok(Math.abs(effectiveCap(def0, 'pickup', { pickup: 1.2 }) - 1.45 / 1.2) < 1e-12, 'tree 1.20 leaves 1.208 for Blessings');

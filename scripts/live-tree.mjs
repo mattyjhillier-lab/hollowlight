@@ -50,7 +50,10 @@ export async function liveTreeFactory() {
   const dir = new URL('../src/data/', import.meta.url);
   const load = (n) => JSON.parse(readFileSync(new URL(`${n}.json`, dir), 'utf8'));
   const data = Object.fromEntries(['balance', 'weapons', 'evolutions', 'characters', 'enemies', 'chapters'].map((n) => [n, load(n)]));
-  const composed = loadTree(data); data.tree = composed.live;
+  const { retireOn } = await import('../src/sim/retire.js');
+  // C12b fix: compose the tree the run will actually see (tree v7 with the retire switch on, the shipped default since C12a; RETIRE=0/1 as in bot.mjs).
+  // Before this the helper always composed tree v6 (wolf/raven clusters, no wind cluster) while the bot's Sim ran with the switch on.
+  const composed = loadTree(data, undefined, { retire: retireOn(data.balance, process.env.RETIRE === '1' ? true : process.env.RETIRE === '0' ? false : undefined) }); data.tree = composed.live;
   const def = compileTree(data.tree, data);
   const treeFor = (name, weapon, tier, spec = {}) => {
     const own = Object.fromEntries([weapon, ...(spec.extra || [])].flatMap((w) => starterNodes(composed.info, w)).map((id) => [id, 1]));

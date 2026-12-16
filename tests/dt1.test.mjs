@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { data, treeDef as def } from './helpers.mjs';
+import { liveIds } from '../src/sim/retire.js';
 import { nodeStatus, buy, respec, aggregateMods, sanitizeTree } from '../src/meta/tree.js';
 import { defaultSave, sanitize } from '../src/save/schema.js';
 import { hasNightChoice, pickRunTier } from '../src/ui/nightcopy.js';
@@ -105,9 +106,10 @@ test('DT1b the sim gets 4 cards / 5 slots on Deep Dusk and Long Night only; Twil
   assert.deepEqual([dd.offerSize, dd.weaponSlots], [data.balance.offerSize + 1, data.balance.weaponSlots + 1]);
   assert.deepEqual([ln.offerSize, ln.weaponSlots], [data.balance.offerSize + 1, data.balance.weaponSlots + 1]);
   // four weapons held: Twilight offers no new weapon card, Deep Dusk (5 hooks) still does
-  const four = Object.keys(data.weapons).slice(0, 4).map((id) => ({ id, evo: null, ranks: Object.fromEntries(Object.keys(data.weapons[id].stats).map((k) => [k, 0])) }));
-  const spare = Object.keys(data.weapons)[4];
-  const ctx = (sim) => ({ ...sim.cardCtx, weapons: four, unlockedWeapons: new Set(Object.keys(data.weapons)) });
+  const live = liveIds(data, Object.keys(data.weapons).filter((id) => !data.weapons[id].unreleased), true); // C12a: the live spirits with the retire switch on (shipped)
+  const four = live.slice(0, 4).map((id) => ({ id, evo: null, ranks: Object.fromEntries(Object.keys(data.weapons[id].stats).map((k) => [k, 0])) }));
+  const spare = live[4];
+  const ctx = (sim) => ({ ...sim.cardCtx, weapons: four, unlockedWeapons: new Set(live) });
   assert.equal(buildPool(ctx(tw)).some((p) => p.card.kind === 'weapon'), false);
   assert.ok(buildPool(ctx(dd)).some((p) => p.card.kind === 'weapon' && p.card.weaponId === spare));
 });

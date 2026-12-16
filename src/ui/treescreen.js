@@ -14,6 +14,7 @@ import { TOUR } from './whispers.js';
 import { RESPEC_DONE_SUFFIX } from '../meta/gatewords.js';
 import { CEL } from './codexcopy.js';
 import { WEAR } from './wearcopy.js';
+import { RESPIRIT } from './titlecopy.js'; // C9 summons notice
 
 const PIN_KEY = 'hollowlight:tree:pins';
 const TIP_KEY = 'hollowlight:tree:tip';
@@ -1998,7 +1999,7 @@ export class TreeScreen {
   resetNotice() {
     const s = this.api.save();
     const n = s && s.notes && s.notes.treeResetNotice;
-    if (!n || typeof n !== 'object') return;
+    if (!n || typeof n !== 'object') { this.summonsNote(); return; }
     const q = (v) => { const x = Math.floor(Number(v)); return Number.isFinite(x) && x > 0 ? Math.min(x, 1e9) : 0; };
     const nodes = q(n.nodes), gold = q(n.gold), shards = q(n.shards), glass = q(n.glass);
     if (!nodes) { if (this.api.clearResetNotice) this.api.clearResetNotice(); return; }
@@ -2010,11 +2011,32 @@ export class TreeScreen {
     this.noticeEl.replaceChildren(h, p, b);
     this.noticeEl.classList.add('open');
     this.noticeShown = true;
+    this.noticeKind = 'reset';
+  }
+  // Companions v2 C9: the once-only 'your old spirits rest now' line (notes.summonsNotice, retire switch on); same card, cleared when dismissed or on close.
+  summonsNote() {
+    const n = this.api.summonsNotice ? this.api.summonsNotice() : null;
+    if (!n || typeof n !== 'object') return;
+    const q = (v) => { const x = Math.floor(Number(v)); return Number.isFinite(x) && x > 0 ? Math.min(x, 1e9) : 0; };
+    const gold = q(n.gold), shards = q(n.shards);
+    if (!gold && !shards && !q(n.nodes)) { if (this.api.clearSummonsNotice) this.api.clearSummonsNotice(); return; }
+    const h = el('div', 'ts-noticeh', RESPIRIT.noticeHead);
+    const p = el('p', 'ts-noticep', RESPIRIT.notice(fmtN(gold), shards ? fmtN(shards) : ''));
+    const t = typeof n.titlesLine === 'string' && n.titlesLine ? el('p', 'ts-noticep', n.titlesLine.slice(0, 160)) : null; // C10: retired titles (Friend of Wolves / Ravens)
+    const b = btn('ts-btn', RESPIRIT.ok);
+    b.addEventListener('click', () => this.dismissNotice());
+    this.noticeEl.replaceChildren(...[h, p, t, b].filter(Boolean));
+    this.noticeEl.classList.add('open');
+    this.noticeShown = true;
+    this.noticeKind = 'summons';
   }
   dismissNotice() {
     this.noticeEl.classList.remove('open');
-    if (this.noticeShown && this.api && this.api.clearResetNotice) this.api.clearResetNotice();
+    if (this.noticeShown && this.api) {
+      if (this.noticeKind === 'summons') { if (this.api.clearSummonsNotice) this.api.clearSummonsNotice(); } else if (this.api.clearResetNotice) this.api.clearResetNotice();
+    }
     this.noticeShown = false;
+    this.noticeKind = null;
   }
 
   regrowthNote() {

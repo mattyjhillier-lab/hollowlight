@@ -2,7 +2,10 @@
 // the synthetic-tree tests here use `base` = shipped data with the gates stripped, then opt in explicitly. See docs/design/g1-review.md.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { data as real, treeDef as realDef, ungated } from './helpers.mjs';
+import { pinOff, ungated as ungatedAny } from './helpers.mjs';
+// C12a: Update B ships ON (balance.companions / retireSummons); this file tests the switch-off game (its content is the v6 tree / the old spirits), so data, tree and the save schema are pinned OFF here. The shipped (ON) game: tests/c12a-default-on.test.mjs
+const { data: real, treeDef: realDef } = pinOff();
+const ungated = (d = real) => ungatedAny(d); // the pinned data by default
 import { compileTree, aggregateMods, respec, buy, sanitizeTree, closestUnlocks, presetTree } from '../src/meta/tree.js';
 import { availableEvolutions, buildPool, goldCards, newWeapon, evoOpen } from '../src/sim/cards.js';
 import { Sim } from '../src/sim/Sim.js';

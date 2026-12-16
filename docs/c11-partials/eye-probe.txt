@@ -1,0 +1,6 @@
+plain whirls     still seeds 10 x 40s: foe-steps by the weapon 386741, closer to hero 0 (worst 0.00e+0 px)
+plain whirls     kite  seeds 10 x 40s: foe-steps by the weapon 228269, closer to hero 0 (worst 0.00e+0 px)
+eye_of_the_gale  still seeds 10 x 40s: foe-steps by the weapon 615016, closer to hero 0 (worst 0.00e+0 px), gale live 94% of ticks, mean pulled/tick while live 19.2
+eye_of_the_gale  kite  seeds 10 x 40s: foe-steps by the weapon 389018, closer to hero 0 (worst 0.00e+0 px), gale live 93% of ticks, mean pulled/tick while live 12.2
+gale_toss        still seeds 10 x 40s: foe-steps by the weapon 425810, closer to hero 0 (worst 0.00e+0 px)
+gale_toss        kite  seeds 10 x 40s: foe-steps by the weapon 283130, closer to hero 0 (worst 0.00e+0 px)

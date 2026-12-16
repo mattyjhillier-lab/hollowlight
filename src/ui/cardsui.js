@@ -209,7 +209,7 @@ export class OfferView {
       if (m.pips.fresh >= 0 && m.pips.fresh < m.pips.filled) p.children[m.pips.fresh].className = 'lg-pip on fresh';
       node.appendChild(p);
     }
-    if (m.desc) node.appendChild(this.el('p', 'c-desc', m.desc));
+    if (m.desc) node.appendChild(this.el('p', m.desc.length > 80 && !node.classList.contains('is-evolve') ? 'c-desc long' : 'c-desc', m.desc));
     if (m.from) node.appendChild(this.el('div', 'c-from', m.from));
     node.addEventListener('mouseenter', () => this.setSel(i));
     node.addEventListener('focus', () => this.setSel(i)); // Tab / arrows and Enter agree on which card is chosen

@@ -7,7 +7,7 @@ import { Sim } from '../src/sim/Sim.js';
 import { resolveTier, validateTiers } from '../src/sim/tiers.js';
 import { threatens } from '../src/gfx/telebudget.js';
 import { isMustReact } from '../src/gfx/crowdread.js';
-import { data } from './helpers.mjs';
+import { dataOff as data } from './helpers.mjs'; // C12a: Update B is ON by default; this file tests the mini-boss and chests with the old spirit pool (Ghost Wolves starter), so both switches are pinned OFF here
 
 const MS = data.chapters.cursed_forest.minis;
 function arena(seed = 1, extra = {}) {

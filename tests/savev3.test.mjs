@@ -3,7 +3,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { data, treeDef } from './helpers.mjs';
+import { pinOff } from './helpers.mjs';
+// C12a: Update B ships ON (balance.companions / retireSummons); this file tests the switch-off game (v3 save migration on the v6 tree), so data, tree and the save schema are pinned OFF here. The shipped (ON) game: tests/c12a-default-on.test.mjs
+const { data, treeDef } = pinOff();
 import { setTreeDef, parseSave, sanitize, serializeSave, defaultSave, SAVE_VERSION, MAX_SAVE_BYTES, MIGRATIONS } from '../src/save/schema.js';
 import { SaveStore } from '../src/save/store.js';
 import { compileTree, presetTree } from '../src/meta/tree.js';
@@ -369,7 +371,7 @@ test('T2 migration registry: ordered steps, missing steps skipped, forged low ve
   assert.deepEqual(log, [4, 6]);
   assert.equal(r.gold, 15); assert.equal(r.shards, 1); assert.deepEqual(r.notes, { four: 1 }); assert.deepEqual(r.tree, { a: 1, four: 1 });
   assert.deepEqual(runTreeSteps({ a: 1 }, 6, 6, steps).tree, { a: 1 });
-  assert.deepEqual(Object.keys(TREE_STEPS), ['3', '4', '5', '6']);
+  assert.deepEqual(Object.keys(TREE_STEPS), ['3', '4', '5', '6', '7']); // 7 = Companions v2 C8 retireSummons (composed only with the retire switch)
   // parseSave runs a registered newer step once for a compact save written at the older tree version
   const raw = JSON.parse(JSON.stringify(readTreeFiles().find((f) => f.path === 'core.json').json));
   assert.ok(raw.version >= 3);

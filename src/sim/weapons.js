@@ -2,7 +2,7 @@
 // w = { id, ranks, evo, s (computed stats), rt (runtime scratch) }.
 // Evolutions are handled inside each weapon by branching on w.evo.
 
-import { BLEED_TIME, rateMult } from './cards.js';
+import { BLEED_TIME, rateMult, crashMult } from './cards.js';
 
 const TAU = Math.PI * 2;
 
@@ -352,7 +352,7 @@ function ravenWall(sim, w, dmg, dt) {
   const { s, rt } = w;
   const p = sim.player;
   const ranks = w.ranks || {};
-  const watch = s.range * sim.mods.area;
+  const watch = s.range * sim.baseFx.area; // wall ring distance: tree area only (Wide Hush never moves the ring)
   const rIn = watch * tune(sim, w, 'inner', 0.55);
   const rOut = watch * tune(sim, w, 'outer', 0.7);
   const count = Math.max(0, Math.min(s.count, tune(sim, w, 'cap', 12) - s.count));
@@ -400,7 +400,7 @@ function ravenWall(sim, w, dmg, dt) {
 function ravenWedge(sim, w, dmg, dt) {
   const { s, rt } = w;
   const p = sim.player;
-  const watch = s.range * sim.mods.area;
+  const watch = s.range * sim.baseFx.area; // wedge distance: tree area only
   const n = Math.min(tune(sim, w, 'max', 4), Math.ceil(s.count * tune(sim, w, 'extraK', 0.5)));
   const list = rt.wedge || (rt.wedge = []);
   while (list.length > n) list.pop().dead = true;
@@ -825,7 +825,8 @@ const holyOrbit = {
     const { s, evo, rt } = w;
     const p = sim.player;
     let count = s.count;
-    let radius = s.radius * sim.mods.area;
+    let radius = s.radius * sim.baseFx.area; // ring distance follows the TREE area only: Wide Hush must not push the ring outward (it grows the lights' reach instead)
+    const hush = sim.mods.area / sim.baseFx.area;
     let spin = s.speed;
     const dmg = s.power * sim.dmgMult(w);
     let contact = 1;
@@ -876,7 +877,7 @@ const holyOrbit = {
         if (e.dead) continue;
         const dx = e.x - u.x;
         const dy = e.y - u.y;
-        const rr = e.r + u.r + 1 + (e.boss ? bossReach : 0); // RT2: lights touch a boss's wide crown a little sooner (weapons.json radius.bossReach)
+        const rr = (e.r + u.r + 1 + (e.boss ? bossReach : 0)) * hush; // RT2: lights touch a boss's wide crown a little sooner (weapons.json radius.bossReach)
         if (dx * dx + dy * dy >= rr * rr) continue;
         if (evo === 'judgement_wheel') {
           // W6 Bursting Lights: blast 34 px + 3 px per Orbit size rank, one blast per foe per 0.1 s, applies Burn (never from the Candle Wheel lock)
@@ -1147,7 +1148,7 @@ const dragonfireMeteor = {
     if (!rt.pools) { rt.pools = []; rt.fly = []; rt.lock = new Map(); rt.taken = new Array(METEOR.maxCount * 2).fill(0); rt.cd = sdefOf(sim, w).first ?? METEOR.first; }
     if (!(dt > 0) || !okPt(p)) return;
     const sdef = sdefOf(sim, w);
-    const dmg = Math.max(0, s.power * sim.dmgMult(w)) || 0;
+    const dmg = Math.max(0, s.power * crashMult(sdef, w.ranks.count || 0) * sim.dmgMult(w)) || 0; // FIREBALL PICKS: +4% per Fireballs pick that adds no whole fireball (cards.js)
     const r = Math.max(1, s.area * sim.mods.area) || 1;
     const life = Number.isFinite(s.duration) ? s.duration : METEOR.cd;
     // fireballs in the air
@@ -1217,6 +1218,270 @@ const dragonfireMeteor = {
     sim.pushEvent('ember');
   },
 };
+// ---------------------------------------------------------------- W WHIRLWINDS (verb SWEEP; docs/design/wind-weapon-options.md, chunk W)
+// A volley (data cd 3.2 s, first 0.6 s; Wind speed `rate` shortens it) sends round(Whirls) little whirls from the hero, each toward a different
+// nearest foe within 200 u (none: out along her heading), then wandering on a smooth curve (no RNG: the curve is a fixed function of the whirl's
+// serial and age). Life 4 s; at most 6 live (a 7th fades the oldest). A whirl hits every foe inside it once per 0.5 s, with a 0.2 s per-foe
+// lockout shared by every whirl (so stacking never passes 5 hits/s per foe). CARRY: a non-boss foe of mass <= 1 that it touches is dragged
+// along (half the whirl's speed plus a spring to its centre) for 1.2 s (4 per whirl), then dropped and immune to carry for 1.5 s. Every
+// carry/pull/throw step has its component TOWARD the hero clamped to zero. Bosses, the Branch-Mane, control-immune states and heavier foes are
+// never carried; a whirl that touches a boss or mini-boss snags on it for 0.8 s (stops) so it still delivers. No status of its own.
+// The weapon writes only positions of the foes it carries (and Sim's carryT timer, which pauses their own move). Caps live in WHIRL / *_HARD.
+export const WHIRL = Object.freeze({ life: 4, maxLive: 6, hitGap: 0.5, lock: 0.2, carryK: 0.5, spring: 3, carryT: 1.2, carryCap: 4, carryImm: 1.5, maxMass: 1, snag: 0.8, seek: 200, seekT: 1.2, maxCount: 6, cd: 3.2, first: 0.6, turn: 5, hitCap: 4, hold: 0.4, reseek: 0.4, reach: 140, leash: 220 });
+export const GALE_HARD = Object.freeze({ pullCap: 20, perCap: 0.3, life: 8, rK: 3 });
+export const TOSS_HARD = Object.freeze({ carryCap: 6, rate: 8, splashR: 30 });
+export const DEVIL_HARD = Object.freeze({ perTarget: 3, gap: 0.2 });
+const okFoe = (e) => e && !e.dead && Number.isFinite(e.x) && Number.isFinite(e.y);
+// never carried / pulled / thrown: bosses (and boss-fight foes), the mini-boss, control-immune states, foes heavier than `mass`
+const windProof = (e, mass) => e.boss || e.fight || e.mini || (e.ai && (e.ai.immune === 'all' || e.ai.immune === e.state)) || !(e.mass <= mass);
+// clamp a step (dx, dy) applied to e so it never brings e closer to the hero (radial inward component removed)
+function awayStep(p, e, dx, dy) {
+  const rx = e.x - p.x, ry = e.y - p.y, d = Math.hypot(rx, ry);
+  if (d < 1e-6) return [dx, dy];
+  const ux = rx / d, uy = ry / d, dot = dx * ux + dy * uy;
+  return dot < 0 ? [dx - dot * ux, dy - dot * uy] : [dx, dy];
+}
+const WSIZE = (sim) => sim.balance.worldSize;
+function moveFoe(sim, e, dx, dy) {
+  const [ax, ay] = awayStep(sim.player, e, dx, dy), n = WSIZE(sim) - 5;
+  e.x = Math.min(n, Math.max(5, e.x + ax)); e.y = Math.min(n, Math.max(5, e.y + ay));
+}
+function whirlDrop(sim, e, toss) {
+  if (!e) return;
+  e.carryBy = null;
+  e.carryNo = sim.time + WHIRL.carryImm;
+  if (!toss) e.carryT = 0;
+}
+// a foe the whirl hits: per-whirl gap + shared lockout; returns true when it was hit
+function whirlHit(sim, w, wh, e, dmg) {
+  if (wh.nHit >= WHIRL.hitCap) return false; // at most hitCap foes per 0.5 s window per whirl (the ones it holds)
+  const last = wh.hits.get(e.id);
+  if (last !== undefined && sim.time - last < WHIRL.hitGap - 1e-6) return false;
+  if (!sim.canHit(e, 'wh', WHIRL.lock)) return false;
+  wh.hits.set(e.id, sim.time);
+  wh.nHit++;
+  sim.hurt(e, dmg);
+  return true;
+}
+function whirlCarry(sim, w, wh, e, cap) {
+  if (sdefOf(sim, w).carry === false) return; // ablation knob only (scripts: WIND_CARRY=0): no carry, pull or throw; never set in shipped data
+  if (wh.carried.length >= cap || e.carryBy || (e.carryNo !== undefined && sim.time < e.carryNo) || windProof(e, WHIRL.maxMass)) return;
+  e.carryBy = wh; e.carryT = WHIRL.carryT; e.carryLeft = WHIRL.carryT;
+  wh.carried.push(e);
+  w.rt.carries = (w.rt.carries || 0) + 1;
+  if (w.rt.carryCue <= 0) { w.rt.carryCue = 0.35; sim.pushEvent('whirlCarry', { x: e.x, y: e.y }); } // a light flutter tick (budgeted, not per foe)
+}
+// Gale Toss: the end of a carry throws the foe straight away from the hero
+function tossStart(sim, w, e, dmg) {
+  const rt = w.rt, p = sim.player;
+  if (rt.tossTok < 1 || windProof(e, WHIRL.maxMass)) return false;
+  rt.tossTok -= 1;
+  const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
+  // thrown `dist` straight away from her, but never past `far` from her (foes land in reach, never off the screen)
+  const dist = Math.max(0, Math.min(wfNum(tune(sim, w, 'dist', 50), 0, 120, 50), wfNum(tune(sim, w, 'far', 100), 60, 300, 100) - d)), fl = wfNum(tune(sim, w, 'flight', 0.3), 0.1, 1, 0.3);
+  e.carryT = fl + 0.05; // stays helpless in the air
+  rt.toss.push({ e, vx: (dx / d) * dist / fl, vy: (dy / d) * dist / fl, t: fl });
+  sim.hurt(e, dmg * wfNum(tune(sim, w, 'hitK', 3), 0, 3, 3)); // C12a: code fallbacks = the data (B8 rule; exposed once the switch went on)
+  rt.tossed = (rt.tossed || 0) + 1;
+  sim.pushEvent('whirlToss', { x: e.x, y: e.y });
+  return true;
+}
+function tossStep(sim, w, dt, dmg) {
+  const rt = w.rt, T = rt.toss;
+  const R = wfNum(tune(sim, w, 'splashR', 30), 4, TOSS_HARD.splashR, 30), K = wfNum(tune(sim, w, 'splashK', 2), 0, 4, 2), gap = wfNum(tune(sim, w, 'splashGap', 1.2), 0.2, 2, 1.2); // C12a: fallbacks = the data (B8)
+  for (let i = T.length - 1; i >= 0; i--) {
+    const f = T[i], e = f.e;
+    f.t -= dt;
+    if (!okFoe(e)) { T.splice(i, 1); continue; }
+    moveFoe(sim, e, f.vx * dt, f.vy * dt);
+    if (f.t > 0) continue;
+    T.splice(i, 1);
+    if (sim.fx.length < 48) sim.addFx({ kind: 'whirlLand', x: e.x, y: e.y, r: R, ttl: 0.3 });
+    sim.pushEvent('whirlLand', { x: e.x, y: e.y });
+    const E = sim.enemies;
+    for (let m = 0; m < E.length; m++) {
+      const o = E[m];
+      if (o === e || !okFoe(o)) continue;
+      const qx = o.x - e.x, qy = o.y - e.y, rr = R + (Number.isFinite(o.r) ? o.r : 0);
+      if (qx * qx + qy * qy > rr * rr || !sim.canHit(o, 'wt', gap)) continue;
+      sim.hurt(o, dmg * K);
+    }
+  }
+}
+// densest 32 u cell of foes within `reach` of (x, y); deterministic (cell scan in foe order, ties to the earlier cell); null when none
+function densest(sim, x, y, reach) {
+  const E = sim.enemies, C = 32, cells = new Map();
+  let best = null, bn = 0;
+  for (let i = 0; i < E.length; i++) {
+    const e = E[i];
+    if (!okFoe(e) || Math.hypot(e.x - x, e.y - y) > reach) continue;
+    const k = Math.floor(e.x / C) * 4096 + Math.floor(e.y / C);
+    let c = cells.get(k);
+    if (!c) { c = { n: 0, sx: 0, sy: 0 }; cells.set(k, c); }
+    c.n++; c.sx += e.x; c.sy += e.y;
+    if (c.n > bn) { bn = c.n; best = c; }
+  }
+  return best ? { x: best.sx / best.n, y: best.sy / best.n, n: best.n } : null;
+}
+// Eye of the Gale: one great slow gale (radius rK x Width) drifting to the densest spot near the hero, never within `near` of her; pulls
+// (pullCap foes, never toward her, heavier foes slower) and hits everyone inside every `gap` for hitK x Gust, +per per foe inside (cap perCap)
+function galeStep(sim, w, dt, dmg, r) {
+  const g = w.rt.gale, p = sim.player;
+  g.life -= dt; g.t += dt;
+  if (g.life <= 0) { w.rt.gale = null; w.rt.cd = Math.min(w.rt.cd, 0.3); return; } // the gale breaks into the next breath
+  const rad = r * wfNum(tune(sim, w, 'rK', 2.2), 1, GALE_HARD.rK, 2.2);
+  g.r = rad;
+  g.aimT -= dt;
+  if (g.aimT <= 0) { g.aimT = 0.5; const a = densest(sim, p.x, p.y, wfNum(tune(sim, w, 'aim', 200), 60, 320, 200)); if (a) { g.ax = a.x; g.ay = a.y; } }
+  if (Number.isFinite(g.ax)) { const dx = g.ax - g.x, dy = g.ay - g.y, d = Math.hypot(dx, dy); if (d > 1) { const st = Math.min(d, wfNum(tune(sim, w, 'drift', 25), 0, 80, 25) * dt); g.x += dx / d * st; g.y += dy / d * st; } }
+  const near = wfNum(tune(sim, w, 'near', 60), 0, 150, 60), hx = g.x - p.x, hy = g.y - p.y, hd = Math.hypot(hx, hy);
+  if (hd < near) { const k = hd > 1e-6 ? near / hd : 0; g.x = p.x + (k ? hx * k : near); g.y = p.y + (k ? hy * k : 0); }
+  const n0 = WSIZE(sim) - 5; g.x = Math.min(n0, Math.max(5, g.x)); g.y = Math.min(n0, Math.max(5, g.y));
+  const E = sim.enemies, reach = rad * wfNum(tune(sim, w, 'pullK', 1.5), 1, 2, 1.5), pull = wfNum(tune(sim, w, 'pull', 45), 0, 90, 45), cap = wfNum(tune(sim, w, 'pullCap', 20), 0, GALE_HARD.pullCap, 20);
+  g.tick -= dt;
+  const hitNow = g.tick <= 0;
+  if (hitNow) g.tick += wfNum(tune(sim, w, 'gap', 0.45), 0.25, 2, 0.45); // C12a: fallbacks = the data (B8)
+  let pulled = 0, inside = 0;
+  if (hitNow) for (let i = 0; i < E.length; i++) { const e = E[i]; if (okFoe(e) && Math.hypot(e.x - g.x, e.y - g.y) <= rad + (e.r || 0)) inside++; }
+  const amp = 1 + Math.min(wfNum(tune(sim, w, 'perCap', 0.3), 0, GALE_HARD.perCap, 0.3), wfNum(tune(sim, w, 'per', 0.02), 0, 0.05, 0.02) * inside);
+  const hk = wfNum(tune(sim, w, 'hitK', 1), 0, 3, 1); // C12a: fallback = the data (C11 Eye hitK 1.0; B8)
+  for (let i = 0; i < E.length; i++) {
+    const e = E[i];
+    if (!okFoe(e)) continue;
+    const dx = g.x - e.x, dy = g.y - e.y, d = Math.hypot(dx, dy);
+    if (d > reach + (e.r || 0)) continue;
+    if (pulled < cap && d > 2 && !e.carryBy && sdefOf(sim, w).carry !== false && !windProof(e, 4)) { pulled++; const st = Math.min(d - 2, pull / Math.max(1, e.mass) * dt); moveFoe(sim, e, dx / d * st, dy / d * st); }
+    if (hitNow && d <= rad + (e.r || 0)) { sim.canHit(e, 'wh', 0); sim.hurt(e, dmg * hk * amp); }
+  }
+  g.pulled = pulled;
+}
+// Dust Devils: the toughest foe (highest current HP) the wind cannot carry (boss, mini-boss, Root Crawler, Bramble Hart...) within `seek` of the
+// hero that has < perTarget devils on it; none = the whirl behaves as a plain whirl
+function devilPick(sim, w, p) {
+  const E = sim.enemies, R = wfNum(tune(sim, w, 'seek', 240), 60, 400, 240), cap = wfNum(tune(sim, w, 'perTarget', 3), 1, DEVIL_HARD.perTarget, 3);
+  const on = new Map();
+  for (const wh of w.rt.whirls) if (wh.dv && okFoe(wh.dv)) on.set(wh.dv.id, (on.get(wh.dv.id) || 0) + 1);
+  let best = null, bh = -1;
+  for (let i = 0; i < E.length; i++) {
+    const e = E[i];
+    if (!okFoe(e) || !windProof(e, WHIRL.maxMass) || Math.hypot(e.x - p.x, e.y - p.y) > R || (on.get(e.id) || 0) >= cap) continue; // only what the wind cannot carry
+    if (e.hp > bh) { bh = e.hp; best = e; }
+  }
+  return best;
+}
+const whirlwinds = {
+  update(sim, w, dt) {
+    const { s } = w;
+    const rt = w.rt;
+    const p = sim.player;
+    if (!rt.whirls) { rt.whirls = []; rt.toss = []; rt.serial = 0; rt.tossTok = TOSS_HARD.rate; rt.carryCue = 0; rt.gale = null; rt.cd = sdefOf(sim, w).first ?? WHIRL.first; }
+    if (!(dt > 0) || !okPt(p)) return;
+    const sdef = sdefOf(sim, w);
+    const dmg = Math.max(0, s.power * crashMult(sdef, w.ranks.count || 0) * sim.dmgMult(w)) || 0; // same-pick extra as Fireballs (cards.js)
+    const r = Math.max(1, s.area * sim.mods.area) || 1;
+    const v = Math.max(1, Number.isFinite(s.speed) ? s.speed : 55);
+    const evo = w.evo;
+    rt.carryCue -= dt;
+    const toss = evo === 'gale_toss';
+    if (toss) rt.tossTok = Math.min(TOSS_HARD.rate, rt.tossTok + wfNum(tune(sim, w, 'rate', 8), 0, TOSS_HARD.rate, 8) * dt);
+    const cap = toss ? wfNum(tune(sim, w, 'carryCap', 6), 0, TOSS_HARD.carryCap, 6) : WHIRL.carryCap;
+    const dgap = wfNum(tune(sim, w, 'gap', 0.25), DEVIL_HARD.gap, 1, 0.25), dk = wfNum(tune(sim, w, 'hitK', 0.6), 0, 3, 0.6); // C12a: fallback = the data (B8)
+    const E = sim.enemies, L = rt.whirls;
+    for (let i = L.length - 1; i >= 0; i--) {
+      const wh = L[i];
+      wh.t += dt;
+      wh.win -= dt;
+      if (wh.win <= 0) { wh.win += WHIRL.hitGap; wh.nHit = 0; }
+      // carried foes: drag, time out, drop (Gale Toss throws)
+      for (let k = wh.carried.length - 1; k >= 0; k--) {
+        const e = wh.carried[k];
+        e.carryLeft -= dt;
+        if (!okFoe(e) || e.carryBy !== wh) { wh.carried.splice(k, 1); continue; }
+        if (e.carryLeft <= 0 || wh.t >= WHIRL.life) { wh.carried.splice(k, 1); whirlDrop(sim, e, toss && tossStart(sim, w, e, dmg)); continue; }
+        e.carryT = Math.max(e.carryT, dt * 2);
+        const sx = (wh.vx * WHIRL.carryK + (wh.x - e.x) * WHIRL.spring) * dt, sy = (wh.vy * WHIRL.carryK + (wh.y - e.y) * WHIRL.spring) * dt, sl = Math.hypot(sx, sy), mx = v * dt;
+        moveFoe(sim, e, sl > mx ? sx / sl * mx : sx, sl > mx ? sy / sl * mx : sy);
+      }
+      if (wh.t >= WHIRL.life) { for (const e of wh.carried) whirlDrop(sim, e, false); L.splice(i, 1); continue; }
+      // movement
+      let want = null;
+      if (evo === 'dust_devils') {
+        if (!okFoe(wh.dv)) wh.dv = devilPick(sim, w, p);
+        if (wh.dv) want = wh.dv;
+      }
+      if (!want) { // a plain whirl: drift toward a nearby foe (its volley target first, then the nearest one it is not holding), else wander
+        if (wh.tgt && !okFoe(wh.tgt)) wh.tgt = null;
+        wh.rs -= dt;
+        if (!wh.tgt && wh.rs <= 0) { wh.rs = WHIRL.reseek; wh.tgt = sim.nearestEnemy(wh.x, wh.y, WHIRL.reach, (e) => e.carryBy !== wh && !wh.hits.has(e.id)); }
+        if (wh.tgt) want = wh.tgt;
+        else if (Math.hypot(wh.x - p.x, wh.y - p.y) > WHIRL.leash) want = p; // never strays far from her light
+      }
+      if (wh.snagT > 0) { wh.snagT -= dt; wh.vx = 0; wh.vy = 0; }
+      else {
+        let a = wh.a;
+        if (want) {
+          const dx = want.x - wh.x, dy = want.y - wh.y, d = Math.hypot(dx, dy);
+          if (want === wh.dv && d < Math.max(4, (want.r || 0) * 0.6)) { wh.vx = want.x - wh.x; wh.vy = want.y - wh.y; wh.x = want.x; wh.y = want.y; wh.vx /= dt; wh.vy /= dt; a = null; }
+          else if (d > 1e-6) { const da = Math.atan2(dy, dx) - a; const t = Math.atan2(Math.sin(da), Math.cos(da)), mt = WHIRL.turn * dt; a += Math.max(-mt, Math.min(mt, t)); if (want === wh.tgt && d < 8) { wh.tgt = null; wh.rs = Math.min(wh.rs, 0.25); } }
+        } else a += (1.3 * Math.sin(0.9 * wh.t + wh.n * 2.3) + 0.6 * Math.sin(2.1 * wh.t + wh.n * 1.1)) * dt; // smooth wander, no RNG
+        if (a !== null) {
+          wh.a = a;
+          const sp = wh.full ? v * WHIRL.hold : v; // a whirl holding something slows to grind it
+          wh.vx = Math.cos(a) * sp; wh.vy = Math.sin(a) * sp;
+          const n0 = WSIZE(sim) - 5;
+          wh.x = Math.min(n0, Math.max(5, wh.x + wh.vx * dt)); wh.y = Math.min(n0, Math.max(5, wh.y + wh.vy * dt));
+        }
+      }
+      // hits + carry
+      wh.full = false;
+      for (let m = 0; m < E.length; m++) {
+        const e = E[m];
+        if (!okFoe(e)) continue;
+        const dx = e.x - wh.x, dy = e.y - wh.y, rr = r + (Number.isFinite(e.r) ? e.r : 0);
+        if (dx * dx + dy * dy > rr * rr) continue;
+        wh.full = true;
+        if (evo === 'dust_devils' && e === wh.dv) { // grinding its target: its own 0.25 s gap (outside the shared lockout)
+          if (sim.time - wh.dvT >= dgap - 1e-6) { wh.dvT = sim.time; sim.hurt(e, dmg * dk); }
+          continue;
+        }
+        whirlHit(sim, w, wh, e, dmg);
+        if (e.dead) continue;
+        if (windProof(e, WHIRL.maxMass)) { if (!wh.snagged && !wh.dv && (e.boss || e.fight || e.mini)) { wh.snagged = true; wh.snagT = WHIRL.snag; } continue; }
+        whirlCarry(sim, w, wh, e, cap);
+      }
+      if (wh.hits.size > 64) for (const [id, tm] of wh.hits) if (sim.time - tm > 1) wh.hits.delete(id);
+    }
+    if (toss && rt.toss.length) tossStep(sim, w, dt, dmg);
+    if (evo === 'eye_of_the_gale' && rt.gale) galeStep(sim, w, dt, dmg, r);
+    // volley
+    rt.cd -= dt;
+    if (rt.cd > 0) return;
+    const cb = w.bonus && Object.hasOwn(w.bonus, 'cooldown') && w.bonus.cooldown && Number.isFinite(w.bonus.cooldown.pct) ? Math.min(50, Math.max(-50, w.bonus.cooldown.pct)) : 0;
+    let cd = Math.max(0.3, (sdef.cd ?? WHIRL.cd) / rateMult(sdef, 'speed', w.ranks.speed || 0) * (1 + cb / 100) * sim.mods.cooldown);
+    if (evo === 'eye_of_the_gale') {
+      const a = rt.gale ? null : densest(sim, p.x, p.y, wfNum(tune(sim, w, 'aim', 200), 60, 320, 200));
+      if (!rt.gale && a && a.n >= wfNum(tune(sim, w, 'crowd', 3), 1, 20, 3)) { // a crowd to gather: the volley's whirls merge into the great gale (a lone foe or a boss alone gets plain whirls)
+        const hx = a.x - p.x, hy = a.y - p.y, hd = Math.hypot(hx, hy) || 1, near = wfNum(tune(sim, w, 'near', 60), 0, 150, 60);
+        const life = wfNum(tune(sim, w, 'life', 6), 1, GALE_HARD.life, 6);
+        rt.gale = { x: p.x + hx / hd * near, y: p.y + hy / hd * near, ax: a.x, ay: a.y, aimT: 0.5, r: r * 2.2, life, life0: life, t: 0, tick: 0.25, pulled: 0 };
+        rt.cd = cd; sim.pushEvent('whirlGale', { x: rt.gale.x, y: rt.gale.y });
+        return;
+      }
+      if (rt.gale) cd /= wfNum(tune(sim, w, 'rate', 0.5), 0.2, 1, 0.5); // the small whirls keep coming at half rate while the gale lives
+    }
+    rt.cd = cd;
+    const n = Math.min(WHIRL.maxCount, Math.max(1, Math.round(s.count) || 1));
+    const tg = sim.nearestEnemies(p.x, p.y, WHIRL.seek, n);
+    const fa = Math.atan2(p.hy || 0, p.hx || 1);
+    for (let k = 0; k < n; k++) {
+      const t = tg.length ? tg[k % tg.length] : null;
+      const a = t ? Math.atan2(t.y - p.y, t.x - p.x) + (k >= tg.length ? (k - tg.length + 1) * 0.6 : 0) : fa + (k - (n - 1) / 2) * 0.7;
+      while (L.length >= WHIRL.maxLive) { const o = L.shift(); for (const e of o.carried) whirlDrop(sim, e, false); } // a 7th fades the oldest
+      L.push({ n: rt.serial++, x: p.x, y: p.y, a, vx: 0, vy: 0, t: 0, tgt: k < tg.length ? t : null, hits: new Map(), carried: [], snagT: 0, snagged: false, dv: null, dvT: -1, win: 0, nHit: 0, full: false, rs: 0 });
+    }
+    sim.pushEvent('whirl', { n });
+  },
+};
 const sdefOf = (sim, w) => sim.data.weapons[w.id] || {};
 
 export const WEAPON_BEHAVIOURS = {
@@ -1226,4 +1491,5 @@ export const WEAPON_BEHAVIOURS = {
   chain_lightning: chainLightning,
   holy_orbit: holyOrbit,
   dragonfire_meteor: dragonfireMeteor,
+  whirlwinds,
 };

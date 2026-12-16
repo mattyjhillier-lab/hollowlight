@@ -1,0 +1,12 @@
+Whirlwinds anchors (12 seeds): DPS / hits taken per s / carries per s
+  all 0: single 11 t0.00 c0.3 | sparse 16 t0.00 c0.6 | swarm 64 t2.18 c4.6 | kite 57 t0.09 c3.1 | boss 25 t0.00 c0.0 | elites 42 t2.19 c4.0
+  all 2: single 38 t0.00 c0.4 | sparse 83 t0.00 c1.3 | swarm 238 t2.18 c10.0 | kite 207 t0.14 c6.7 | boss 90 t0.00 c0.0 | elites 114 t2.18 c5.7
+  all 5: single 89 t0.00 c0.4 | sparse 272 t0.00 c2.0 | swarm 713 t2.06 c15.2 | kite 628 t0.34 c13.5 | boss 199 t0.00 c0.0 | elites 413 t2.18 c5.5
+
+Evolution vs base at the SAME ranks (12 seeds). ratio = evo / base (+-SE of per-seed ratio); HOME marked *
+eye_of_the_gale  max   single 89->89 1.00x+-0.00 t0.00->0.00 | sparse 272->274 1.01x+-0.01 t0.00->0.00 |*swarm 713->1008 1.41x+-0.02 t2.06->1.61 | kite 628->866 1.38x+-0.03 t0.34->0.48 | boss 199->199 1.00x+-0.00 t0.00->0.00 | elites 413->447 1.08x+-0.01 t2.18->2.11
+eye_of_the_gale  pair  single 71->71 1.00x+-0.00 t0.00->0.00 | sparse 182->186 1.02x+-0.01 t0.00->0.00 |*swarm 533->921 1.73x+-0.02 t2.14->1.62 | kite 471->763 1.62x+-0.03 t0.30->0.43 | boss 141->141 1.00x+-0.00 t0.00->0.00 | elites 280->331 1.18x+-0.02 t2.18->2.09
+gale_toss        max   single 89->104 1.16x+-0.00 t0.00->0.00 toss/s 0.4 | sparse 272->444 1.63x+-0.02 t0.00->0.00 toss/s 1.7 | swarm 713->898 1.26x+-0.01 t2.06->1.57 toss/s 5.7 |*kite 628->776 1.24x+-0.03 t0.34->0.44 toss/s 4.2 | boss 199->199 1.00x+-0.00 t0.00->0.00 toss/s 0.0 | elites 413->428 1.04x+-0.01 t2.18->2.18 toss/s 2.1
+gale_toss        pair  single 70->81 1.15x+-0.01 t0.00->0.00 toss/s 0.3 | sparse 212->370 1.75x+-0.03 t0.00->0.00 toss/s 1.7 | swarm 602->817 1.36x+-0.01 t2.12->1.71 toss/s 6.2 |*kite 507->650 1.28x+-0.03 t0.33->0.50 toss/s 4.3 | boss 187->187 1.00x+-0.00 t0.00->0.00 toss/s 0.0 | elites 328->349 1.06x+-0.01 t2.18->2.19 toss/s 2.4
+dust_devils      max   single 89->89 1.00x+-0.00 t0.00->0.00 | sparse 272->272 1.00x+-0.00 t0.00->0.00 | swarm 713->713 1.00x+-0.00 t2.06->2.06 | kite 628->628 1.00x+-0.00 t0.34->0.34 |*boss 199->421 2.12x+-0.01 t0.00->0.00 | elites 413->562 1.36x+-0.01 t2.18->2.17
+dust_devils      pair  single 65->65 1.00x+-0.00 t0.00->0.00 | sparse 184->184 1.00x+-0.00 t0.00->0.00 | swarm 550->550 1.00x+-0.00 t2.15->2.15 | kite 458->458 1.00x+-0.00 t0.22->0.22 |*boss 144->304 2.11x+-0.01 t0.00->0.00 | elites 284->389 1.37x+-0.02 t2.19->2.18

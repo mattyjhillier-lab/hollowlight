@@ -1,0 +1,7 @@
+== fresh (GATES=starter META=none BOND=0, Twilight) band 15-30
+elias:whirlwinds/focus             n=120 win  11% +-2.8 BELOW firstEvo 4:03 (113/120 evolved)  hits/s 0.109 +-0.002  deaths<5:00 5  deaths by min <6/8/10/12/14/later: 6/17/18/42/20/4
+elias:whirlwinds/random            n=120 win   9% +-2.6 BELOW firstEvo 4:01 (115/120 evolved)  hits/s 0.106 +-0.002  deaths<5:00 3  deaths by min <6/8/10/12/14/later: 4/24/18/28/31/4
+hearthwarden:whirlwinds/focus      n=120 win   3% +-1.6 BELOW firstEvo 4:00 (111/120 evolved)  hits/s 0.107 +-0.002  deaths<5:00 9  deaths by min <6/8/10/12/14/later: 9/15/21/45/23/3
+hearthwarden:whirlwinds/random     n=120 win   3% +-1.4 BELOW firstEvo 4:00 (114/120 evolved)  hits/s 0.105 +-0.002  deaths<5:00 6  deaths by min <6/8/10/12/14/later: 6/13/24/51/19/4
+wren:whirlwinds/focus              n=120 win   8% +-2.5 BELOW firstEvo 4:04 (111/120 evolved)  hits/s 0.107 +-0.002  deaths<5:00 7  deaths by min <6/8/10/12/14/later: 9/21/21/38/19/2
+wren:whirlwinds/random             n=120 win   5% +-2.0 BELOW firstEvo 4:00 (114/120 evolved)  hits/s 0.107 +-0.002  deaths<5:00 5  deaths by min <6/8/10/12/14/later: 5/16/13/50/25/5

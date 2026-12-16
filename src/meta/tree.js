@@ -348,9 +348,10 @@ export function compileTree(raw, data) {
   // S1 (2026-11-12): an unlock node MAY require ordinary lanterns (a seal needs its lead-in diamond, a heart its road). Safe with respec: links
   // gate BUYING only (connected-unlock rule), a kept gate is never dropped when the lanterns before it are refunded (sanitizeTree).
   if (data) {
+    const tomb = new Set(Array.isArray(raw.retired) ? raw.retired.map((x) => isObj(x) && x.id) : []); // C8: a weapon / evolution whose gate is a tombstone (tree v7, retire switch on) needs none
     for (const [kind, pool] of [['weapon', data.weapons], ['evolution', data.evolutions]]) {
       for (const [gid, g] of Object.entries(pool || {})) {
-        if (g && g.treeGate && !g.unreleased && !gateNodeFor[kind].has(gid)) fail(`gated ${kind} "${gid}" has no unlocking node (unreachable)`);
+        if (g && g.treeGate && !g.unreleased && !tomb.has(`gt_${gid}`) && !(g.afterRetire === true || (kind === 'evolution' && data.weapons && data.weapons[g.weapon] && data.weapons[g.weapon].afterRetire === true)) && !gateNodeFor[kind].has(gid)) fail(`gated ${kind} "${gid}" has no unlocking node (unreachable)`);
       }
     }
   }

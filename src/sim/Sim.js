@@ -27,6 +27,8 @@ import { BossFight, validateFight } from './boss.js';
 import { bondDef, bondBonus, keepsakeDef } from '../meta/bond.js';
 import { validateSites, Sites, siteSeed } from './sites.js';
 import { startRise, updateRise } from './rise.js'; // DM7 Lucinda's Ophimber's Rise (ability)
+import { retireOn, switchView, kindredOf } from './retire.js'; // Companions v2 C7 retire switch (flag off by default)
+import { companionOn, createCompanion, updateCompanion, companionAbsorb, companionRingFeed, companionPawMul } from './companion.js'; // Companions v2 C2/C3 (flag off by default)
 
 const FIGHT_OK = new WeakSet(); // boss fight blocks already validated (shipped data: validated once per object, not per run)
 
@@ -64,7 +66,12 @@ export function endlessDef(b) {
 }
 
 export class Sim {
-  constructor({ data, characterId = 'wren', chapterId = 'cursed_forest', seed = 1, meta = {}, tree = null, startTime = 0, godMode = false, tier = 'normal', autoRule = null, startWeapon = null, bond = 0, keepsakes = null, assist = false, sites = false }) {
+  constructor({ data, characterId = 'wren', chapterId = 'cursed_forest', seed = 1, meta = {}, tree = null, startTime = 0, godMode = false, tier = 'normal', autoRule = null, startWeapon = null, bond = 0, keepsakes = null, assist = false, sites = false, companion = undefined, retire = undefined }) {
+    // Companions v2 C7: retire switch ON (data flag balance.retireSummons or ?retire=1) = this run sees its data without the retired weapons and
+    // evolutions (never offered, granted or started). OFF = the same data object (byte-identical runs).
+    this.retireOn = retireOn(data.balance, retire);
+    const fullData = data; // the unfiltered tables (kindredOf needs to see what is retired)
+    data = switchView(data, this.retireOn); // W: switch OFF also leaves out the after-retire content (Whirlwinds), so OFF runs stay byte-identical
     this.data = data;
     this.balance = data.balance;
     this.chapterId = chapterId;
@@ -77,9 +84,10 @@ export class Sim {
     this.characterId = characterId;
     // CHARACTER SYSTEM v2: one shared body (balance.body); the starting spirit is any weapon id (the app only offers tree-unlocked ones; a bad id
     // falls back to the character's kindred spirit); Bond level is read ONCE here (banked between runs, never changes mid-run).
-    this.startWeapon = typeof startWeapon === 'string' && Object.hasOwn(data.weapons, startWeapon) ? startWeapon : this.character.kindred;
+    this.startWeapon = typeof startWeapon === 'string' && Object.hasOwn(data.weapons, startWeapon) ? startWeapon : kindredOf(fullData, this.character, this.retireOn);
     this.bondLevel = Number.isInteger(bond) && bond > 0 ? bond : 0;
-    this.bondFx = bondBonus(bondDef(data.balance), this.bondLevel);
+    this.compOn = companionOn(this, companion); // Companions v2 C6: ON rewires the Bond cycle (damage slot -> companion notches, docs/design/companions-v2.md 3)
+    this.bondFx = bondBonus(bondDef(data.balance, { companions: this.compOn }), this.bondLevel);
     this.keepDef = keepsakeDef(data.balance);
     // keepsakes: sleeping characters whose hint is met (the app decides; known ids only). Own RNG stream, so runs without one stay byte-identical.
     this.keepFor = Array.isArray(keepsakes) ? keepsakes.filter((id) => typeof id === 'string' && Object.hasOwn(data.characters, id) && id !== characterId && data.characters[id].keepsake).slice(0, 16) : [];
@@ -158,7 +166,7 @@ export class Sim {
     }
     this.baseMaxHp = this.player.maxHp;
     // The tree's own multiplier for each Blessing effect: Blessings are clamped so tree x Blessing stays under the combined cap (blessings.js).
-    this.treeMul = { damage: this.mods.damage, maxHp: T.player?.maxHp ?? 1, speed: this.mods.speed, pickup: this.mods.pickup, gold: this.mods.gold };
+    this.treeMul = { damage: this.mods.damage, maxHp: T.player?.maxHp ?? 1, speed: this.mods.speed, pickup: this.mods.pickup, gold: this.mods.gold, abilityCd: 1 / Math.max(0.05, this.mods.abilityCd), heartHeal: this.tfx.heartHeal, area: this.mods.area };
     // Bond (BOND SIZE LOCKED 2026-10-24): damage + milestone perks, applied once AFTER the tree's Blessing-cap reference (Bond is its own row,
     // outside the tree PE budget). Bond 0 = nothing touched, so ordinary runs stay byte-identical.
     if (this.bondFx.level > 0) {
@@ -172,8 +180,11 @@ export class Sim {
     }
     // Blessings (run-only). Validated here so absent/tampered data fails closed to "none".
     const bdef = validateBlessings(data.blessings);
+    // C7 Kindled Spirits (effect 'damage') re-pointed to companions under the retire switch; with no companion either it would boost nothing, so it leaves the pool
+    if (this.retireOn && !this.compOn) for (const id of Object.keys(bdef.items)) if (bdef.items[id].effect === 'damage') delete bdef.items[id];
     this.blessDef = blessingCount(bdef) ? bdef : null;
     this.blessRanks = Object.create(null);
+    this.baseFx = { area: this.mods.area, abilityCd: this.mods.abilityCd, heartHeal: this.tfx.heartHeal }; // before Blessings; setBlessRank re-derives from these
     this._bless = {};
     this.healSwapReady = 0;
     this.killsByEnemy = {};
@@ -222,6 +233,8 @@ export class Sim {
     this.burnBy = {}; // the Burn part of dotBy (counter only)
     this.srcAmps = {}; // temporary damage amps by SOURCE weapon id (none set since the v2 abilities; kept as the hook); joins Mark in the capped product
     this.ampBonus = 0; // extra damage dealt because of temporary amps (counter only)
+    this.pawDef = null; this.pawOn = false; // Howie's Pawprints (C6 Bond 10): Wren stands on a live print (set by the companion step; false when companions are off)
+    this.cmarkAmp = 0; this.cmarkUp = 0; // Howie's Mark amp (set by createCompanion at Bond 15+) and its uplift (counter only)
     this.markBy = {}; // the Mark part of ampBonus by the weapon that applied it (counter only)
     this.killsBy = {};
     this.boss = null;
@@ -289,6 +302,8 @@ export class Sim {
     this.sites = null;
     if (sites === true && this.chapter.sites) { const sd = validateSites(this.chapter.sites, data.enemies); if (sd) this.sites = new Sites(this, sd); }
 
+    // Companions v2 (C2): null unless the data flag or the debug option is on; it uses no RNG, so creating it never shifts any stream.
+    this.companion = this.compOn ? createCompanion(this) : null;
     this.addWeapon(this.startWeapon);
     // KINDLING START (tree, LOCKED 2026-11-12): the STARTER weapon's clock runs pct% faster at the start, fading linearly to nothing over secs.
     // Pure and deterministic (no RNG); null when the node for this starter is not owned, so a run without it is byte-identical.
@@ -389,6 +404,7 @@ export class Sim {
   damageAmp(e) {
     let a = 1;
     if (e.markT > 0) a *= 1 + MARK_AMP;
+    if (e.cmarkT > 0) a *= 1 + this.cmarkAmp; // Howie's Mark (C6 Bond 15): his own fixed data, never tree-scaled; 0 when companions are off
     const sa = this._src ? this.srcAmps[this._src] : 0;
     if (sa > 1) a *= sa;
     return a > AMP_CAP ? AMP_CAP : a;
@@ -412,6 +428,7 @@ export class Sim {
       amount += extra;
       this.ampBonus += extra;
       if (e.markT > 0 && e.markSrc) this.markBy[e.markSrc] = (this.markBy[e.markSrc] || 0) + extra;
+      if (e.cmarkT > 0 && amp > 1) this.cmarkUp += (extra * Math.log(1 + this.cmarkAmp)) / Math.log(amp); // counter only: Howie's (log) share of the amp
     }
     if (e.floorHp > 0 && e.hp - amount < e.floorHp) amount = Math.max(0, e.hp - e.floorHp); // a boss phase is never skipped by one big hit
     e.hp -= amount;
@@ -502,6 +519,7 @@ export class Sim {
     if (p.iframes > 0 || this.state !== 'running') return;
     if (this.assist) amount *= this.assist.enemyDmg; // Gentle Light: every foe hit (contact, shots, bursts, embers, the boss) lands softer
     if (this.bondFx.ward > 0) amount *= 1 - this.bondFx.ward; // Bond ward (banked between runs; 0 at Bond 0, so untouched runs are byte-identical)
+    if (this.companion) amount = companionAbsorb(this, amount); // Flambe's lit charge takes a share of this (already reduced) hit; null when companions are off
     this.hurtBy[src] = (this.hurtBy[src] || 0) + amount;
     this.hitsBy[src] = (this.hitsBy[src] || 0) + 1;
     const kind = meta && meta.kind ? meta.kind : 'contact';
@@ -554,7 +572,7 @@ export class Sim {
       state: 'run', stT: 0, dx: 0, dy: 0, tele: false,
       chargeCd: rng.range(1, 3.5), slamCd: 5,
       phase: rng.range(0, 6.28), cd: {},
-      markT: 0, markSrc: null, bleedT: 0, bleedDps: 0, bleedTot: 0, burnT: 0, burnDps: 0, burnTot: 0, burnSrc: null, fearT: 0, flash: 0, dead: false, faceX: 1,
+      markT: 0, markSrc: null, cmarkT: 0, bleedT: 0, bleedDps: 0, bleedTot: 0, burnT: 0, burnDps: 0, burnTot: 0, burnSrc: null, fearT: 0, flash: 0, dead: false, faceX: 1,
     };
     if (d.ai) { // EN3-EN5: data-driven telegraph behaviour (src/sim/enemyai.js); the ai block is shared read-only data
       e.ai = d.ai; e.grace = d.ai.grace ?? 0.8; e.dmgMul = dmgMul; e.aiCd = rng.range(d.ai.firstCd?.[0] ?? 1, d.ai.firstCd?.[1] ?? 2);
@@ -706,6 +724,7 @@ export class Sim {
       if (e.dead) continue;
       e.flash = Math.max(0, e.flash - dt);
       if (e.markT > 0) e.markT = Math.max(0, e.markT - dt);
+      if (e.cmarkT > 0) e.cmarkT = Math.max(0, e.cmarkT - dt);
 
       if (e.bleedT > 0) {
         e.bleedT -= dt;
@@ -737,9 +756,13 @@ export class Sim {
       let vx = 0;
       let vy = 0;
 
-      if (e.ai && (e.ai.immune === e.state || e.ai.immune === 'all')) { e.heldT = 0; e.fearT = 0; } // control-immune state (Bramble Hart charge) / always (Branch-Mane): fear/pin do nothing
-      if (e.fight) { e.heldT = 0; e.fearT = 0; } // bosses ignore fear / pin (locked status ruleset)
-      if (e.heldT > 0) {
+      if (e.ai && (e.ai.immune === e.state || e.ai.immune === 'all')) { e.heldT = 0; e.fearT = 0; if (e.carryT) e.carryT = 0; } // control-immune state (Bramble Hart charge) / always (Branch-Mane): fear/pin/carry do nothing
+      if (e.fight) { e.heldT = 0; e.fearT = 0; if (e.carryT) e.carryT = 0; } // bosses ignore fear / pin / carry (locked status ruleset)
+      if (e.carryT > 0) { // W Whirlwinds: carried by a whirl (the weapon moves it; never toward the hero); its own move waits. Undefined for every foe a whirl never touched
+        e.carryT -= dt;
+        e.tele = false;
+        if (e.ai) aiInterrupt(e);
+      } else if (e.heldT > 0) {
         e.heldT -= dt;
         e.tele = false;
         if (e.ai) aiInterrupt(e);
@@ -872,6 +895,7 @@ export class Sim {
     if (len > 0.1) { const l = Math.hypot(mx, my); p.hx = mx / l; p.hy = my / l; } // heading = the last real move direction (Pelt Dash)
     let spd = p.speed * this.mods.speed * this.bless.speed;
     if (this.buffs.speedBoost > 0) spd *= this.buffs.speedMult;
+    if (this.pawOn) spd *= companionPawMul(this); // Howie's Pawprints (C6 Bond 10): inside the combined speed cap
     let slow = 1;
     for (const pt of this.patches) {
       if (pt.off) continue;
@@ -1150,7 +1174,7 @@ export class Sim {
     } else if (a.id === 'sanctuary_ring') {
       // Sanctuary Ring (Elias, LOCKED 2026-10-24): a planted ring of candles. He heals while he stands inside; non-boss foes inside are slowed
       // (no damage). The zone keeps the `wheel` flag only for the renderer, Elias's pose and the boss's ground-move pick (no weapon reads it).
-      const dur = (d.secs ?? 6) * this.tfx.abilityDur;
+      const dur = (d.secs ?? 6) * this.tfx.abilityDur + (this.companion ? companionRingFeed(this) : 0); // Flambe lit: +1 s, charge kept
       this.zones = this.zones.filter((z) => !z.wheel);
       this.spawnZone({ wheel: true, sanctuary: true, x: p.x, y: p.y, r: d.radius ?? 80, ttl: dur, dur, age: 0, dps: 0, heal: d.heal ?? 1.5, slow: Math.max(0, Math.min(0.8, d.slow ?? 0.4)), color: '#fff3b0' });
       this.pushEvent('sanctuary');
@@ -1273,8 +1297,10 @@ export class Sim {
     const d = this.blessDef && Object.hasOwn(this.blessDef.items, id) ? this.blessDef.items[id] : null;
     if (!d || !Number.isFinite(rank)) return false;
     this.blessRanks[id] = Math.min(d.ranks, Math.max(0, Math.floor(rank)));
+    const bt = this.bless, bf = this.baseFx; // area / recharge / heart heal Blessings fold into the same values the tree uses (recharge: the 30 s floor still holds in abilityCooldown)
+    this.mods.area = bf.area * bt.area; this.mods.abilityCd = bf.abilityCd / bt.abilityCd; this.tfx.heartHeal = bf.heartHeal * bt.heartHeal;
     const p = this.player;
-    const nm = Math.round(this.baseMaxHp * this.bless.maxHp);
+    const nm = Math.round(this.baseMaxHp * bt.maxHp);
     if (nm !== p.maxHp) {
       const gain = nm - p.maxHp;
       p.maxHp = nm;
@@ -1361,6 +1387,7 @@ export class Sim {
     if (input.ability) this.useAbility();
     else if (this.autoRule !== null) { if (this.autoFires()) this.useAbility(); }
     else if (this.tfx.autoHp > 0 && this.player.hp < this.player.maxHp * this.tfx.autoHp) this.useAbility();
+    if (this.companion) updateCompanion(this, dt); // fixed order (S7 d): after the weapons and this frame's ability, before cleanup and pickups
     this.cleanupDead();
     this.updateGems(dt);
     this.updatePickups(dt);

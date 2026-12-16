@@ -2,12 +2,12 @@
 // Pure logic (no Phaser/DOM). Data comes from blessings.json and is validated here; invalid data fails closed
 // (an empty set = the game behaves exactly as before Blessings existed).
 
-export const EFFECTS = ['pickup', 'maxHp', 'damage', 'gold', 'speed'];
+export const EFFECTS = ['pickup', 'maxHp', 'damage', 'gold', 'speed', 'abilityCd', 'heartHeal', 'area'];
 const ID_RE = /^[a-z][a-z0-9_]{0,31}$/;
 const TEXT_RE = /^[A-Za-z0-9 .,'%+-]{1,80}$/; // plain text only: safe to template into a card
 
 const fin = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
-const empty = () => ({ items: Object.create(null), caps: Object.create(null), combined: null, heal: { hpBelow: 0.4, cooldown: 45 } });
+const empty = () => ({ items: Object.create(null), caps: Object.create(null), combined: null, heal: { hpBelow: 0.4, cooldown: 45 }, draw: { scale: 0, maxPerOffer: 1 } });
 
 // Returns { items: null-prototype map id -> def, caps, heal }. Bad entries are dropped; a bad shell yields empty.
 export function validateBlessings(raw) {
@@ -20,11 +20,16 @@ export function validateBlessings(raw) {
     out.caps[e] = v;
   }
   // COMBINED caps (docs/design/difficulty-tiers-economy-v1.md 8.6): tree multiplier x Blessing multiplier may not exceed one number per
-  // shared effect (pickup 1.45, gold 1.40, speed 1.08, max HP 1.18, damage 1.09). Absent or invalid = no combined limit.
+  // shared effect (pickup 1.45, gold 1.40, speed 1.08, max HP 1.18, damage 1.09, ability recharge rate 1.95 (the 30 s floor still applies), heart heal 1.30, area 1.16). Absent or invalid = no combined limit.
   if (raw.combined && typeof raw.combined === 'object' && EFFECTS.every((e) => Object.hasOwn(raw.combined, e) && fin(raw.combined[e], 1, 3))) {
     out.combined = {};
     for (const e of EFFECTS) out.combined[e] = raw.combined[e];
   }
+  // LEVEL-UP PACING (LOCKED 2026-11-16 'BLESSINGS FROM THE START'): Blessings join the normal weighted draw. draw.scale multiplies every
+  // Blessing's own weight inside that draw; draw.maxPerOffer = the most Blessings an offer holds while real (weapon/stat) cards remain.
+  // Absent or invalid = scale 0 = the old rule (Blessings only fill slots the real pool cannot).
+  const dr = raw.draw;
+  if (dr && typeof dr === 'object' && fin(dr.scale, 0, 10) && Number.isInteger(dr.maxPerOffer) && dr.maxPerOffer >= 0 && dr.maxPerOffer <= 3) out.draw = { scale: dr.scale, maxPerOffer: dr.maxPerOffer };
   const h = raw.heal;
   if (h && fin(h.hpBelow, 0.05, 0.9) && fin(h.cooldown, 5, 600)) out.heal = { hpBelow: h.hpBelow, cooldown: h.cooldown };
   for (const id of Object.keys(raw.items)) {
@@ -82,13 +87,18 @@ export function blessingPool(ctx) {
   return pool;
 }
 
-// Heal swap (approach C): when low on HP and the swap is off cooldown, the last Blessing in the offer becomes Restoring Light.
+// Heal swap (approach C): when low on HP and the swap is off cooldown, the last Blessing in the offer (else the last stat card) becomes Restoring Light.
 export function healSwap(cards, ctx, hp, maxHp, time, readyAt, makeHeal) {
   const def = ctx.blessings;
   if (!def || !(hp < maxHp * def.heal.hpBelow) || time < readyAt || ctx.banished.has('f:heal')) return cards;
   if (cards.some((c) => c.key === 'f:heal')) return cards;
   for (let i = cards.length - 1; i >= 0; i--) {
     if (cards[i].kind === 'blessing') { const out = cards.slice(); out[i] = { ...makeHeal(), swapped: true }; return out; }
+  }
+  // BLESSINGS 2 fix: Blessings now sit in the pool, so an offer may hold none. A low-HP player still gets a heal card: it takes the last
+  // plain stat card (never a weapon or evolution card). Same threshold and cooldown, no RNG.
+  for (let i = cards.length - 1; i >= 0; i--) {
+    if (cards[i].kind === 'stat') { const out = cards.slice(); out[i] = { ...makeHeal(), swapped: true }; return out; }
   }
   return cards;
 }

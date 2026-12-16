@@ -11,7 +11,9 @@ import { wolfFrame } from '../src/gfx/summon/wolfanim.js';
 import { ravenPose } from '../src/gfx/summon/ravenanim.js';
 import { flameFrame } from '../src/gfx/summon/orbitanim.js';
 import { Sim } from '../src/sim/Sim.js';
-import { data } from '../scripts/evo-same-ranks.mjs';
+import { data as shippedData } from '../scripts/evo-same-ranks.mjs';
+import { pinData } from './helpers.mjs';
+const data = pinData(shippedData); // C12a: Update B is ON by default; this file tests the render tags of the retired wolves/ravens, so both switches are pinned OFF here
 
 function mockG() {
   const g = { calls: [], cols: [], alphas: [], xs: [], ys: [], rs: [] };

@@ -8,3 +8,10 @@ export const STATUSES = Object.freeze({
   mark: { owner: 'raven_flock', unit: 'secs' },
   pin: { owner: null, unit: 'secs' }, // reserved: no node ships at launch (Pin is Rally's, boss-immune)
 });
+
+// Companions v2 C7 retire switch (docs/design/companions-v2.md section 1): with the switch on, Bleed (Ghost Wolves) and Mark (Raven Flock) lose
+// their owners (owner null, like Pin): nothing applies them until Mara (Howie's Bite Mark is his own fixed data, never tree-scaled). Their tree
+// status nodes sit in the retired clusters and retire with them (tree v6, C8). Test: no LIVE node targets an ownerless status.
+export const RETIRED_OWNERS = Object.freeze(['ghost_wolves', 'raven_flock']);
+const STATUSES_RETIRED = Object.freeze(Object.fromEntries(Object.entries(STATUSES).map(([k, v]) => [k, Object.freeze(RETIRED_OWNERS.includes(v.owner) ? { ...v, owner: null } : v)])));
+export const statusTable = (on) => (on ? STATUSES_RETIRED : STATUSES);

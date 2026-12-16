@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Sim } from '../src/sim/Sim.js';
-import { data } from './helpers.mjs';
+import { dataOff as data } from './helpers.mjs'; // C12a: Update B is ON by default; this file tests the enemies (the hero, starter and companion are background), pinned to the game the numbers were written for, so both switches are pinned OFF here
 
 const TELL_TYPES = Object.keys(data.enemies).filter((k) => data.enemies[k].ai && !data.enemies[k].mini); // the EN6 miniboss (ai kind 'alpha') has its own tests (en6789)
 // a quiet arena: no waves, no events, no boss; the hero's weapons removed so nothing kills the test enemy

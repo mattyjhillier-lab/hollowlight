@@ -1,0 +1,857 @@
+{
+ "kind": "cluster",
+ "weapon": "whirlwinds",
+ "prefix": "ww",
+ "emblem": "gust",
+ "chapter": "cursed_forest",
+ "region": "launch",
+ "hero": null,
+ "heart": "gt_whirlwinds",
+ "sockets": {
+  "a": {
+   "evo": "eye_of_the_gale",
+   "gate": "gt_eye_of_the_gale"
+  },
+  "b": {
+   "evo": "gale_toss",
+   "gate": "gt_gale_toss"
+  },
+  "c": {
+   "evo": "dust_devils",
+   "gate": "gt_dust_devils"
+  }
+ },
+ "gates": [
+  {
+   "id": "gt_whirlwinds",
+   "idx": 0,
+   "kind": "heart",
+   "name": "Whirlwinds",
+   "desc": "Unlocks Whirlwinds: you can start a run with it, and it can appear in your level-up cards.",
+   "branch": "magic",
+   "cost": {
+    "gold": 200
+   },
+   "effects": [
+    {
+     "unlock": "weapon",
+     "id": "whirlwinds"
+    }
+   ],
+   "unlock": {
+    "t": "killEnemy",
+    "id": "crow",
+    "n": 6000
+   }
+  },
+  {
+   "id": "gt_eye_of_the_gale",
+   "idx": 1,
+   "kind": "socket",
+   "name": "Eye of the Gale",
+   "desc": "Unlocks the Eye of the Gale evolution for Whirlwinds. It is offered once that spirit has grown.",
+   "branch": "magic",
+   "cost": {
+    "gold": 200
+   },
+   "effects": [
+    {
+     "unlock": "evolution",
+     "id": "eye_of_the_gale"
+    }
+   ],
+   "unlock": {
+    "t": "evolveWeapon",
+    "id": "any",
+    "n": 4
+   },
+   "hidden": true
+  },
+  {
+   "id": "gt_gale_toss",
+   "idx": 2,
+   "kind": "socket",
+   "name": "Gale Toss",
+   "desc": "Unlocks the Gale Toss evolution for Whirlwinds. It is offered once that spirit has grown.",
+   "branch": "magic",
+   "cost": {
+    "gold": 400
+   },
+   "effects": [
+    {
+     "unlock": "evolution",
+     "id": "gale_toss"
+    }
+   ],
+   "unlock": {
+    "t": "all",
+    "of": [
+     {
+      "t": "evolveWeapon",
+      "id": "whirlwinds",
+      "n": 1
+     },
+     {
+      "t": "killEnemy",
+      "id": "crow",
+      "n": 10000
+     }
+    ]
+   },
+   "hidden": true
+  },
+  {
+   "id": "gt_dust_devils",
+   "idx": 3,
+   "kind": "socket",
+   "name": "Dust Devils",
+   "desc": "Unlocks the Dust Devils evolution for Whirlwinds. It is offered once that spirit has grown.",
+   "branch": "magic",
+   "cost": {
+    "gold": 600
+   },
+   "effects": [
+    {
+     "unlock": "evolution",
+     "id": "dust_devils"
+    }
+   ],
+   "unlock": {
+    "t": "all",
+    "of": [
+     {
+      "t": "evolveWeapon",
+      "id": "whirlwinds",
+      "n": 3
+     },
+     {
+      "t": "clearChapter",
+      "id": "cursed_forest",
+      "n": 1
+     }
+    ]
+   },
+   "hidden": true
+  }
+ ],
+ "branches": [
+  {
+   "socket": "a",
+   "lead": [
+    "ww_breath",
+    "ww_spin",
+    "ww_gust"
+   ],
+   "diamond": "ww_eye",
+   "seal": "gt_eye_of_the_gale",
+   "forks": [
+    [
+     "ww_eye1",
+     "ww_eye2",
+     "ww_eye3"
+    ],
+    [
+     "ww_eye4",
+     "ww_eye5",
+     "ww_eye6"
+    ]
+   ]
+  },
+  {
+   "socket": "b",
+   "lead": [
+    "ww_whirls",
+    "ww_shove",
+    "ww_quick"
+   ],
+   "diamond": "ww_old",
+   "seal": "gt_gale_toss",
+   "forks": [
+    [
+     "ww_tos1",
+     "ww_tos2",
+     "ww_tos3"
+    ],
+    [
+     "ww_tos4",
+     "ww_tos5",
+     "ww_tos6"
+    ]
+   ]
+  },
+  {
+   "socket": "c",
+   "lead": [
+    "ww_width",
+    "ww_swift",
+    "ww_steady"
+   ],
+   "diamond": "ww_grit",
+   "seal": "gt_dust_devils",
+   "forks": [
+    [
+     "ww_dev1",
+     "ww_dev2",
+     "ww_dev3"
+    ],
+    [
+     "ww_dev4",
+     "ww_dev5",
+     "ww_dev6"
+    ]
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "id": "ww_breath",
+   "idx": 4,
+   "kind": "knot",
+   "name": "Wide Breath",
+   "desc": "Width +2%",
+   "branch": "magic",
+   "cost": {
+    "gold": 210
+   },
+   "effects": [
+    {
+     "weapon": "whirlwinds",
+     "stat": "area",
+     "pct": 2
+    }
+   ]
+  },
+  {
+   "id": "ww_spin",
+   "idx": 5,
+   "kind": "knot",
+   "name": "Quick Spin",
+   "desc": "Wind speed +2%",
+   "branch": "magic",
+   "cost": {
+    "gold": 320
+   },
+   "effects": [
+    {
+     "weapon": "whirlwinds",
+     "stat": "speed",
+     "pct": 2
+    }
+   ]
+  },
+  {
+   "id": "ww_gust",
+   "idx": 6,
+   "kind": "knot",
+   "name": "Strong Gust",
+   "desc": "Gust +2%",
+   "branch": "magic",
+   "cost": {
+    "gold": 430
+   },
+   "effects": [
+    {
+     "weapon": "whirlwinds",
+     "stat": "power",
+     "pct": 2
+    }
+   ]
+  },
+  {
+   "id": "ww_eye",
+   "idx": 7,
+   "kind": "bead",
+   "name": "Still Centre",
+   "desc": "Gust +2%",
+   "branch": "magic",
+   "cost": {
+    "gold": 490
+   },
+   "effects": [
+    {
+     "weapon": "whirlwinds",
+     "stat": "power",
+     "pct": 2
+    }
+   ]
+  },
+  {
+   "id": "ww_eye1",
+   "idx": 8,
+   "kind": "knot",
+   "name": "Wide Eye",
+   "desc": "Width +1%",
+   "branch": "magic",
+   "cost": {
+    "gold": 380
+   },
+   "effects": [
+    {
+     "weapon": "whirlwinds",
+     "stat": "area",
+     "pct": 1
+    }
+   ]
+  },
+  {
+   "id": "ww_eye2",
+   "idx": 9,
+   "kind": "knot",
+   "name": "Deep Pull",
+   "desc": "Gust +1%",
+   "branch": "magic",
+   "cost": {
+    "gold": 470
+   },
+   "effects": [
+    {
+     "weapon": "whirlwinds",
+     "stat": "power",
+     "pct": 1
+    }
+   ]
+  },
+  {
+   "id": "ww_eye3",
+   "idx": 10,
+   "kind": "bead",
+   "name": "Gathering Air",
+   "desc": "Wind speed +1%",
+   "branch": "magic",
+   "cost": {
+    "gold": 640
+   },
+   "effects": [
+    {
+     "weapon": "whirlwinds",
+     "stat": "speed",
+     "pct": 1
+    }
+   ]
+  },
+  {
+   "id": "ww_eye4",
+   "idx": 11,
+   "kind": "knot",
+   "name": "Many Winds",
+   "desc": "Whirls +1%",
+   "branch": "magic",
+   "cost": {
+    "gold": 380
+   },
+   "effects": [
+    {
+     "weapon": "whirlwinds",
+     "stat": "count",
+     "pct": 1
+    }
+   ]
+  },
+  {
+   "id": "ww_eye5",
+   "idx": 12,
+   "kind": "knot",
+   "name": "Calm Ring",
+   "branch": "magic",
+   "effects": [
+    {
+     "echo": "eye_of_the_gale"
+    }
+   ],
+   "cost": {
+    "gold": 140
+   },
+   "desc": "A keepsake of this light. No power: a flavour lantern of the branch."
+  },
+  {
+   "id": "ww_eye6",
+   "idx": 13,
+   "kind": "bead",
+   "name": "Old Storm",
+   "branch": "magic",
+   "effects": [
+    {
+     "echo": "eye_of_the_gale"
+    }
+   ],
+   "cost": {
+    "gold": 300
+   },
+   "desc": "A keepsake of this light. No power: a flavour lantern of the branch."
+  },
+  {
+   "id": "ww_whirls",
+   "idx": 14,
+   "kind": "knot",
+   "name": "Second Breath",
+   "desc": "Whirls +2%",
+   "branch": "magic",
+   "cost": {
+    "gold": 290
+   },
+   "effects": [
+    {
+     "weapon": "whirlwinds",
+     "stat": "count",
+     "pct": 2
+    }
+   ]
+  },
+  {
+   "id": "ww_shove",
+   "idx": 15,
+   "kind": "knot",
+   "name": "Shoving Wind",
+   "desc": "Gust +2%",
+   "branch": "magic",
+   "cost": {
+    "gold": 430
+   },
+   "effects": [
+    {
+     "weapon": "whirlwinds",
+     "stat": "power",
+     "pct": 2
+    }
+   ]
+  },
+  {
+   "id": "ww_quick",
+   "idx": 16,
+   "kind": "knot",
+   "name": "Quick Breath",
+   "desc": "Volley cooldown -2%",
+   "branch": "magic",
+   "cost": {
+    "gold": 490
+   },
+   "effects": [
+    {
+     "weapon": "whirlwinds",
+     "stat": "cooldown",
+     "pct": -2
+    }
+   ]
+  },
+  {
+   "id": "ww_old",
+   "idx": 17,
+   "kind": "mastery",
+   "name": "Old Weather",
+   "desc": "Whirls +2%",
+   "branch": "magic",
+   "cost": {
+    "gold": 910,
+    "shards": 1
+   },
+   "effects": [
+    {
+     "weapon": "whirlwinds",
+     "stat": "count",
+     "pct": 2
+    }
+   ],
+   "unlock": {
+    "t": "evolveWeapon",
+    "id": "whirlwinds",
+    "n": 1
+   },
+   "flavour": "Evolve the whirlwinds and the sky remembers more wind."
+  },
+  {
+   "id": "ww_tos1",
+   "idx": 18,
+   "kind": "knot",
+   "name": "Long Throw",
+   "desc": "Gust +1%",
+   "branch": "magic",
+   "cost": {
+    "gold": 380
+   },
+   "effects": [
+    {
+     "weapon": "whirlwinds",
+     "stat": "power",
+     "pct": 1
+    }
+   ]
+  },
+  {
+   "id": "ww_tos2",
+   "idx": 19,
+   "kind": "knot",
+   "name": "Wide Landing",
+   "desc": "Width +1%",
+   "branch": "magic",
+   "cost": {
+    "gold": 470
+   },
+   "effects": [
+    {
+     "weapon": "whirlwinds",
+     "stat": "area",
+     "pct": 1
+    }
+   ]
+  },
+  {
+   "id": "ww_tos3",
+   "idx": 20,
+   "kind": "bead",
+   "name": "Tumbling Air",
+   "desc": "Wind speed +1%",
+   "branch": "magic",
+   "cost": {
+    "gold": 640
+   },
+   "effects": [
+    {
+     "weapon": "whirlwinds",
+     "stat": "speed",
+     "pct": 1
+    }
+   ]
+  },
+  {
+   "id": "ww_tos4",
+   "idx": 21,
+   "kind": "knot",
+   "name": "High Toss",
+   "desc": "Wind speed +1%",
+   "branch": "magic",
+   "cost": {
+    "gold": 380
+   },
+   "effects": [
+    {
+     "weapon": "whirlwinds",
+     "stat": "speed",
+     "pct": 1
+    }
+   ]
+  },
+  {
+   "id": "ww_tos5",
+   "idx": 22,
+   "kind": "knot",
+   "name": "Far Field",
+   "branch": "magic",
+   "effects": [
+    {
+     "echo": "gale_toss"
+    }
+   ],
+   "cost": {
+    "gold": 140
+   },
+   "desc": "A keepsake of this light. No power: a flavour lantern of the branch."
+  },
+  {
+   "id": "ww_tos6",
+   "idx": 23,
+   "kind": "bead",
+   "name": "Returned Leaf",
+   "branch": "magic",
+   "effects": [
+    {
+     "echo": "gale_toss"
+    }
+   ],
+   "cost": {
+    "gold": 300
+   },
+   "desc": "A keepsake of this light. No power: a flavour lantern of the branch."
+  },
+  {
+   "id": "ww_width",
+   "idx": 24,
+   "kind": "knot",
+   "name": "Broad Whirl",
+   "desc": "Width +2%",
+   "branch": "magic",
+   "cost": {
+    "gold": 320
+   },
+   "effects": [
+    {
+     "weapon": "whirlwinds",
+     "stat": "area",
+     "pct": 2
+    }
+   ]
+  },
+  {
+   "id": "ww_swift",
+   "idx": 25,
+   "kind": "knot",
+   "name": "Swift Air",
+   "desc": "Wind speed +2%",
+   "branch": "magic",
+   "cost": {
+    "gold": 430
+   },
+   "effects": [
+    {
+     "weapon": "whirlwinds",
+     "stat": "speed",
+     "pct": 2
+    }
+   ]
+  },
+  {
+   "id": "ww_steady",
+   "idx": 26,
+   "kind": "knot",
+   "name": "Steady Breath",
+   "desc": "Volley cooldown -2%",
+   "branch": "magic",
+   "cost": {
+    "gold": 570
+   },
+   "effects": [
+    {
+     "weapon": "whirlwinds",
+     "stat": "cooldown",
+     "pct": -2
+    }
+   ]
+  },
+  {
+   "id": "ww_grit",
+   "idx": 27,
+   "kind": "bead",
+   "name": "Grit",
+   "desc": "Gust +2%",
+   "branch": "magic",
+   "cost": {
+    "gold": 570
+   },
+   "effects": [
+    {
+     "weapon": "whirlwinds",
+     "stat": "power",
+     "pct": 2
+    }
+   ],
+   "unlock": {
+    "t": "evolveWeapon",
+    "id": "whirlwinds",
+    "n": 3
+   }
+  },
+  {
+   "id": "ww_dev1",
+   "idx": 28,
+   "kind": "knot",
+   "name": "Tight Spin",
+   "desc": "Wind speed +1%",
+   "branch": "magic",
+   "cost": {
+    "gold": 380
+   },
+   "effects": [
+    {
+     "weapon": "whirlwinds",
+     "stat": "speed",
+     "pct": 1
+    }
+   ]
+  },
+  {
+   "id": "ww_dev2",
+   "idx": 29,
+   "kind": "knot",
+   "name": "Dust Ring",
+   "desc": "Width +1%",
+   "branch": "magic",
+   "cost": {
+    "gold": 470
+   },
+   "effects": [
+    {
+     "weapon": "whirlwinds",
+     "stat": "area",
+     "pct": 1
+    }
+   ]
+  },
+  {
+   "id": "ww_dev3",
+   "idx": 30,
+   "kind": "bead",
+   "name": "Wearing Wind",
+   "desc": "Gust +1%",
+   "branch": "magic",
+   "cost": {
+    "gold": 640
+   },
+   "effects": [
+    {
+     "weapon": "whirlwinds",
+     "stat": "power",
+     "pct": 1
+    }
+   ]
+  },
+  {
+   "id": "ww_dev4",
+   "idx": 31,
+   "kind": "knot",
+   "name": "Sanding Gust",
+   "desc": "Gust +1%",
+   "branch": "magic",
+   "cost": {
+    "gold": 380
+   },
+   "effects": [
+    {
+     "weapon": "whirlwinds",
+     "stat": "power",
+     "pct": 1
+    }
+   ]
+  },
+  {
+   "id": "ww_dev5",
+   "idx": 32,
+   "kind": "knot",
+   "name": "Worn Stone",
+   "branch": "magic",
+   "effects": [
+    {
+     "echo": "dust_devils"
+    }
+   ],
+   "cost": {
+    "gold": 140
+   },
+   "desc": "A keepsake of this light. No power: a flavour lantern of the branch."
+  },
+  {
+   "id": "ww_dev6",
+   "idx": 33,
+   "kind": "bead",
+   "name": "Patient Air",
+   "branch": "magic",
+   "effects": [
+    {
+     "echo": "dust_devils"
+    }
+   ],
+   "cost": {
+    "gold": 300
+   },
+   "desc": "A keepsake of this light. No power: a flavour lantern of the branch."
+  }
+ ],
+ "orbit": {
+  "tier": 2,
+  "angle": 200
+ },
+ "roads": [
+  {
+   "from": "wf_way6",
+   "to": "gt_whirlwinds",
+   "nodes": [
+    {
+     "id": "ww_way1",
+     "idx": 35,
+     "kind": "knot",
+     "name": "Lifting Leaf",
+     "desc": "Max health +1%",
+     "branch": "spirit",
+     "cost": {
+      "gold": 260
+     },
+     "effects": [
+      {
+       "player": "maxHp",
+       "pct": 1
+      }
+     ]
+    },
+    {
+     "id": "ww_way2",
+     "idx": 36,
+     "kind": "knot",
+     "name": "Soft Draught",
+     "desc": "Spirit gems fly to you 2% faster",
+     "branch": "spirit",
+     "cost": {
+      "gold": 280
+     },
+     "effects": [
+      {
+       "perk": "gemPull",
+       "pct": 2
+      }
+     ]
+    },
+    {
+     "id": "ww_way3",
+     "idx": 37,
+     "kind": "knot",
+     "name": "Thistle Path",
+     "desc": "Soul Magnet chance +2%",
+     "branch": "spirit",
+     "cost": {
+      "gold": 300
+     },
+     "effects": [
+      {
+       "drop": "magnet",
+       "pct": 2
+      }
+     ]
+    },
+    {
+     "id": "ww_way4",
+     "idx": 38,
+     "kind": "knot",
+     "name": "Open Sky",
+     "desc": "Spirit gems fly to you 2% faster",
+     "branch": "spirit",
+     "cost": {
+      "gold": 320
+     },
+     "effects": [
+      {
+       "perk": "gemPull",
+       "pct": 2
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "extras": [
+  {
+   "id": "ww_kindling",
+   "idx": 34,
+   "kind": "verb",
+   "name": "Kindling Start",
+   "desc": "When you start a run with Whirlwinds, the whirlwinds come 25% faster for the first minute, fading to nothing.",
+   "flavour": "The first breath of the night carries far.",
+   "cost": {
+    "gold": 2400
+   },
+   "requires": [
+    "gt_whirlwinds"
+   ],
+   "effects": [
+    {
+     "perk": "kindle",
+     "weapon": "whirlwinds",
+     "pct": 25,
+     "secs": 60,
+     "pe": 0.1
+    }
+   ],
+   "unlock": {
+    "t": "clearChapter",
+    "id": "cursed_forest",
+    "n": 18
+   }
+  }
+ ]
+}

@@ -141,6 +141,9 @@ export const RIDDLE = Object.freeze({
   wildfire: { line: 'Where the fire is fed, it finds the next hearth.' },
   cinder_wyrm: { line: 'An old hearth rises in a coil and walks the crowd.' },
   cinder_brand: { line: 'What the fire marks, it comes back for, in gold.' },
+  eye_of_the_gale: { line: 'The small winds remember the storm, and the crowd leans in.' },
+  gale_toss: { line: 'What the wind lifts, it sends back where it came from.' },
+  dust_devils: { line: 'A breeze that will not leave the mountain alone.' },
 });
 
 // CX6 titles (fixed list; the save keeps only these ids). weapon: Almanac weapon page complete (3 / 3); tab / book completion.
@@ -151,6 +154,7 @@ export const TITLES = Object.freeze({
   friend_storms: { name: 'Storm-holder', ornament: 'copper spark', weapon: 'chain_lightning' },
   friend_candles: { name: 'Candle-bearer', ornament: 'candle stub', weapon: 'holy_orbit' },
   friend_embers: { name: 'Ember-keeper', ornament: 'warm ember', weapon: 'dragonfire_meteor' },
+  friend_winds: { name: 'Wind-walker', ornament: 'thistle seed', weapon: 'whirlwinds' }, // W
   keeper_foes: { name: 'Keeper of Foes', ornament: 'bark mask', tab: 'foes' },
   friend_spirits: { name: 'Friend of Spirits', ornament: 'spirit thread', tab: 'spirits' },
   walker_nights: { name: 'Walker of Nights', ornament: 'moon pin', tab: 'nights' },
@@ -176,6 +180,7 @@ export const CEL = Object.freeze({
     chain_lightning: 'The storm answers when you call it now.',
     holy_orbit: 'Every candle in the ring is lit.',
     dragonfire_meteor: 'Every ember that fell has found its hearth.',
+    whirlwinds: 'Every small wind has carried its colour home.',
     foes: 'You know every mask in the forest by its name.',
     spirits: 'Every spirit has shown you all it can be.',
     nights: 'Every night here has been walked, and remembered.',

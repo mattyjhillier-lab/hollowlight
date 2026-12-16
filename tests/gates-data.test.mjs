@@ -2,14 +2,16 @@
 // its heart: 18 permanent gate nodes) (docs/design/progression-gates-v1.md, g1-review.md T11-T16).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { data, treeDef as def } from './helpers.mjs';
+import { pinOff } from './helpers.mjs';
+// C12a: Update B ships ON (balance.companions / retireSummons); this file tests the switch-off game (its content is the v6 tree / the old spirits), so data, tree and the save schema are pinned OFF here. The shipped (ON) game: tests/c12a-default-on.test.mjs
+const { data, treeDef: def } = pinOff();
 import { aggregateMods, sanitizeTree, describeNode, closestUnlocks, respec, buy, compileTree } from '../src/meta/tree.js';
 import { Sim } from '../src/sim/Sim.js';
 import { buildPool, goldCards, newWeapon } from '../src/sim/cards.js';
 import { defaultSave } from '../src/save/schema.js';
 
-const gatedW = Object.keys(data.weapons).filter((w) => data.weapons[w].treeGate && !data.weapons[w].unreleased).sort();
-const gatedE = Object.keys(data.evolutions).filter((e) => data.evolutions[e].treeGate && !data.evolutions[e].unreleased).sort(); // staged (Wildfire) has its socket in DM8
+const gatedW = Object.keys(data.weapons).filter((w) => data.weapons[w].treeGate && !data.weapons[w].unreleased && !data.weapons[w].afterRetire).sort(); // W: Whirlwinds (afterRetire) has its gates only on the retire-on tree (whirlwinds.test.mjs)
+const gatedE = Object.keys(data.evolutions).filter((e) => data.evolutions[e].treeGate && !data.evolutions[e].unreleased && !(data.weapons[data.evolutions[e].weapon] || {}).afterRetire).sort(); // staged (Wildfire) has its socket in DM8
 const gateNodes = def.list.filter((i) => def.nodes[i].permanent && !def.nodes[i].effects.some((e) => e.unlock === 'tier')); // weapon / evolution gates (the Night Gate's tier gates are tested in dt1.test.mjs)
 const gateOf = (kind, id) => gateNodes.filter((n) => def.nodes[n].effects.some((e) => e.unlock === kind && e.id === id));
 const weaponKeys = (sim) => {

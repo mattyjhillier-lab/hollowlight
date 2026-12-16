@@ -2,7 +2,9 @@
 // players' tree never composes its cluster (composeTree opts.unreleased). Purely additive: no released id, price, effect or requires changes.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { data, treeDef } from './helpers.mjs';
+import { pinOff } from './helpers.mjs';
+// C12a: Update B ships ON (balance.companions / retireSummons); this file tests the switch-off game (its content is the v6 tree / the old spirits), so data, tree and the save schema are pinned OFF here. The shipped (ON) game: tests/c12a-default-on.test.mjs
+const { data, treeDef } = pinOff();
 import { compileTree, aggregateMods, sanitizeTree, hasTreeStat } from '../src/meta/tree.js';
 import { composeTree } from '../src/meta/treedata.js';
 import { readTreeFiles } from '../src/meta/treefs.mjs';
@@ -25,21 +27,25 @@ const dmIds = full.info.nodes.filter((n) => n.cluster === ID || n.frag === 'dm')
 const NEW_GATES = ['gt_dragonfire_meteor', 'gt_wildfire', 'gt_cinder_wyrm', 'gt_cinder_brand'];
 
 test('DM10 released: the players tree composes the Meteor constellation; the reserved slot gives way (its record stays in core.json)', () => {
-  assert.deepEqual(players.info.hiddenClusters, []);
+  assert.deepEqual(players.info.hiddenClusters, ['whirlwinds']); // W: the wind constellation waits for the retire switch
   assert.ok(players.info.clusters[ID]);
   for (const id of [...dmIds, ...NEW_GATES]) { assert.ok(treeDef.nodes[id], `${id} is in the game tree`); assert.ok(players.info.positions[id], id); }
   assert.ok(players.info.regions.some((r) => r.id === `c:${ID}`));
   assert.ok(!players.info.regions.some((r) => r.id === 'r:meteor'), 'the reserved slot gives way to the constellation');
   assert.ok(players.info.core.atlas.regions.some((r) => r.id === 'meteor' && r.kind === 'reserved'), 'the teaser record id stays stable in core.json');
   // the players' tree is now the full tree (no staged cluster left)
-  assert.deepEqual(players.live, full.live);
-  assert.deepEqual(players.info.positions, full.info.positions);
+  // W: the full view also composes the staged wind cluster; every players' node sits at the same place in it, and the only extra nodes are wind ones
+  for (const [id, pos] of Object.entries(players.info.positions)) assert.deepEqual(full.info.positions[id], pos, id);
+  const extra = Object.keys(full.info.positions).filter((id) => !players.info.positions[id]);
+  assert.ok(extra.length > 0 && extra.every((id) => /^(ww_|gt_(whirlwinds|eye_of_the_gale|gale_toss|dust_devils)$)/.test(id)), extra.join(','));
   assert.ok(!data.weapons[ID].unreleased);
   for (const e of ['wildfire', 'cinder_wyrm', 'cinder_brand']) assert.ok(!data.evolutions[e].unreleased, e);
 });
 
 test('DM8 purely additive: the released v5 snapshot is unchanged, on the players\' tree and on the full tree', () => {
-  const fx = readFixture();
+  const all = readFixture();
+  // C12b: tree v7 (the shipped Update B tree) is released too; this file's pinned switch-off tree is v6, so it is checked against releases up to 6
+  const fx = { released: Object.fromEntries(Object.entries(all.released).filter(([k]) => Number(k) <= treeDef.treeVersion)) };
   const v = String(treeDef.treeVersion);
   assert.ok(fx.released[v], 'a released snapshot exists for the current version');
   const retired = new Set(full.info.core.retired.map((t) => t.id));
@@ -50,7 +56,7 @@ test('DM8 purely additive: the released v5 snapshot is unchanged, on the players
   // every node the players have keeps its compiled shape in the full tree (requires, costs, effects, unlocks), so release = nothing moves but the new region
   const fp0 = fingerprints(treeDef), fp1 = fingerprints(fullDef);
   for (const id of treeDef.list) assert.equal(fp1[id], fp0[id], id);
-  assert.equal(fullDef.list.length, treeDef.list.length);
+  assert.ok(fullDef.list.length > treeDef.list.length && fullDef.list.filter((id) => !treeDef.nodes[id]).every((id) => /^(ww_|gt_)/.test(id))); // W: only wind nodes are added
   for (const id of dmIds) assert.ok(treeDef.nodes[id], `${id} composed for players`);
 });
 
@@ -145,7 +151,7 @@ test('DM10 hostile saves: forged Meteor ids are kept only where their conditions
 
 test('DM8 codex: weapon + evolution keys already appended; Ophimber gets a reserved pet slot; Lucinda a hero bit; nothing reordered', () => {
   for (const k of ['c:dragonfire_meteor', 'e:wildfire', 'e:cinder_wyrm', 'e:cinder_brand']) assert.ok(ENTRY_KEYS.includes(k), k);
-  assert.equal(ENTRY_KEYS[ENTRY_KEYS.length - 1], 'p:ophimber');
+  assert.equal(ENTRY_KEYS[ENTRY_KEYS.indexOf('e:cinder_brand') + 1], 'p:ophimber'); // W appends the Whirlwinds keys after it
   assert.equal(tabOfKey('p:ophimber'), 'heroes');
   const lu = data.characters.hearthwarden;
   const bit = (lu || {}).codexBit;

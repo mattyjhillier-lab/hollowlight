@@ -12,6 +12,8 @@ import { loadTree } from '../src/meta/treefs.mjs';
 import { tellHits } from '../src/sim/boss.js';
 import { starterNodes } from '../src/meta/starter.js';
 import { siteGoal, SITES_BOT } from './sitebot.mjs';
+import { retireOn, kindredOf, isRetiredWeapon, liveIds } from '../src/sim/retire.js';
+import { LAUNCH_POOL } from './starts.mjs';
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'data');
 const load = (n) => JSON.parse(readFileSync(join(dir, `${n}.json`), 'utf8'));
@@ -22,14 +24,18 @@ if (process.env.ENEMY_PATCH) {
   const P = JSON.parse(process.env.ENEMY_PATCH);
   for (const id of Object.keys(P)) if (Object.hasOwn(data.enemies, id)) { const { ai, ...rest } = P[id]; data.enemies[id] = { ...data.enemies[id], ...rest, ...(ai ? { ai: { ...data.enemies[id].ai, ...ai } } : {}) }; }
 }
+if (process.env.COMP_PATCH) { const P = JSON.parse(process.env.COMP_PATCH); for (const id of Object.keys(P)) if (Object.hasOwn(data.characters, id) && data.characters[id].companion) { const c = data.characters[id].companion, { steps, ...rest } = P[id]; for (const k of Object.keys(rest)) if (typeof rest[k] === 'number') c[k] = rest[k]; if (steps) for (const k of Object.keys(steps)) if (c.steps && Object.hasOwn(c.steps, k)) Object.assign(c.steps[k], steps[k]); } } // C6 tuning probe: COMP_PATCH='{"elias":{"notch":0.02,"steps":{"heal":{"pct":0.01}}}}'
 if (process.env.RISE_PATCH) { const P = JSON.parse(process.env.RISE_PATCH); const A = data.characters.hearthwarden && data.characters.hearthwarden.ability; if (A) for (const k of ['hit', 'tickK', 'tick', 'bossK', 'burnRate', 'burnTime', 'burnSecs', 'band']) if (typeof P[k] === 'number') A[k] = P[k]; } // RISE_PATCH='{"hit":1.0}' (DM9 probe)
-if (process.env.WEAPON_PATCH) { const P = JSON.parse(process.env.WEAPON_PATCH); for (const id of Object.keys(P)) if (Object.hasOwn(data.weapons, id) && data.weapons[id].unreleased === true) { const { stats, ...rest } = P[id]; Object.assign(data.weapons[id], rest); if (stats) for (const k of Object.keys(stats)) if (Object.hasOwn(data.weapons[id].stats, k)) Object.assign(data.weapons[id].stats[k], stats[k]); } } // WEAPON_PATCH='{"dragonfire_meteor":{"boss":2}}' (DM9 probe, staged weapons only)
+if (process.env.WEAPON_PATCH) { const P = JSON.parse(process.env.WEAPON_PATCH); for (const id of Object.keys(P)) if (Object.hasOwn(data.weapons, id) && (data.weapons[id].unreleased === true || data.weapons[id].afterRetire === true)) { const { stats, ...rest } = P[id]; Object.assign(data.weapons[id], rest); if (stats) for (const k of Object.keys(stats)) if (Object.hasOwn(data.weapons[id].stats, k)) Object.assign(data.weapons[id].stats[k], stats[k]); } } // WEAPON_PATCH='{"dragonfire_meteor":{"boss":2}}' (DM9 probe, staged weapons only)
+if (process.env.RETIRE_TUNE) data.balance = { ...data.balance, retireTune: JSON.parse(process.env.RETIRE_TUNE) }; // C11 probe: a balance.retireTune block (read only with the retire switch on)
+if (process.env.NO_WIND === '1' && data.weapons.whirlwinds) data.weapons.whirlwinds = { ...data.weapons.whirlwinds, retired: true }; // C11 ablation: Whirlwinds out of the pool (retire switch on)
+if (process.env.WIND_CARRY === '0' && data.weapons.whirlwinds) data.weapons.whirlwinds.carry = false; // W ablation: Whirlwinds without carry / pull / throw (the hidden-survival arm)
 if (process.env.WAVE_PATCH) { const P = JSON.parse(process.env.WAVE_PATCH); for (const ch of Object.values(data.chapters)) for (const w of ch.waves) if (Object.hasOwn(P, w.enemy)) Object.assign(w, P[w.enemy]); } // WAVE_PATCH='{"stoat_piper":{"maxAlive":4}}'
 if (process.env.NO_ENEMY) { const drop = process.env.NO_ENEMY.split(','); for (const ch of Object.values(data.chapters)) ch.waves = ch.waves.filter((w) => !drop.includes(w.enemy)); }
 if (process.env.MINI_PATCH) { const P = JSON.parse(process.env.MINI_PATCH); for (const ch of Object.values(data.chapters)) if (ch.minis) for (const k of ['at', 'hp', 'chest']) if (Array.isArray(P[k])) ch.minis[k] = P[k]; } // EN6 probe: MINI_PATCH='{"hp":[450,1600,3200]}'
 if (process.env.NO_MINI === '1') for (const ch of Object.values(data.chapters)) delete ch.minis; // EN6-EN8 ablation: no Branch-Mane, no chests
 if (process.env.NO_CHEST === '1') data.balance = { ...data.balance, chest: { ...data.balance.chest, reach: -1e9 } }; // EN8 ablation: the Branch-Mane comes but its chest is never opened
-const composed = loadTree(data, undefined, process.env.TREE_UNRELEASED === '1' ? { unreleased: true } : null); // TREE_UNRELEASED=1: compose staged clusters (Dragonfire Meteor) for DM9 probes
+const composed = loadTree(data, undefined, { unreleased: process.env.TREE_UNRELEASED === '1', retire: retireOn(data.balance, process.env.RETIRE === '1' ? true : process.env.RETIRE === '0' ? false : undefined) }); // W: RETIRE=1 composes the wind cluster (afterRetire) // TREE_UNRELEASED=1: compose staged clusters (Dragonfire Meteor) for DM9 probes
 data.tree = composed.live; // fragments in src/data/tree/ (src/meta/treedata.js)
 data.tiers = load('tiers'); // difficulty tiers (src/data/tiers.json)
 // TIER=normal|hard|expert (Twilight / Deep Dusk / Long Night; default normal = byte-identical to before tiers existed)
@@ -39,6 +45,8 @@ export const PREFER_W = /^[a-z_]{1,32}$/.test(process.env.PREFER_W || '') ? proc
 export const BLESS = process.env.BLESS === 'off' ? 'off' : 'on';
 export const BLESSPICK = ['defence', 'offence'].includes(process.env.BLESSPICK) ? process.env.BLESSPICK : 'random';
 try { if (BLESS === 'on') data.blessings = load('blessings'); } catch { /* baseline checkout: no blessings.json */ }
+// BLESS_DRAW=old: Blessings only fill slots the real pool cannot (the rule before LEVEL-UP PACING 2026-11-16), for before/after sweeps.
+if (process.env.BLESS_DRAW === 'old' && data.blessings) data.blessings.draw = { scale: 0, maxPerOffer: 1 };
 const BPREF = { defence: { maxHp: 1.2, pickup: 0.6, gold: 0.3, damage: 0.3, speed: 0.8 }, offence: { damage: 1.2, speed: 0.8, maxHp: 0.4, pickup: 0.4, gold: 0.3 } };
 
 // META=none|half|full buys a preset of the skill tree (ignores unlock conditions) for balance probes.
@@ -55,12 +63,17 @@ export const ASSIST = process.env.ASSIST === '1'; // EXTRAS v1 Gentle Light (Twi
 export const SITES = process.env.SITES === '1';
 const SB_GEMDAMP = Number.isFinite(Number(process.env.SB_GEMDAMP)) && process.env.SB_GEMDAMP ? Number(process.env.SB_GEMDAMP) : 1; // probe knob: site pull while a gem is in reach
 export { SITES_BOT };
+export const COMPANION = process.env.COMPANION === '1' ? true : process.env.COMPANION === '0' ? false : undefined; // Companions v2 C2: COMPANION=1 on, 0 off, unset = the data flag
 export const BOND = Math.max(0, Math.min(25, Math.floor(Number(process.env.BOND) || 0)));
-export const startOf = (charId) => WEAPON || data.characters[charId].kindred;
-const treeDef = compileTree(data.tree, data);
+// Companions v2 C7: RETIRE=1 turns the retire switch on, 0 off, unset = the data flag (balance.retireSummons). With it on a retired start
+// (e.g. WEAPON=ghost_wolves or a wren:ghost_wolves combo) resolves to the hero's new kindred, exactly as the game does, and the tree grant follows it.
+export const RETIRE = process.env.RETIRE === '1' ? true : process.env.RETIRE === '0' ? false : undefined;
+export const RETIRED = retireOn(data.balance, RETIRE);
+export const startOf = (charId, ret = RETIRED) => { const w = WEAPON || kindredOf(data, data.characters[charId], ret); return ret && isRetiredWeapon(data, w) ? kindredOf(data, data.characters[charId], true) : w; };
+export const treeDef = compileTree(data.tree, data);
 // The starter grant of a weapon (or, for GATES=launch, of Wolves + Orbit) as owned tree nodes; GATES=all/preset add nothing here.
 export function starterOwned(weaponId) {
-  const ws = GATES === 'launch' ? ['ghost_wolves', 'holy_orbit'] : GATES === 'starter' ? [weaponId] : [];
+  const ws = GATES === 'launch' ? liveIds(data, LAUNCH_POOL, RETIRED) : GATES === 'starter' ? [weaponId] : []; // C7: an explicit constant, retired ids dropped
   return Object.fromEntries(ws.flatMap((w) => starterNodes(composed.info, w)).map((id) => [id, 1]));
 }
 export function metaTree(name = process.env.META || 'none', weaponId = null) {
@@ -270,12 +283,16 @@ function pick(sim, rng) {
 }
 
 export function playRun(charId, seed, opts = {}) {
-  const sw = opts.weapon || startOf(charId);
-  const sim = new Sim({ data, characterId: charId, seed, meta: opts.meta || {}, tree: withGates(opts.tree !== undefined ? opts.tree : metaTree(undefined, sw)), tier: TIER, startWeapon: sw, bond: opts.bond ?? BOND, assist: opts.assist ?? ASSIST, sites: opts.sites ?? SITES });
+  const ret = retireOn(data.balance, opts.retire ?? RETIRE);
+  let sw = opts.weapon || startOf(charId, ret);
+  if (ret && isRetiredWeapon(data, sw)) sw = kindredOf(data, data.characters[charId], true); // C7: as the game resolves a retired start
+  const sd = opts.noCompanion ? { ...data, characters: { ...data.characters, [charId]: { ...data.characters[charId], companion: undefined } } } : data; // C6 budget baseline: companions ON (Bond rewired, no damage row) but no companion
+  const sim = new Sim({ data: sd, characterId: charId, seed, meta: opts.meta || {}, tree: withGates(opts.tree !== undefined ? opts.tree : metaTree(undefined, sw)), tier: TIER, startWeapon: sw, bond: opts.bond ?? BOND, assist: opts.assist ?? ASSIST, sites: opts.sites ?? SITES, companion: opts.companion ?? COMPANION, retire: opts.retire ?? RETIRE });
   let s = seed * 9301 + 49297;
   const rng = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
   const DT = 1 / 60;
   const marks = {};
+  const mix = { oR: 0, oB: 0, oF: 0, pR: 0, pB: 0, pF: 0, allUsedLvl: null }; // level-up offers/picks by kind: R real (weapon/stat/evolution), B Blessing, F fallback
   let levelups = 0, filler = 0, dead = 0, short = 0, blessPicks = 0, healSwaps = 0, hpLost = 0; // filler = level-ups whose first-shown offer was only fallback cards (heal/gold/xp)
   const t0 = Date.now();
   const darkMore = () => (opts.endless ?? ENDLESS) && sim.state === 'victory' && !sim.endless && sim.stayInDark();
@@ -288,8 +305,12 @@ export function playRun(charId, seed, opts = {}) {
       if (real === 0) { dead++; if (marks.dead === undefined) marks.dead = Math.round(sim.time); }
       if (real < 3) { short++; if (marks.short === undefined) marks.short = Math.round(sim.time); }
       if (sim.offer.cards.some((c) => c.kind === 'blessing') && marks.bless === undefined) marks.bless = Math.round(sim.time);
+      for (const c of sim.offer.cards) mix[c.kind === 'blessing' ? 'oB' : c.kind === 'fallback' ? 'oF' : 'oR']++;
+      mix.oR += sim.offer.gold.length;
+      if (real === 0 && mix.allUsedLvl === null) mix.allUsedLvl = sim.level; // first offer with no weapon/stat/evolution card left
       if (opts.onOffer) opts.onOffer(sim);
       const key = pick(sim, rng);
+      mix[key.startsWith('b:') ? 'pB' : key.startsWith('f:') ? 'pF' : 'pR']++;
       if (key.startsWith('b:')) blessPicks++;
       if (key === 'f:heal' && sim.offer?.cards.some((c) => c.key === key && c.swapped)) healSwaps++;
       sim.pickCard(key);
@@ -306,7 +327,7 @@ export function playRun(charId, seed, opts = {}) {
   }
   const r = sim.result();
   const ev = (t) => sim.events.filter((e) => e.type === t).length;
-  return { ...r, hurtBy: { ...sim.hurtBy }, levelups, filler, hearts: ev("heart"), magnets: ev("magnet"), hurts: ev("hurt"), dead, short, blessPicks, healSwaps, hpLost, dmg: sim.damageDealt, abilityDmg: sim.dmgBy.ophimbers_rise || 0, alive: sim.enemies.length, wall: (Date.now() - t0) / 1000, minis: sim.miniKills, chests: sim.chests, sitesSum: sim.sites ? sim.sites.summary() : null, chestTiers: sim.chestLog.slice(), boss: sim.fight ? { dmgBoss: sim.fight.dmgBoss, dmgAdds: sim.fight.dmgAdds, by: { ...sim.bossDmgBy }, hits: { ...sim.fight.byMove }, moves: sim.fight.moves, hpAtStart: sim.fight.hp0 ?? null } : null, marks, evolved: sim.weapons.filter((w) => w.evo).map((w) => w.evo), weaponIds: sim.weapons.map((w) => w.id) };
+  return { ...r, mix, hurtBy: { ...sim.hurtBy }, levelups, filler, hearts: ev("heart"), magnets: ev("magnet"), hurts: ev("hurt"), dead, short, blessPicks, healSwaps, hpLost, dmg: sim.damageDealt, abilityDmg: sim.dmgBy.ophimbers_rise || 0, comp: sim.companion ? { id: sim.companion.id, dmg: sim.dmgBy[sim.companion.id] || 0, bites: sim.companion.bites, dash: sim.companion.dashBitesDone, mark: sim.markBy[sim.companion.id] || 0, absorbed: sim.companion.absorbed || 0, saved: sim.companion.saved || 0, feeds: sim.companion.feeds || 0, spits: sim.companion.spits || 0, ticks: sim.companion.ticks || 0, cmarkUp: sim.cmarkUp || 0, fetches: sim.companion.fetches || 0, pawT: sim.companion.pawT || 0, howled: sim.companion.howled ? 1 : 0, howlHeld: sim.companion.howlHeld || 0, pushed: sim.companion.pushed || 0, healed: sim.companion.healed || 0, burns: sim.companion.burns || 0, sparkHits: sim.companion.sparkHits || 0, relights: sim.companion.relights || 0 } : null, alive: sim.enemies.length, wall: (Date.now() - t0) / 1000, minis: sim.miniKills, chests: sim.chests, sitesSum: sim.sites ? sim.sites.summary() : null, chestTiers: sim.chestLog.slice(), boss: sim.fight ? { dmgBoss: sim.fight.dmgBoss, dmgAdds: sim.fight.dmgAdds, by: { ...sim.bossDmgBy }, hits: { ...sim.fight.byMove }, moves: sim.fight.moves, hpAtStart: sim.fight.hp0 ?? null } : null, marks, evolved: sim.weapons.filter((w) => w.evo).map((w) => w.evo), weaponIds: sim.weapons.map((w) => w.id) };
 }
 
 if (process.argv[1] && process.argv[1].endsWith('bot.mjs')) {

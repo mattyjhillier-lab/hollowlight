@@ -4,6 +4,7 @@
     "blurb": "Quick on her feet. Darts out of trouble with her ghost pup.",
     "color": "#e8b86d",
     "kindred": "ghost_wolves",
+    "kindredAfterRetire": "spirit_bolts",
     "keepsake": {
       "id": "scarf_thread",
       "name": "Scarf Thread",
@@ -33,6 +34,26 @@
       "wise": "Street Smarts",
       "warm": "Scarf Warmth",
       "bright": "Lucky Find"
+    },
+    "companion": {
+      "_note": "Companions v2 C2 (docs/design/companions-v2.md 2): Howie, The Tracker. Bond 0: bites the most wounded foe in reach every [every] s (re-picked every [scan] s, ties by id, no RNG); bite = [bite] x (1 + [perLevel] x (level - 1)); on Pelt Dash bites each foe Wren passed (cap [dashBites]). Only when balance.companions is on (or ?companion=1).",
+      "id": "howie",
+      "job": "tracker",
+      "every": 1.4,
+      "scan": 0.25,
+      "reach": 90,
+      "bite": 2,
+      "perLevel": 0.07,
+      "dashBites": 6,
+      "dashReach": 60,
+      "_c6": "C6 Bond (docs/design/companions-v2.md 2-3; only with companions on): each `companion` notch (Bond 4/8/12/16/20/24) adds [notch] of the bite; steps at Bond 5 fetch, 10 paw, 15 mark, 25 howl (levels fixed in code; every number clamped in companion.js).",
+      "notch": 0.08,
+      "steps": {
+        "fetch": { "every": 8, "reach": 160 },
+        "paw": { "speed": 0.04, "gap": 14, "life": 2.5, "r": 16, "heel": 12, "age": 0.6 },
+        "mark": { "amp": 0.06, "time": 3 },
+        "howl": { "hp": 0.3, "r": 120, "stun": 1 }
+      }
     }
   },
   "elias": {
@@ -69,6 +90,23 @@
       "wise": "Old Scripture",
       "warm": "Hearth Blessing",
       "bright": "Tithe Light"
+    },
+    "companion": {
+      "_note": "Companions v2 C3 (docs/design/companions-v2.md 2): Flambe, The Wick, zero damage. Bond 0: holds [charges] ward charge that takes [soak] of one hit (ward flash; the rest lands), relights [relight] s after it is spent; if lit when Sanctuary Ring is planted, the ring lasts +[feed] s (charge kept). No RNG. Only when balance.companions is on (or ?companion=1).",
+      "id": "flambe",
+      "job": "wick",
+      "charges": 1,
+      "soak": 0.1,
+      "relight": 40,
+      "feed": 1,
+      "_c6": "C6 Bond (only with companions on): each `companion` notch takes [notch] off the relight time; steps at Bond 5 quick (relight x mul), 10 push (ward flash pushes small foes within r back dist u), 15 heal (each relight heals pct of max HP), 25 twin (two charges, relit one at a time).",
+      "notch": 0.03,
+      "steps": {
+        "quick": { "mul": 0.85 },
+        "push": { "r": 40, "dist": 24 },
+        "heal": { "pct": 0.02 },
+        "twin": { "charges": 2 }
+      }
     }
   },
   "hearthwarden": {
@@ -87,6 +125,7 @@
         "n": 24
       }
     },
+    "companion": {"_note":"Companions v2 C4 (docs/design/companions-v2.md 2): Ophimber, The Ember-spitter. Bond 0: every [every] s spits one ember at the densest group within [reach] u (grid cell counts, ties by cell index, no RNG); it lands after [flight] s as a fire patch ([patchR] u) for [life] s that ticks [dps] x (1 + [perLevel] x (level - 1)) per s (bosses x [bossK]); no Burn at Bond 0; pooled, max 6 patches. Her ability Ophimber's Rise is unchanged. Only when balance.companions is on (or ?companion=1).","id":"ophimber","job":"ember","every":4,"reach":220,"flight":0.4,"patchR":26,"life":1.5,"dps":4,"perLevel":0.07,"bossK":0.5,"_c6":"C6 Bond (only with companions on): each `companion` notch adds [notch] of the patch dps; steps at Bond 5 quick (spit every [every] s), 10 twin (two embers, the second at the next-densest cell), 15 burn (a patch tick sets Burn: share x patch dps for time s, fixed numbers, the stronger Burn stays), 25 sparks (n sparks at fixed angles, dist u out, one hit of hit x patch dps within r).","notch":0.06,"steps":{"quick":{"every":3.4},"twin":{"embers":2},"burn":{"share":0.5,"time":2},"sparks":{"n":3,"dist":30,"r":14,"hit":1.5}}},
     "ability": {
       "id": "ophimbers_rise",
       "name": "Ophimber's Rise",

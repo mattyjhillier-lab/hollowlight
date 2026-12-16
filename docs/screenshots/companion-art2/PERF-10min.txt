@@ -1,0 +1,25 @@
+C10b perf at 10:00 (scripts/iphone-perf.mjs chrome4, 4x CPU throttle, iPhone path, Wren / Lucinda, Bond 25). The machine was heavily loaded by another agent's sweeps: absolute numbers are ~3x C5's; compare pairs only.
+
+Pass 1 (one window each, run back to back, not paired):
+### wren 
+high clk   616 spr 124 raf 43.47/99.9 cb 43.25 work 33.31 p95 65.6 | sim 2.01 hud 0.2 aud 0.17 app+ 0.77 draw 15.45 fx 0
+low  clk 617.4 spr 82 raf 41.54/83.1 cb 41.54 work 28.27 p95 52.5 | sim 3.19 hud 0.33 aud 0.25 app+ 1.17 draw 11.37 fx 0
+saver clk 617.9 spr 75 raf 26.93/50.1 cb 26.88 work 18 p95 41.9 | sim 1.92 hud 0.18 aud 0.12 app+ 0.75 draw 7.24 fx 0.14
+### wren &companion=1&bond=25
+high clk 614.1 spr 135 raf 61.28/116.3 cb 61.34 work 46.94 p95 85.2 | sim 3.14 hud 0.4 aud 0.27 app+ 1.15 draw 22.2 fx 0
+low  clk 616.3 spr 70 raf 44.47/83.8 cb 44.41 work 31.32 p95 66.4 | sim 3.62 hud 0.36 aud 0.28 app+ 1.52 draw 13.1 fx 0.
+saver clk 617.5 spr 75 raf 33.33/66.8 cb 33.41 work 22.31 p95 53.3 | sim 2.5 hud 0.31 aud 0.2 app+ 0.92 draw 9.27 fx 0.2
+### hearthwarden &companion=1&bond=25
+high clk 615.8 spr 126 raf 50.71/100 cb 50.69 work 39.2 p95 77.5 | sim 2.45 hud 0.32 aud 0.27 app+ 0.95 draw 18.39 fx 0.
+low  clk 617.4 spr 76 raf 33.47/66.7 cb 33.33 work 21.83 p95 49.4 | sim 2.4 hud 0.19 aud 0.13 app+ 1.02 draw 9.25 fx 0.1
+saver clk 617.5 spr 74 raf 33.4/66.6 cb 33.33 work 22.87 p95 39.8 | sim 2.85 hud 0.19 aud 0.23 app+ 0.99 draw 9.35 fx 0.
+
+Pass 2 (High, interleaved off/on/off/on):
+### wren []
+high clk 617.5 spr 140 raf 43/66.8 cb 42.98 work 33.13 p95 53.3 | sim 2.17 hud 0.22 aud 0.15 app+ 0.87 draw 14
+### wren [&companion=1&bond=25]
+high clk 617.4 spr 149 raf 41.1/83.2 cb 41.02 work 32.53 p95 57.3 | sim 1.93 hud 0.25 aud 0.15 app+ 0.79 draw 
+### wren []
+high clk 617.5 spr 134 raf 30.75/66.7 cb 30.74 work 24.02 p95 52 | sim 1.41 hud 0.2 aud 0.12 app+ 0.65 draw 10
+### wren [&companion=1&bond=25]
+high clk 617.4 spr 145 raf 32.67/66.7 cb 32.64 work 25.49 p95 52.2 | sim 1.69 hud 0.16 aud 0.17 app+ 0.57 draw

@@ -15,6 +15,7 @@
 //   v2   = the FULL tree (live + inert nodes) used by the budget, layout and reachability checks.
 //   info = validated structures for tools (cores, clusters, emblems, heroes, chapters, positions).
 import { STATUSES } from './status.js';
+import { retireOn, kindredOf, isRetiredWeapon } from '../sim/retire.js'; // Companions v2 C7: the hero landmark follows the kindred (review S9)
 import { tierOf } from './treetier.js';
 import { placeRegions, gardenLayout, gardenFoot, roadPoints, relaxGrid, crossLinks, ringBands, ringOf, tierRadius } from './treeatlas.js';
 
@@ -255,6 +256,55 @@ function checkRoads(list, where) {
   return list;
 }
 
+// Every "id:idx" lantern spec inside a fragment (any depth; roads included). Used to prove a retired constellation's tombstones are complete.
+function specIdx(frag) {
+  const out = [];
+  const walk = (v, d) => {
+    if (d > 8 || v === null || typeof v !== 'object') return;
+    if (!Array.isArray(v) && typeof v.id === 'string' && Number.isInteger(v.idx)) out.push(`${v.id}:${v.idx}`);
+    for (const x of Array.isArray(v) ? v : Object.values(v)) walk(x, d + 1);
+  };
+  walk(frag, 0);
+  return out;
+}
+
+// C8 core.retireSummons (the tree v7 step's data, applied only with the retire switch): validated on every compose so a bad block fails the
+// build whichever way the switch stands. Returns the block or null (absent).
+const RS_KEYS = ['_note', 'version', 'clusters', 'retired', 'legacyDrop', 'roads', 'patch', 'orbits', 'teaser', 'branches'];
+function checkRetireStep(core, clusters) {
+  const R = core.retireSummons;
+  if (R === undefined) return null;
+  ensure(isObj(R) && Object.keys(R).every((k) => RS_KEYS.includes(k)), 'retireSummons: unknown field');
+  ensure(Number.isInteger(R.version) && R.version >= 4 && R.version <= 99, 'retireSummons.version'); // = core.version + 1 for the real data (tests/c8-tree.test.mjs)
+  ensure(Array.isArray(R.clusters) && R.clusters.length <= 8 && R.clusters.every((w) => typeof w === 'string' && ID_RE.test(w) && own(clusters, w)), 'retireSummons.clusters must name constellation files');
+  ensure(Array.isArray(R.retired) && R.retired.length >= 1 && R.retired.length <= 500, 'retireSummons.retired');
+  const ids = new Set(core.retired.map((t) => t.id)), slots = new Set(core.retired.map((t) => `${t.frag}:${t.idx}`));
+  for (const t of R.retired) {
+    ensure(isObj(t) && Object.keys(t).length === 3 && typeof t.id === 'string' && ID_RE.test(t.id) && !BAD_KEYS.has(t.id) && typeof t.frag === 'string' && PREFIX_RE.test(t.frag) && !BAD_KEYS.has(t.frag) && Number.isInteger(t.idx) && t.idx >= 0 && t.idx <= 65535, 'retireSummons.retired entries are tombstones {id, frag, idx}');
+    ensure(!ids.has(t.id) && !slots.has(`${t.frag}:${t.idx}`), `retireSummons.retired: ${t.id} duplicates a tombstone`);
+    ids.add(t.id); slots.add(`${t.frag}:${t.idx}`);
+    if (t.frag === 'core') ensure(core.nodes.some((s) => isObj(s) && s.id === t.id && s.idx === t.idx), `retireSummons.retired: ${t.id} is not core lantern idx ${t.idx}`);
+  }
+  ensure(Array.isArray(R.legacyDrop) && R.legacyDrop.every((id) => typeof id === 'string' && ids.has(id)), 'retireSummons.legacyDrop must name retired ids');
+  ensure(isObj(R.roads) && Object.keys(R.roads).length <= 16, 'retireSummons.roads');
+  for (const [k, e] of Object.entries(R.roads)) ensure(ID_RE.test(k) && !BAD_KEYS.has(k) && (e === null || (isObj(e) && Object.keys(e).length >= 1 && Object.keys(e).every((f) => (f === 'from' || f === 'to') && ID_RE.test(e[f])))), `retireSummons.roads.${k} must be null or {from?, to?}`);
+  ensure(isObj(R.patch) && Object.keys(R.patch).length <= 32, 'retireSummons.patch');
+  for (const [id, p] of Object.entries(R.patch)) ensure(ID_RE.test(id) && !BAD_KEYS.has(id) && !ids.has(id) && isObj(p) && Object.keys(p).every((k) => ['desc', 'requires', 'requiresAny', 'excludes', 'effects'].includes(k)), `retireSummons.patch.${id}`);
+  ensure(isObj(R.orbits), 'retireSummons.orbits');
+  for (const [w, o] of Object.entries(R.orbits)) { ensure(ID_RE.test(w) && !BAD_KEYS.has(w), 'retireSummons.orbits key'); checkOrbit(o, `retireSummons.orbits.${w}`); }
+  const T = R.teaser;
+  ensure(isObj(T) && Object.keys(T).every((k) => ['node', 'orbit', 'givesWayTo'].includes(k)) && isObj(T.node) && T.node.teaser === true && T.node.kind === 'teaser' && typeof T.node.id === 'string' && T.node.id.startsWith('tz_') && typeof T.givesWayTo === 'string' && ID_RE.test(T.givesWayTo), 'retireSummons.teaser {node: a tz_ teaser, orbit, givesWayTo}');
+  checkOrbit(T.orbit, 'retireSummons.teaser');
+  // C10: switch-on branch copy (blurb only; e.g. the Summoner branch no longer says wolves and ravens)
+  if (R.branches !== undefined) {
+    ensure(isObj(R.branches) && Object.keys(R.branches).length <= 8, 'retireSummons.branches');
+    for (const [b, v] of Object.entries(R.branches)) ensure(own(core.branches, b) && isObj(v) && Object.keys(v).length === 1 && typeof v.blurb === 'string' && v.blurb.length >= 1 && v.blurb.length <= 160, `retireSummons.branches.${b} must be {blurb} of a known branch`);
+  }
+  // the permanent teaser's id and core idx are reserved whichever way the switch stands: never a live lantern, never a tombstone
+  ensure(!ids.has(T.node.id) && !core.nodes.some((s) => isObj(s) && (s.id === T.node.id || s.idx === T.node.idx)) && !slots.has(`core:${T.node.idx}`), `retireSummons.teaser: ${T.node.id} / core idx ${T.node.idx} is reserved`);
+  return R;
+}
+
 const NODE_KEYS = new Set(['id', 'idx', 'kind', 'name', 'desc', 'flavour', 'branch', 'maxRank', 'rankCost', 'cost', 'requires', 'requiresAny', 'excludes', 'effects', 'unlock', 'hidden', 'teaser', 'keystone', 'inert', 'place', 'v2', 'scope', 'chase']);
 const V2_KEYS = new Set(['name', 'desc', 'effects', 'cost', 'maxRank', 'rankCost', 'unlock', 'requires', 'requiresAny', 'excludes', 'hidden']);
 
@@ -292,16 +342,55 @@ export function composeTree(files, data = null, opts = null) {
   }
   ensure(core, 'core.json missing');
   // STAGED constellations (see opts.unreleased above): dropped before anything reads them, so the composed tree is byte-identical to one without the file
+  // Chunk W: a weapon that lands WITH the Companions retire switch (weapons.json `afterRetire: true`, Whirlwinds) is staged the same way unless
+  // opts.retire === true (the data flag balance.retireSummons, passed by src/data/index.js and the bots) or the full view (opts.unreleased).
+  const withRetire = !!(opts && opts.retire === true);
   const hiddenClusters = [];
   if (!withUnreleased && data && isObj(data.weapons)) {
-    for (const wid of Object.keys(clusters)) if (own(data.weapons, wid) && isObj(data.weapons[wid]) && data.weapons[wid].unreleased === true) { hiddenClusters.push(wid); delete clusters[wid]; }
+    for (const wid of Object.keys(clusters)) {
+      const w = own(data.weapons, wid) && isObj(data.weapons[wid]) ? data.weapons[wid] : null;
+      if (w && (w.unreleased === true || (w.afterRetire === true && !withRetire))) { hiddenClusters.push(wid); delete clusters[wid]; }
+    }
   }
+  // Companions v2 C8 (tree content version 7, migration step 7 retireSummons): core.retireSummons is validated always but APPLIED only with the
+  // retire switch (opts.retire). Switch off = the block is stripped and nothing else changes (tree version 6, byte-identical).
+  const RS = checkRetireStep(core, clusters);
+  { const { retireSummons: _rs, ...coreBase } = core; core = coreBase; }
+  const ghost = Object.create(null); // retired constellations: no nodes (tombstones), only their roads stay
+  let teaserTo = null; // the id the retired roads end at (the wind heart, or the permanent teaser while no wind heart composes)
+  if (RS && withRetire) {
+    ensure(RS.version > core.version, 'retireSummons.version must be above core.version');
+    for (const t of RS.retired) ensure(t.frag === 'core' || RS.clusters.some((w) => own(clusters, w) && clusters[w].prefix === t.frag), `retireSummons.retired: ${t.id} must be a core lantern or one of a retired constellation`);
+    const gone = new Set(RS.retired.map((t) => t.id));
+    const patchNode = (s) => {
+      if (!own(RS.patch, s.id)) return s;
+      const o = { ...s };
+      for (const [k, v] of Object.entries(RS.patch[s.id])) { if (v === null) delete o[k]; else o[k] = v; }
+      return o;
+    };
+    const branches = RS.branches ? Object.fromEntries(Object.entries(core.branches).map(([b, v]) => [b, own(RS.branches, b) ? { ...v, blurb: RS.branches[b].blurb } : v])) : core.branches; // C10
+    core = { ...core, branches, version: RS.version, retired: [...core.retired, ...RS.retired], legacyIds: core.legacyIds.filter((id) => !RS.legacyDrop.includes(id)), nodes: core.nodes.filter((s) => !gone.has(s.id)).map(patchNode) };
+    for (const id of Object.keys(RS.patch)) ensure(core.nodes.some((s) => s.id === id), `retireSummons.patch: ${id} is not a live core node`);
+    for (const wid of RS.clusters) if (own(clusters, wid)) { ghost[wid] = clusters[wid]; delete clusters[wid]; }
+    for (const [wid, o] of Object.entries(RS.orbits)) if (own(clusters, wid)) clusters[wid] = { ...clusters[wid], orbit: o };
+    teaserTo = Object.values(clusters).some((c) => isObj(c) && c.heart === RS.teaser.givesWayTo) ? RS.teaser.givesWayTo : RS.teaser.node.id;
+  }
+  // a road's start / end re-pointed (or the road dropped) by the step; keyed by the road's first lantern
+  const roadEdit = (list) => (!(RS && withRetire) || !Array.isArray(list) ? list : list.flatMap((r) => {
+    const k = isObj(r) && Array.isArray(r.nodes) && isObj(r.nodes[0]) ? r.nodes[0].id : null;
+    if (!k || !own(RS.roads, k)) return [r];
+    const e = RS.roads[k];
+    if (e === null) return [];
+    const to = e.to === RS.teaser.node.id ? teaserTo : e.to;
+    return [{ ...r, ...(e.from ? { from: e.from } : {}), ...(to ? { to } : {}) }];
+  }));
   for (const [id, e] of Object.entries(emblems)) checkEmblem(e, `emblems/${id}`);
   // namespaces: core.json registers the core / ring / tool / chapter prefixes; a weapon or hero fragment's own prefix registers itself (TREE-GEN1:
   // a new hero or weapon is its fragment + its game data, no core.json edit). A prefix already registered keeps its kind and owners.
   const ns = Object.assign(Object.create(null), core.namespaces);
   const selfNs = (prefix, kind, owner) => { if (typeof prefix === 'string' && PREFIX_RE.test(prefix) && !BAD_KEYS.has(prefix) && !own(ns, prefix)) ns[prefix] = { kind, owners: [owner] }; };
   for (const [wid, c] of Object.entries(clusters)) if (isObj(c)) selfNs(c.prefix, 'cluster', wid); // all first, so any fragment's ids see every prefix
+  for (const [wid, c] of Object.entries(ghost)) selfNs(c.prefix, 'cluster', wid); // C8: a retired constellation's roads keep their ids (prefix + fragment)
   for (const [hid, h] of Object.entries(heroes)) if (isObj(h)) selfNs(h.prefix, 'hero', hid);
   const legacy = new Set(core.legacyIds);
   const retired = new Set(core.retired.map((t) => t.id));
@@ -502,7 +591,7 @@ export function composeTree(files, data = null, opts = null) {
         ensure(Array.isArray(want) ? want.includes(s.kind) : s.kind === want, `cluster ${wid}: outline ${i} (${s.id}) must be kind ${Array.isArray(want) ? want.join('|') : want}`);
       });
     }
-    roadSrc.push({ owner: wid, ownerKind: 'cluster', frag, list: checkRoads(c.roads, `cluster ${wid}`) });
+    roadSrc.push({ owner: wid, ownerKind: 'cluster', frag, list: roadEdit(checkRoads(c.roads, `cluster ${wid}`)) });
     clusterInfo[wid] = { ...c, fragKey: frag, garden, branchInfo };
   }
 
@@ -533,10 +622,20 @@ export function composeTree(files, data = null, opts = null) {
       if (eff) ensure(s.id === `gt_${eff.chapter}_${eff.tier}` && s.kind === 'gate', `${s.id}: a tier gate is a gate node named gt_<chapter>_<tier>`);
       addSpec(s, { frag, owner: tid, ownerKind: 'tool', region: 'tools', role: 'tool', tool: tid, slotIndex: i, ...(anchored ? { anchor: true } : {}), ...(isObj(s.place) && s.place.near ? { toolNear: s.place.near } : {}) });
     });
-    roadSrc.push({ owner: tid, ownerKind: 'tool', frag, list: checkRoads(t.roads, `tool ${tid}`) });
+    roadSrc.push({ owner: tid, ownerKind: 'tool', frag, list: roadEdit(checkRoads(t.roads, `tool ${tid}`)) });
     toolInfo[tid] = { ...t, fragKey: frag };
   }
-  roadSrc.push({ owner: 'core', ownerKind: 'core', frag: 'core', list: checkRoads(core.roads, 'core.json') });
+  roadSrc.push({ owner: 'core', ownerKind: 'core', frag: 'core', list: roadEdit(checkRoads(core.roads, 'core.json')) });
+  // C8: a retired constellation keeps its fragment key and its roads (owned, effects unchanged); every other lantern of it is a tombstone
+  for (const [wid, c] of Object.entries(ghost)) {
+    const frag = claimKey(wid, c.prefix, 'cluster');
+    const tomb = new Set(RS.retired.filter((t) => t.frag === frag).map((t) => `${t.id}:${t.idx}`));
+    const kept = new Set((Array.isArray(c.roads) ? c.roads : []).flatMap((r) => (isObj(r) && Array.isArray(r.nodes) ? r.nodes.map((s) => isObj(s) && s.id) : [])));
+    const all = new Set(specIdx(c).filter((k) => !kept.has(k.split(':')[0])));
+    ensure(all.size === tomb.size && [...all].every((k) => tomb.has(k)), `retireSummons: the tombstones of ${frag} must be exactly the lanterns of the retired constellation ${wid} (its road lanterns excepted)`);
+    roadSrc.push({ owner: wid, ownerKind: 'cluster', frag, list: roadEdit(checkRoads(c.roads, `cluster ${wid}`)) });
+  }
+  if (RS && withRetire && teaserTo === RS.teaser.node.id) addSpec({ ...RS.teaser.node }, { frag: 'core', owner: 'core', ownerKind: 'core', region: 'rings', teaserOrbit: RS.teaser.orbit });
 
   // ---- roads (after every fragment, so ends may name any node; the road nodes themselves are added here)
   const roadOf = Object.create(null); // road node id -> { road index, step }
@@ -594,13 +693,15 @@ export function composeTree(files, data = null, opts = null) {
   }
   // ---- road ends: both must exist; a node is the end of at most one road; a road never ends on a fork (forks are leaves)
   const roadTo = Object.create(null);
+  const roadEnds = Object.create(null); // C8 only: an end reached by more than one road -> every road (its requires become requiresAny of their last lanterns)
   for (const r of roads) {
     ensure(seenIds.has(r.from), `road to ${r.to}: unknown start ${r.from}`);
     ensure(seenIds.has(r.to) && !own(roadOf, r.to), `road from ${r.from}: unknown end ${r.to}`);
-    ensure(!own(roadTo, r.to), `${r.to}: more than one road ends here`);
+    ensure(!own(roadTo, r.to) || r.to === teaserTo, `${r.to}: more than one road ends here`); // C8: the retired wolf + raven roads both end at the wind heart / teaser
     const fa = idsOf(r.from), ta = idsOf(r.to);
     ensure(!(fa.garden && fa.garden.role === 'fork') && !(ta.garden && ta.garden.role === 'fork'), `road ${r.from} -> ${r.to}: forks are leaves (no road starts or ends on one)`);
-    roadTo[r.to] = r;
+    if (own(roadTo, r.to)) (roadEnds[r.to] || (roadEnds[r.to] = [roadTo[r.to]])).push(r);
+    else roadTo[r.to] = r;
   }
   function idsOf(id) { return allNodes.find((a) => a.spec.id === id); }
 
@@ -615,7 +716,7 @@ export function composeTree(files, data = null, opts = null) {
   const hubPos = hubLayout(allNodes); // generated radial tree (see hubLayout); lanterns it does not cover fall back to their ring slot / `near` offset
   for (const a of allNodes) {
     if (a.ownerKind !== 'core' || a.near || a.tool) continue;
-    if (a.spec.place.ring === 'fog') { fogNodes.push(a); continue; }
+    if (a.teaserOrbit || a.spec.place.ring === 'fog') { fogNodes.push(a); continue; } // C8: the permanent wind teaser sits on its own orbit like a fog lantern
     positions[a.spec.id] = own(hubPos, a.spec.id) ? hubPos[a.spec.id] : ringPos(core, a.spec.place);
   }
   for (const a of allNodes) if (a.near && own(hubPos, a.spec.id)) positions[a.spec.id] = hubPos[a.spec.id];
@@ -648,14 +749,15 @@ export function composeTree(files, data = null, opts = null) {
   }
   const heroIds = data && isObj(data.characters) ? Object.keys(data.characters) : [];
   for (const h of heroIds) {
-    const kin = data.characters[h].kindred;
-    placeList.push({ id: `h:${h}`, foot: 80, orbit: AT.heroes && own(AT.heroes, h) ? AT.heroes[h] : undefined, near: typeof kin === 'string' && own(clusterInfo, kin) ? `c:${kin}` : undefined, minTier: 2 });
+    const RS = retireOn(data.balance), kin = kindredOf(data, data.characters[h], RS);
+    const moved = RS && isRetiredWeapon(data, data.characters[h].kindred); // C7 (review S9): switch on = Wren's landmark leaves its atlas orbit (by the wolves) and sits by c:<new kindred>
+    placeList.push({ id: `h:${h}`, foot: 80, orbit: !moved && AT.heroes && own(AT.heroes, h) ? AT.heroes[h] : undefined, near: typeof kin === 'string' && own(clusterInfo, kin) ? `c:${kin}` : undefined, minTier: 2 });
   }
   // a reserved slot held for a weapon gives way to that weapon's constellation once it is composed (its cluster carries the same orbit)
   const atlasRegions = AT.regions.filter((r) => !(r.kind === 'reserved' && typeof r.weapon === 'string' && own(clusterInfo, r.weapon)));
   for (const r of atlasRegions) placeList.push({ id: `r:${r.id}`, foot: r.foot || (r.kind === 'reserved' ? gardenFoot(G, 2) : 90), orbit: r.orbit, minTier: 2 });
   const fogTier = AT.fogTier || 3;
-  for (const a of fogNodes) { const ang = core.rings.fog.angles[a.spec.place.i]; placeList.push({ id: `n:${a.spec.id}`, foot: 70, orbit: { tier: fogTier, angle: ang }, minTier: fogTier }); }
+  for (const a of fogNodes) { if (a.teaserOrbit) { placeList.push({ id: `n:${a.spec.id}`, foot: 70, orbit: a.teaserOrbit, minTier: 1 }); continue; } const ang = core.rings.fog.angles[a.spec.place.i]; placeList.push({ id: `n:${a.spec.id}`, foot: 70, orbit: { tier: fogTier, angle: ang }, minTier: fogTier }); }
   const placed = placeRegions(placeList, AT, hubR);
   const centreOf = Object.create(null), toolCentres = Object.create(null);
   for (const wid of Object.keys(clusterInfo)) centreOf[wid] = placed[`c:${wid}`].centre;
@@ -812,7 +914,8 @@ export function composeTree(files, data = null, opts = null) {
       o.branch = s.branch || 'spirit';
       o.requires = (m.requires || []).filter((r) => idsByRole.has(r) && idsByRole.get(r).ownerKind === 'core');
     }
-    if (own(roadTo, s.id)) { const r = roadTo[s.id]; o.requires = [r.ids[r.ids.length - 1]]; delete o.requiresAny; } // a road's end is reached by its road
+    if (own(roadEnds, s.id)) { o.requiresAny = roadEnds[s.id].map((r) => r.ids[r.ids.length - 1]); delete o.requires; } // C8: reached by any of its roads
+    else if (own(roadTo, s.id)) { const r = roadTo[s.id]; o.requires = [r.ids[r.ids.length - 1]]; delete o.requiresAny; } // a road's end is reached by its road
     if (o.requires && !o.requires.length) delete o.requires;
     if (m.requiresAny && !o.requiresAny && !own(roadTo, s.id)) o.requiresAny = m.requiresAny;
     return o;
@@ -866,7 +969,7 @@ export function composeTree(files, data = null, opts = null) {
   for (const a of allNodes) ringOfId[a.spec.id] = ringOf(bands, positions[a.spec.id]);
   // region key of each node (render-only cross-links run between different regions)
   const regionKey = Object.create(null);
-  for (const a of allNodes) regionKey[a.spec.id] = a.role === 'road' ? `p:${a.road}` : a.cluster ? `c:${a.cluster}` : a.anchor ? `a:${a.spec.id}` : a.tool ? `t:${a.tool}` : a.ownerKind === 'core' ? (a.spec.place && a.spec.place.ring === 'fog' ? `n:${a.spec.id}` : 'hub') : `x:${a.frag}`;
+  for (const a of allNodes) regionKey[a.spec.id] = a.role === 'road' ? `p:${a.road}` : a.cluster ? `c:${a.cluster}` : a.anchor ? `a:${a.spec.id}` : a.tool ? `t:${a.tool}` : a.ownerKind === 'core' ? (a.teaserOrbit || (a.spec.place && a.spec.place.ring === 'fog') ? `n:${a.spec.id}` : 'hub') : `x:${a.frag}`;
   for (const a of allNodes) if (a.toolNear && regionKey[a.toolNear] && regionKey[a.toolNear].startsWith('a:')) regionKey[a.spec.id] = regionKey[a.toolNear];
   const edges = [];
   for (const n of v2Nodes) if (!n.teaser) for (const r of [...(n.requires || []), ...(n.requiresAny || [])]) edges.push([r, n.id]);

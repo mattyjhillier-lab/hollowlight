@@ -18,6 +18,7 @@ export const CUES = {
   storm_thread: { cap: 2, gap: 0.1, pri: 1 },
   candle_flare: { cap: 3, gap: 0.08, pri: 2 },
   ember_lick: { cap: 2, gap: 0.14, pri: 2 }, // Dragonfire Meteor: its foes catching (burst + pool ticks)
+  wind_brush: { cap: 2, gap: 0.16, pri: 2 }, // W Whirlwinds: a soft swish as a whirl spins through a foe
   gem: { cap: 3, gap: 0.03, pri: 1 },
   heart: { cap: 1, gap: 0.2, pri: 1 },
   magnet: { cap: 1, gap: 0.3, pri: 1 },
@@ -27,7 +28,7 @@ export const CUES = {
   ...MORE_CUES,
 };
 // weapon id (the sim hit log's src tag) -> its verb cue
-export const HIT_CUE = { ghost_wolves: 'wolf_bite', raven_flock: 'raven_peck', spirit_bolts: 'glyph_bolt', chain_lightning: 'storm_thread', holy_orbit: 'candle_flare', dragonfire_meteor: 'ember_lick' };
+export const HIT_CUE = { ghost_wolves: 'wolf_bite', raven_flock: 'raven_peck', spirit_bolts: 'glyph_bolt', chain_lightning: 'storm_thread', holy_orbit: 'candle_flare', dragonfire_meteor: 'ember_lick', whirlwinds: 'wind_brush' };
 
 export class AudioEngine {
   constructor(win) {
@@ -158,10 +159,12 @@ export class AudioEngine {
   /** Read-only: new special-enemy spawns, new tells (sim.tells counts rising), kills (a dry puff, rate-limited). Never writes the sim. */
   watchSim(sim, dt) {
     const w = this.watch;
-    if (sim !== w.sim) { w.sim = sim; w.kills = sim ? sim.kills | 0 : 0; w.maxId = sim ? (sim.nextId | 0) - 1 : -1; for (const k of SPECIAL) w.tells[k] = 0; w.acc = 0; return; }
+    if (sim !== w.sim) { w.sim = sim; w.bites = -1; w.kills = sim ? sim.kills | 0 : 0; w.maxId = sim ? (sim.nextId | 0) - 1 : -1; for (const k of SPECIAL) w.tells[k] = 0; w.acc = 0; return; }
     if (!sim || sim.state !== 'running') return;
     const k = sim.kills | 0;
     if (k > w.kills) { this.play('husk_fade', k - w.kills); w.kills = k; }
+    const C = sim.companion; // Companions v2 C5: Howie's bite snap (counter rise; read-only, rate-limited by the cue gap)
+    if (C && C.def && C.def.job === 'tracker') { const b = C.bites | 0; if (w.bites >= 0 && b > w.bites) this.play('howie_snap', b - w.bites); w.bites = b; } else w.bites = -1;
     const tl = sim.tells || {};
     for (const t of SPECIAL) { const n = tl[t] | 0; if (n > w.tells[t]) this.play('tell_' + t); w.tells[t] = n; }
     w.acc += dt;
@@ -232,6 +235,9 @@ export class AudioEngine {
         for (let i = 0; i < 3; i++) this.noise(t + 0.05 + i * rnd(0.03, 0.07), 'highpass', 5000, 1, 0.002, 0.006, 0.14 * v);
         this.tone(t, 'sine', 233, 0.02, 0.25, 0.05 * v);
         return 0.35;
+      case 'wind_brush': // a soft airy swish (quiet; hit priority, first to be dropped)
+        this.noise(t, 'bandpass', 1500, 1.3, 0.01, 0.07, 0.06 * v, 2600);
+        return 0.1;
       case 'ember_lick': // two tiny dry ember ticks and a breath of warm air
         this.noise(t, 'highpass', 4200, 1, 0.002, 0.012, 0.09 * v);
         this.noise(t + rnd(0.02, 0.05), 'highpass', 5200, 1, 0.002, 0.008, 0.06 * v);
